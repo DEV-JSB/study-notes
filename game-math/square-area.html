@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>제곱은 정사각형</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: one reading column; the wrong picture first, then why 2 hid it, then the cut-into-pieces lab, then games and self-checks */
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
+  --fwd:#2f6fd0; --a:#178a66; --b:#d2552a; --c:#a8711a;
+  --cellA:#cfeee2; --stripF:#fbdccd; --cornerF:#f6e3b4;
+  --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
+  --fwd:#6aa3f0; --a:#4cc79c; --b:#f08a5d; --c:#e3b45a;
+  --cellA:#1f4a3c; --stripF:#4d2b1e; --cornerF:#4a3914; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
+  --fwd:#6aa3f0; --a:#4cc79c; --b:#f08a5d; --c:#e3b45a;
+  --cellA:#1f4a3c; --stripF:#4d2b1e; --cornerF:#4a3914; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1{font-size:28px;font-weight:500;margin:0;text-wrap:balance}
+h2{font-size:19px;font-weight:500;margin:0 0 8px;text-wrap:balance}
+p{margin:0;max-width:65ch}
+a{color:var(--a)}
+.eyebrow{font-size:12px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.lead{color:var(--muted)}
+.def{border-left:3px solid var(--b);padding:4px 0 4px 16px;font-size:18px}
+.lab{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.ctrl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ctrl label{font-size:14px;color:var(--muted);min-width:110px}
+.ctrl input[type=range]{flex:1;min-width:160px;accent-color:var(--b)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+svg{width:100%;height:auto;display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.card{background:var(--bg);border-radius:8px;padding:10px 12px}
+.card .k{font-size:13px;color:var(--muted)}
+.card .v{font-size:20px;font-weight:500;font-family:var(--mono)}
+.sub{font-size:14px;color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:13px;white-space:nowrap}
+code{font-family:var(--mono);font-size:.92em}
+pre{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:0;overflow-x:auto;line-height:1.6}
+ul,ol{margin:0;padding-left:22px}
+.quote{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.quote q{font-size:17px}
+.verdict{font-size:14px;font-weight:500;color:var(--a)}
+.verdict.no{color:var(--b)}
+.verdict.half{color:var(--c)}
+.formula{font-family:var(--mono);font-size:16px;line-height:2}
+.chip{padding:2px 8px;border-radius:6px;white-space:nowrap}
+.chip.w{background:var(--cellA)} .chip.s{background:var(--stripF)} .chip.k{background:var(--cornerF)}
+.key{border:2px solid var(--a);border-radius:12px;background:var(--bg);padding:20px 12px 16px;display:grid;grid-template-columns:repeat(7,auto);justify-content:center;align-items:center;column-gap:10px;row-gap:8px}
+.key .t{font-family:var(--mono);font-size:28px;font-weight:500;text-align:center;white-space:nowrap}
+.key .t.op{color:var(--muted);font-weight:400}
+.key .chip{padding:2px 10px;border-radius:8px}
+.key .l{font-size:13px;color:var(--muted);text-align:center;white-space:nowrap}
+@media (max-width:520px){.key{column-gap:4px}.key .t{font-size:17px}.key .chip{padding:1px 5px}.key .l{font-size:11px}}
+.qs{display:flex;flex-direction:column;gap:10px}
+input:focus-visible,summary:focus-visible{outline:2px solid var(--fwd);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">기초 다지기 · 2026-11-30</span>
+  <h1>제곱은 정사각형 — 2.5²는 왜 4 + 4×½ + ¼인가</h1>
+  <p class="lead">제곱을 "같은 수를 반복해서 곱하는 걸 지수로 줄여 쓴 것"이 아니라 <b>넓이(차원)</b>로 다시 보는 정리입니다. 정수 제곱은 칸을 세면 되지만, 2.5처럼 소수를 제곱하면 "2.5번 곱한다"는 말로는 그릴 수 없어요. 넓이로 보면 그려집니다.</p>
+</header>
+
+<section>
+  <p class="def"><b>제곱 = 같은 수로 가로도 세로도 만든 정사각형의 넓이.</b> ²는 "×2"가 아니라 "×자기 자신"이다. 2.5² = 2.5 × 2.5.</p>
+</section>
+
+<section aria-labelledby="l1">
+  <h2 id="l1">1 · 2.5²를 그리면</h2>
+  <p>가로 2.5, 세로 2.5인 정사각형을 그리고 1 단위로 눈금을 그으면 세 종류의 조각이 나와요.</p>
+  <svg viewBox="0 0 680 330" role="img" aria-label="가로 세로 모두 2.5인 정사각형. 한 칸 4개, 반 칸 띠 4개, 귀퉁이 4분의 1 칸 1개로 나뉘어 넓이 6.25">
+    <g font-size="12" fill="var(--muted)" text-anchor="middle">
+      <text x="240" y="46">가로 2.5</text><text x="104" y="164">세로 2.5</text>
+    </g>
+    <g stroke-width="1">
+      <g fill="var(--cellA)" stroke="var(--a)">
+        <rect x="140" y="60" width="80" height="80"/><rect x="220" y="60" width="80" height="80"/>
+        <rect x="140" y="140" width="80" height="80"/><rect x="220" y="140" width="80" height="80"/>
+      </g>
+      <g fill="var(--stripF)" stroke="var(--b)">
+        <rect x="300" y="60" width="40" height="80"/><rect x="300" y="140" width="40" height="80"/>
+        <rect x="140" y="220" width="80" height="40"/><rect x="220" y="220" width="80" height="40"/>
+      </g>
+      <rect x="300" y="220" width="40" height="40" fill="var(--cornerF)" stroke="var(--c)"/>
+    </g>
+    <g font-size="13" fill="var(--fg)" text-anchor="middle" dominant-baseline="central">
+      <text x="180" y="100">1</text><text x="260" y="100">1</text><text x="180" y="180">1</text><text x="260" y="180">1</text>
+      <text x="320" y="100">½</text><text x="320" y="180">½</text>
+      <text x="180" y="240">½</text><text x="260" y="240">½</text><text x="320" y="240">¼</text>
+    </g>
+    <g font-size="13" fill="var(--fg)">
+      <rect x="400" y="82" width="18" height="18" fill="var(--cellA)" stroke="var(--a)"/><text x="428" y="91" dominant-baseline="central">한 칸 4개 → 4</text>
+      <rect x="400" y="132" width="18" height="18" fill="var(--stripF)" stroke="var(--b)"/><text x="428" y="141" dominant-baseline="central">반 칸 4개 → 4 × ½ = 2</text>
+      <rect x="400" y="182" width="18" height="18" fill="var(--cornerF)" stroke="var(--c)"/><text x="428" y="191" dominant-baseline="central">귀퉁이 1개 → ¼</text>
+    </g>
+    <text x="240" y="305" font-size="15" fill="var(--fg)" text-anchor="middle" font-family="var(--mono)">2.5 × 2.5 = 4 + 2 + 0.25 = 6.25</text>
+  </svg>
+</section>
+
+<section class="lab" aria-labelledby="l2">
+  <h2 id="l2">2 · 두 배와 제곱은 다르다 — 2에서만 같다</h2>
+  <p>2²를 "2칸짜리가 2번 있다"로 말하면, 이 말의 두 2는 하는 일이 달라요.</p>
+<pre>2칸짜리  가  2번
+  ↑          ↑
+ 한 줄의 길이  줄의 개수
+  (가로)      (세로)</pre>
+  <p>뒤의 "2번"을 지수 ²의 2로 읽으면 2.5²가 2.5 × 2, 그러니까 <b>그냥 두 배</b>가 돼 버려요. ²가 말하는 건 줄 수가 아니라 "같은 수를 두 개 곱해라"입니다.</p>
+  <p><b>2는 두 배와 제곱이 같은 유일한 수</b>(0 빼고)예요. "×2"로 읽든 "×자기 자신"으로 읽든 답이 둘 다 4라서, 2로만 보면 차이가 안 보입니다. 아래 슬라이더로 수를 바꿔 보세요.</p>
+  <div class="ctrl"><label for="tx">수 x</label><input id="tx" type="range" min="0.5" max="4" step="0.1" value="2.5"><span class="num" id="txo" style="min-width:40px"></span></div>
+  <svg id="twice" viewBox="0 0 680 400" role="img" aria-label="x 곱하기 2인 직사각형(점선)과 x 곱하기 x인 정사각형(채움)을 같은 모서리에 겹쳐 그린 그림. x가 2일 때만 정확히 겹친다"></svg>
+  <div class="cards">
+    <div class="card"><div class="k">두 배 · 2x = x × 2 (점선)</div><div class="v" id="c2x"></div></div>
+    <div class="card"><div class="k">제곱 · x² = x × x (채움)</div><div class="v" id="cxx" style="color:var(--a)"></div></div>
+    <div class="card"><div class="k">차이</div><div class="v" id="cdf" style="color:var(--b)"></div></div>
+  </div>
+  <p class="sub">3²로 보면 바로 구분돼요. ²를 "2줄"로 읽으면 3칸짜리 2줄 = 6이지만, 실제 3² = 9 = <b>3칸짜리 3줄</b>입니다.</p>
+</section>
+
+<section aria-labelledby="l3">
+  <h2 id="l3">3 · 왜 꼭 정사각형인가 — 외우는 규칙이 아니라 결과</h2>
+  <p>두 가지 사실을 이으면 저절로 나옵니다.</p>
+  <ol>
+    <li><b>곱셈 a × b = 가로 a, 세로 b인 직사각형의 넓이</b> (교과서 표준)</li>
+    <li><b>제곱 = 같은 수를 두 번 곱하는 것</b> (수학 정의)</li>
+  </ol>
+<pre style="margin-top:10px">2.5 × 2.5
+ ↑     ↑
+가로   세로   →  가로와 세로가 같은 수  →  정사각형</pre>
+  <p style="margin-top:10px">이름에도 들어 있어요. 영어로 x²는 <b>"x squared"</b>(square = 정사각형), x³은 <b>"x cubed"</b>(cube = 정육면체)라고 읽습니다. 옛 수학자들이 처음부터 제곱을 정사각형의 넓이로 생각해서 붙은 이름이에요. (공식 용어)</p>
+  <h2 style="margin-top:20px">테두리 먼저, 눈금은 나중에</h2>
+  <p>칸(ㅁ)을 먼저 놓고 늘려 가면 "정사각형을 맞추려고 아래 줄을 추가한다"처럼 느껴져요. <b>테두리를 먼저</b> 그리면 추가할 게 없습니다.</p>
+<svg viewBox="0 0 680 270" role="img" aria-label="1단계는 가로 세로 2.5인 빈 테두리, 2단계는 1과 2 위치에 눈금선을 그어 한 칸 4개, 띠 4개, 귀퉁이 1개로 나뉜 정사각형" style="margin-top:10px">
+    <g font-size="13" fill="var(--fg)" text-anchor="middle">
+      <text x="150" y="20" font-weight="500">1단계: 테두리부터</text>
+      <text x="480" y="20" font-weight="500">2단계: 1, 2에 눈금선 (가로 · 세로 둘 다)</text>
+    </g>
+    <g font-size="12" fill="var(--muted)" text-anchor="middle">
+      <text x="150" y="44">가로 2.5</text><text x="30" y="144" dominant-baseline="central">세로 2.5</text>
+    </g>
+    <rect x="60" y="54" width="180" height="180" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+    <g stroke-width="1">
+      <g fill="var(--cellA)" stroke="var(--a)">
+        <rect x="390" y="54" width="72" height="72"/><rect x="462" y="54" width="72" height="72"/>
+        <rect x="390" y="126" width="72" height="72"/><rect x="462" y="126" width="72" height="72"/>
+      </g>
+      <g fill="var(--stripF)" stroke="var(--b)">
+        <rect x="534" y="54" width="36" height="72"/><rect x="534" y="126" width="36" height="72"/>
+        <rect x="390" y="198" width="72" height="36"/><rect x="462" y="198" width="72" height="36"/>
+      </g>
+      <rect x="534" y="198" width="36" height="36" fill="var(--cornerF)" stroke="var(--c)"/>
+    </g>
+    <g font-size="13" fill="var(--fg)" text-anchor="middle" dominant-baseline="central">
+      <text x="426" y="90">1</text><text x="498" y="90">1</text><text x="426" y="162">1</text><text x="498" y="162">1</text>
+      <text x="552" y="90">½</text><text x="552" y="162">½</text><text x="426" y="216">½</text><text x="498" y="216">½</text><text x="552" y="216">¼</text>
+    </g>
+    <text x="578" y="216" font-size="12" fill="var(--b)" dominant-baseline="central">← 남은 자투리</text>
+    <text x="340" y="258" font-size="12" fill="var(--muted)" text-anchor="middle">아래 줄은 끼워 넣은 게 아니라, 선을 그었더니 남은 칸</text>
+  </svg>
+  <p style="margin-top:10px">아래 줄은 <b>세로가 원래 2.5라서 처음부터 테두리 안에 있던 공간</b>이에요. 2×2에서 키운다고 생각해도 마찬가지로, 가로를 0.5 늘리면 오른쪽 띠, 세로를 0.5 늘리면 아래 줄이 생깁니다. 한쪽만 늘리면 제곱이 아니라 2.5 × 2 같은 다른 곱셈이 돼요.</p>
+</section>
+
+<section class="lab" aria-labelledby="l4">
+  <h2 id="l4">4 · 정수 + 소수로 쪼개서 세기</h2>
+  <div class="key" role="math" aria-label="n 더하기 f의 제곱은 n 제곱 더하기 2 곱하기 n 곱하기 f 더하기 f 제곱. 한 칸들, 띠 두 줄, 귀퉁이">
+    <span class="t">(n + f)²</span><span class="t op">=</span><span class="t"><span class="chip w">n²</span></span><span class="t op">+</span><span class="t"><span class="chip s">2 · n · f</span></span><span class="t op">+</span><span class="t"><span class="chip k">f²</span></span>
+    <span class="l">한 변</span><span></span><span class="l">한 칸들</span><span></span><span class="l">띠 두 줄</span><span></span><span class="l">귀퉁이</span>
+  </div>
+  <p class="sub">한 변을 정수 부분 n과 소수 부분 f로 나누면 정사각형이 저절로 잘립니다. 점선은 1×1 한 칸이에요. 0.5에 놓으면 귀퉁이 하나만 남아서, <b>0.5² = 0.25가 0.5보다 작다</b>는 게 보입니다.</p>
+  <div class="ctrl"><label for="sx">한 변의 길이</label><input id="sx" type="range" min="0.1" max="4" step="0.1" value="2.5"><span class="num" id="sxo" style="min-width:40px"></span></div>
+  <p class="formula" id="formula"></p>
+  <svg id="split" viewBox="0 0 680 460" role="img" aria-label="한 변의 길이로 만든 정사각형을 한 칸짜리, 띠, 귀퉁이로 나눈 그림"></svg>
+  <p>2.5² = 2² + 2·2·0.5 + 0.5² = <b>4 + 2 + 0.25</b>. 처음 궁금했던 <code>4 + 4×½ + ¼</code>는 이걸 칸 단위로 센 것이에요. 반 칸짜리 띠 조각이 4개라서 4×½ = 2.</p>
+</section>
+
+<section aria-labelledby="l5">
+  <h2 id="l5">5 · 왜 언제나 네 조각인가 — 토막끼리 모든 짝</h2>
+<svg viewBox="0 0 680 284" role="img" aria-label="가로를 n과 f, 세로를 n과 f로 자르면 n×n, n×f, f×n, f×f 네 조각이 된다">
+    <g font-size="13" fill="var(--muted)" text-anchor="middle" dominant-baseline="central">
+      <text x="300" y="22">n</text><text x="415" y="22">f</text>
+      <text x="200" y="120">n</text><text x="200" y="235">f</text>
+    </g>
+    <g stroke-width="1">
+      <rect x="220" y="40" width="160" height="160" fill="var(--cellA)" stroke="var(--a)"/>
+      <rect x="380" y="40" width="70" height="160" fill="var(--stripF)" stroke="var(--b)"/>
+      <rect x="220" y="200" width="160" height="70" fill="var(--stripF)" stroke="var(--b)"/>
+      <rect x="380" y="200" width="70" height="70" fill="var(--cornerF)" stroke="var(--c)"/>
+    </g>
+    <g font-size="14" fill="var(--fg)" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">
+      <text x="300" y="120">n×n</text><text x="415" y="120">n×f</text><text x="300" y="235">f×n</text><text x="415" y="235">f×f</text>
+    </g>
+  </svg>
+  <p class="sub" style="text-align:center">가로 2토막 × 세로 2토막 = 4 조각</p>
+  <p style="margin-top:10px">각 조각 = (가로 토막 하나) × (세로 토막 하나). n×f와 f×n은 눕혀진 모양만 다르고 넓이가 같아서 공식에 <b>2</b>nf가 붙어요. 이게 분배법칙(distributive law)의 그림입니다.</p>
+  <p class="def" style="margin-top:12px;font-size:17px">외울 건 공식이 아니라 규칙 하나: <b>변을 토막 내면, 넓이는 토막끼리의 모든 짝을 더한 것.</b></p>
+  <ul style="margin-top:10px">
+    <li>정수 + 소수로 나눌 필요는 없어요. 2.5 = 1 + 1.5로 나눠도 결과는 같아요. 정수 + 소수는 점선 칸과 맞아서 <b>세기 편할 뿐</b>이에요. (취향 · 바꿔도 됨)</li>  </ul>
+</section>
+
+<section aria-labelledby="l6">
+  <h2 id="l6">6 · 게임에서 — 픽셀은 n², 복셀은 n³</h2>
+  <p>강좌에서 "제곱 · 세제곱이 픽셀 수를 채우는 데 쓰인다"고 들었는데, 정확한 맥락은 확실치 않아요. 게임 그래픽에서 대표적인 곳은 이 두 군데입니다.</p>
+  <div class="tbl" style="margin-top:10px">
+  <table>
+    <thead><tr><th>차원</th><th>칸 이름</th><th>칸 수</th><th>한 변을 2배로</th><th>예</th></tr></thead>
+    <tbody>
+      <tr><td>2D</td><td>픽셀 (pixel)</td><td class="num">n²</td><td>4배</td><td>텍스처 512² → 1024²: 픽셀 · 메모리 4배</td></tr>
+      <tr><td>3D</td><td>복셀 (voxel = volume + pixel)</td><td class="num">n³</td><td>8배</td><td>블록 월드 청크 16³ = 4,096칸, 연기 · 구름 같은 볼륨 텍스처</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:8px">압축하지 않은 텍스처 메모리는 가로 × 세로 × 픽셀당 바이트예요. (엔진 표준) 그래서 "변 2배면 픽셀도 2배"라고 생각하면 ×2로 읽는 함정을 그대로 밟는 거예요.</p>
+</section>
+
+
+<section>
+  <h2>더 보기</h2>
+  <ul>
+    <li><a href="distance-speed-time.html">거리 · 속력 · 시간</a> — 같은 "기초 다지기": 1보다 작은 수로 나누면 커진다 (여기선 1보다 작은 수를 제곱하면 작아진다)</li>
+    <li><a href="cross-product.html">외적은 벡터 하나</a> — 외적 길이 = 평행사변형의 넓이. 곱셈을 넓이로 보는 같은 그림</li>
+  </ul>
+</section>
+
+<section aria-labelledby="l9b">
+  <h2 id="l9b">사담</h2>
+  <p class="sub">처음에 순간적으로 2.5²를 <code>ㅁㅁ[] / ㅁㅁ[]</code>로, 가로만 늘려서 그렸다. ²의 2를 "2줄"로 읽은 거라 결국 2.5 × 2, 그냥 두 배였다. 2²로만 그려 보던 때는 두 배와 제곱이 둘 다 4라서 티가 안 났던 것. "제곱은 정사각형"이라는 말 하나로 풀렸다.</p>
+</section>
+</main>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const NS='http://www.w3.org/2000/svg';
+  const el=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;};
+  const fmt=v=>String(+v.toFixed(2));
+
+  function twice(){
+    const x=+(+$('tx').value).toFixed(1);$('txo').textContent=fmt(x);
+    const g=$('twice');g.innerHTML='';const s=86,ox=60,oy=30;
+    for(let i=0;i<=4;i++){
+      g.appendChild(el('line',{x1:ox+i*s,y1:oy,x2:ox+i*s,y2:oy+4*s,stroke:'var(--line)','stroke-width':1}));
+      g.appendChild(el('line',{x1:ox,y1:oy+i*s,x2:ox+4*s,y2:oy+i*s,stroke:'var(--line)','stroke-width':1}));
+      g.appendChild(el('text',{x:ox+i*s,y:oy-10,'text-anchor':'middle','font-size':11,fill:'var(--muted)'},i));
+      g.appendChild(el('text',{x:ox-12,y:oy+i*s,'text-anchor':'end','dominant-baseline':'central','font-size':11,fill:'var(--muted)'},i));
+    }
+    g.appendChild(el('rect',{x:ox,y:oy,width:x*s,height:x*s,fill:'var(--cellA)',stroke:'var(--a)','stroke-width':2,'fill-opacity':0.85}));
+    g.appendChild(el('rect',{x:ox,y:oy,width:x*s,height:2*s,fill:'none',stroke:'var(--b)','stroke-width':2.5,'stroke-dasharray':'7 5'}));
+    const lx=ox+4*s+28;
+    g.appendChild(el('rect',{x:lx,y:oy+10,width:22,height:14,fill:'none',stroke:'var(--b)','stroke-width':2,'stroke-dasharray':'5 3'}));
+    g.appendChild(el('text',{x:lx+30,y:oy+17,'dominant-baseline':'central','font-size':13,fill:'var(--fg)'},'x × 2 (두 배)'));
+    g.appendChild(el('rect',{x:lx,y:oy+38,width:22,height:14,fill:'var(--cellA)',stroke:'var(--a)','stroke-width':2}));
+    g.appendChild(el('text',{x:lx+30,y:oy+45,'dominant-baseline':'central','font-size':13,fill:'var(--fg)'},'x × x (제곱)'));
+    const msg=Math.abs(x-2)<1e-9?'x = 2: 두 그림이 똑같이 겹친다':(x<2?'x < 2: 정사각형이 더 납작':'x > 2: 정사각형이 점선보다 아래로 더 내려감');
+    g.appendChild(el('text',{x:lx,y:oy+90,'font-size':13,fill:Math.abs(x-2)<1e-9?'var(--a)':'var(--muted)'},msg.split(': ')[0]));
+    g.appendChild(el('text',{x:lx,y:oy+110,'font-size':13,fill:Math.abs(x-2)<1e-9?'var(--a)':'var(--muted)'},msg.split(': ')[1]));
+    $('c2x').textContent=fmt(x)+' × 2 = '+fmt(2*x);
+    $('cxx').textContent=fmt(x)+'² = '+fmt(x*x);
+    const d=x*x-2*x;$('cdf').textContent=(d>0?'+':'')+fmt(d);
+  }
+  $('tx').addEventListener('input',twice);twice();
+
+  function split(){
+    const x=+(+$('sx').value).toFixed(1);$('sxo').textContent=fmt(x);
+    const n=Math.floor(x+1e-9),f=+(x-n).toFixed(1),c=Math.ceil(x-1e-9);
+    const g=$('split');g.innerHTML='';const s=100,ox=60,oy=50;
+    for(let i=0;i<c;i++)for(let j=0;j<c;j++)g.appendChild(el('rect',{x:ox+i*s,y:oy+j*s,width:s,height:s,fill:'none',stroke:'var(--muted)','stroke-width':0.8,'stroke-dasharray':'4 4'}));
+    const put=(fill,stroke,X,Y,W,H,label)=>{g.appendChild(el('rect',{x:X,y:Y,width:W,height:H,fill,stroke,'stroke-width':1}));if(W>=26&&H>=18)g.appendChild(el('text',{x:X+W/2,y:Y+H/2,'text-anchor':'middle','dominant-baseline':'central','font-size':13,fill:'var(--fg)'},label));};
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++)put('var(--cellA)','var(--a)',ox+i*s,oy+j*s,s,s,'1');
+    if(f>0){
+      for(let j=0;j<n;j++)put('var(--stripF)','var(--b)',ox+n*s,oy+j*s,f*s,s,fmt(f));
+      for(let i=0;i<n;i++)put('var(--stripF)','var(--b)',ox+i*s,oy+n*s,s,f*s,fmt(f));
+      put('var(--cornerF)','var(--c)',ox+n*s,oy+n*s,f*s,f*s,fmt(f*f));
+    }
+    g.appendChild(el('line',{x1:ox,y1:oy-14,x2:ox+x*s,y2:oy-14,stroke:'var(--muted)','stroke-width':1}));
+    g.appendChild(el('text',{x:ox+x*s/2,y:oy-24,'text-anchor':'middle','font-size':12,fill:'var(--muted)'},n>0&&f>0?n+' + '+fmt(f):fmt(x)));
+    g.appendChild(el('text',{x:ox+c*s+16,y:oy+12,'font-size':12,fill:'var(--muted)'},'점선 = 1×1 한 칸'));
+    const parts=[];
+    if(n>0)parts.push('<span class="chip w">'+n+'² = '+n*n+'</span>');
+    if(n>0&&f>0)parts.push('<span class="chip s">2·'+n+'·'+fmt(f)+' = '+fmt(2*n*f)+'</span>');
+    if(f>0)parts.push('<span class="chip k">'+fmt(f)+'² = '+fmt(f*f)+'</span>');
+    $('formula').innerHTML=fmt(x)+'² = '+parts.join(' + ')+' = <b>'+fmt(x*x)+'</b>';
+  }
+  $('sx').addEventListener('input',split);split();
+})();
+</script>
+</body>
+</html>
