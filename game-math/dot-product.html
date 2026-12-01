@@ -165,6 +165,7 @@ ul{margin:0;padding-left:20px}
   <h2>3단계에서 쓰는 식</h2>
   <pre>float drag = abs(dot(N, normalize(Vel)));   // 0 = 휙, 1 = 팔랑</pre>
   <p style="margin-top:10px">종이는 앞뒤가 같아서 부호는 버리고 절댓값만 씁니다. 영상의 "팔랑 → 휙 → 다시 팔랑"은 이 값이 계속 바뀌기 때문입니다.</p>
+  <p class="sub" style="margin-top:8px">⚠ 12-02 덧붙임: 이건 10-19의 계획이었고, 실제 3-2에서는 이 식 대신 <b>속도를 normalize하지 않고</b> 쪼개는 <code>vn = dot(Vel, N) * N</code>을 썼습니다. 아래 "크기가 1이 아니면"에서 설명합니다.</p>
 </section>
 
 <section>
@@ -183,7 +184,7 @@ ul{margin:0;padding-left:20px}
 <section class="warn">
   <h2>함정</h2>
   <ul>
-    <li>길이를 1로 안 맞추면 값이 망가집니다. 속도 500cm/s를 그대로 넣으면 dot이 -500. 반드시 <code>normalize</code> 후에 넣기</li>
+    <li>"얼마나 같은 쪽인가(각도)"를 알고 싶을 때 길이를 1로 안 맞추면 값이 −1~1을 넘습니다. 속도 500cm/s를 그대로 넣으면 dot이 -500. <b>이때는</b> <code>normalize</code> 후에 넣기. (12-02 덧붙임: "반드시"는 아닙니다. 그 방향으로 <b>얼마만큼</b> 가는지가 필요하면 일부러 그대로 둡니다 → 아래)</li>
     <li>속도가 0이면 normalize가 0으로 나누기가 됩니다. 착지한 종이가 여기에 해당하고, 3단계에서 처리합니다</li>
   </ul>
 </section>
@@ -194,6 +195,54 @@ ul{margin:0;padding-left:20px}
     <li>종이가 바닥에 누워 있고(N = 위), 바람이 옆에서 수평으로 붑니다. dot은 몇이고, 바람을 많이 받을까요?</li>
     <li>dot이 -0.5면 두 화살표 사이 각도는 90°보다 클까요, 작을까요?</li>
   </ol>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">2026-12-02 보완 · 종이 공기저항 복기에서</span>
+  <h2>크기가 1이 아니면 — 그림자가 길어진다</h2>
+  <p>위 실험은 두 화살표가 모두 길이 1이었습니다. 그래서 −1~1이 나왔습니다. 한쪽이 길면 그림자도 그만큼 길어집니다.</p>
+  <p class="def">dot(A, B) = (길이 1끼리의 내적, −1~1) × A의 길이 × B의 길이</p>
+</section>
+
+<section class="lab" aria-labelledby="l3">
+  <h2 id="l3">실험 3 · 막대를 길게 하면</h2>
+  <svg id="dl3" viewBox="0 0 680 320" role="img" aria-label="길이 1인 N 위에 A의 그림자. A가 길어지면 그림자도 길어짐"></svg>
+  <div class="ctrl"><label for="dl3a">A의 각도</label><input id="dl3a" type="range" min="0" max="180" value="45"><span class="num" id="dl3ao"></span></div>
+  <div class="ctrl"><label for="dl3l">A의 길이 (빠르기)</label><input id="dl3l" type="range" min="1" max="4" step="1" value="1"><span class="num" id="dl3lo"></span></div>
+  <p class="num" id="dl3out" style="line-height:1.9"></p>
+  <p class="sub">각도는 그대로 두고 길이만 1 → 2 → 4로 올려 보세요. 그림자도 2배, 4배가 됩니다. 점선 원 안(길이 1)일 때만 −1~1입니다.</p>
+</section>
+
+<section>
+  <h2>언제 무엇을 길이 1로 만드나</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>알고 싶은 것</th><th>길이 1로</th><th>결과</th><th>쓴 곳</th></tr></thead>
+    <tbody>
+      <tr><td>앞이냐 뒤냐 (부호)</td><td>안 해도 됨</td><td>부호만 믿음</td><td>faceSign, 펄럭임 방향</td></tr>
+      <tr><td>얼마나 같은 쪽인가 (각도)</td><td><b>둘 다</b></td><td>−1 ~ 1</td><td>GameMathLab 레이더 (0.71과 비교)</td></tr>
+      <tr><td>그 방향으로 얼마만큼 가나 (그림자 길이)</td><td><b>자(기준)만</b></td><td>−(재는 쪽 길이) ~ +(재는 쪽 길이)</td><td>종이 공기저항 <code>vn</code></td></tr>
+    </tbody>
+  </table></div>
+  <ul style="margin-top:12px">
+    <li><b>자와 목표</b>: 그림자를 떨어뜨릴 기준(자)만 길이 1. 재고 싶은 목표는 그대로. 키를 잴 때 사람 키는 그대로, 자 눈금은 정확해야 하는 것과 같음</li>
+    <li>자가 길이 1이 아니면 자 길이가 두 번 곱해져서(내적에서 한 번, 화살표로 만들 때 한 번) 자 길이²배로 커짐. 그래서 레이더에서 <code>GetSafeNormal()</code>을 빼먹으면 안 됐음</li>
+    <li>순서는 상관없음: <code>dot(A, B) = dot(B, A)</code> (외적은 순서를 바꾸면 반대 방향)</li>
+  </ul>
+</section>
+
+<section>
+  <h2>종이 공기저항에 대입하면</h2>
+  <pre>float3 vn = dot(Vel, N) * N;   // N = 자 (길이 1), Vel = 목표 (빠르기 그대로)</pre>
+  <div class="tbl" style="margin-top:10px"><table>
+    <thead><tr><th>종이 (Vel = 6시, 빠르기 10)</th><th>dot(Vel, N)</th><th>vn 방향</th><th>vn 크기</th></tr></thead>
+    <tbody>
+      <tr><td>누움</td><td class="num">−10</td><td>6시 (Vel과 같음)</td><td class="num">10</td></tr>
+      <tr><td>45° 기욺</td><td class="num">−7.1</td><td>7시 반 (N의 줄)</td><td class="num">7.1</td></tr>
+      <tr><td>섬</td><td class="num">0</td><td>없음</td><td class="num">0</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:10px">vn의 방향은 Vel이 아니라 <b>N의 줄</b>을 따라가고, 크기는 Vel보다 짧거나 같습니다. Vel을 normalize하면 빠르기가 사라져서 뚫는 조각의 빠르기를 알 수 없으므로, 여기서는 일부러 그대로 씁니다.</p>
+  <p class="def" style="margin-top:12px">작업자 문장 (12-02): "크기가 1인 벡터가 하나라도 있으면 이제 그걸 기준으로 수평인데 이제 앞이냐 뒤냐 로 나뉜다는거"<br><span class="sub">→ 맞음. 덧붙이면: 앞/뒤뿐 아니라 얼마만큼(그림자 길이)도 나온다</span></p>
 </section>
 </main>
 
@@ -222,6 +271,24 @@ to.textContent=deg+'°';pp.setAttribute('transform','translate(160,130) rotate('
 pd.textContent=d.toFixed(2);pbar.setAttribute('width',Math.max(0,240*a));
 pm.textContent=a>0.9?'누워서 떨어짐 → 저항 최대, 팔랑':a<0.15?'칼날처럼 섬 → 저항 거의 0, 휙':'비스듬히 받음 → 중간';}
 ts.addEventListener('input',v);v();
+
+const d3=document.getElementById('dl3'),d3a=document.getElementById('dl3a'),d3l=document.getElementById('dl3l');
+const OX=340,OY=230,U=55;
+function arw(x1,y1,x2,y2,col,w){const a=Math.atan2(y2-y1,x2-x1),h=11,l=Math.hypot(x2-x1,y2-y1);const hd=l>8?'<polygon points="'+x2+','+y2+' '+(x2-h*Math.cos(a-0.45))+','+(y2-h*Math.sin(a-0.45))+' '+(x2-h*Math.cos(a+0.45))+','+(y2-h*Math.sin(a+0.45))+'" fill="'+col+'"/>':'';return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round"/>'+hd;}
+function tx(x,y,t,col,anc){return '<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="14" font-weight="500" text-anchor="'+(anc||'start')+'">'+t+'</text>';}
+function w3(){const deg=+d3a.value,L=+d3l.value,r=deg*Math.PI/180,c=Math.cos(r);
+document.getElementById('dl3ao').textContent=deg+'°';document.getElementById('dl3lo').textContent=L;
+let g='<line x1="'+(OX-4.5*U)+'" y1="'+OY+'" x2="'+(OX+4.5*U)+'" y2="'+OY+'" stroke="var(--line)" stroke-width="2"/>';
+for(let k=-4;k<=4;k++){g+='<line x1="'+(OX+k*U)+'" y1="'+(OY-5)+'" x2="'+(OX+k*U)+'" y2="'+(OY+5)+'" stroke="var(--muted)" stroke-width="1.5"/>'+tx(OX+k*U,OY+22,''+k,'var(--muted)','middle');}
+g+='<circle cx="'+OX+'" cy="'+OY+'" r="'+U+'" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>';
+g+=arw(OX,OY,OX+U,OY,'var(--a)',5)+tx(OX+U/2,OY-12,'N (길이 1, 자)','var(--a)','middle');
+const ax=OX+L*U*Math.cos(r),ay=OY-L*U*Math.sin(r),sx=OX+L*U*c;
+g+=arw(OX,OY,ax,ay,'var(--b)',3)+tx(ax+(c<0?-8:8),ay-6,'A','var(--b)',c<0?'end':'start');
+g+='<line x1="'+ax+'" y1="'+ay+'" x2="'+sx+'" y2="'+OY+'" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"/>';
+g+='<line x1="'+OX+'" y1="'+(OY+36)+'" x2="'+sx+'" y2="'+(OY+36)+'" stroke="var(--shadow)" stroke-width="8" stroke-linecap="round"/>'+tx((OX+sx)/2,OY+60,'그림자 = dot(A, N)','var(--shadow)','middle');
+d3.innerHTML=g;
+document.getElementById('dl3out').textContent='길이 1일 때 그림자 '+c.toFixed(2)+'  ×  A의 길이 '+L+'  =  '+(c*L).toFixed(2);}
+d3a.addEventListener('input',w3);d3l.addEventListener('input',w3);w3();
 })();
 </script>
 <script src="../assets/code-tips.js?v=3"></script>
@@ -233,8 +300,9 @@ CodeTips({
   "drag": "공기저항 세기 = 내적의 절댓값. 0이면 칼날처럼 서서 휙, 1이면 누워서 팔랑",
   "abs": "절댓값. 부호를 버림. 종이는 앞뒤가 같아서 −1도 1과 같은 저항으로 침. Unity의 Mathf.Abs",
   "N": "종이 법선. 종이에 꽂은 이쑤시개처럼 종이 면에 수직인 길이 1 화살표",
-  "normalize": "길이를 1로 맞춰 방향만 남김. 안 하면 dot이 −500처럼 망가짐. 길이가 0이면 0으로 나누기가 됨. Unity의 .normalized",
-  "Vel": "종이 속도 (cm/s). 크기가 500 같은 큰 값이라 normalize로 떨어지는 방향만 꺼내 씀",
+  "normalize": "길이를 1로 맞춰 방향만 남김. 각도(−1~1)가 필요할 때는 둘 다, 그림자 길이가 필요할 때는 자(기준)만. 길이가 0이면 0으로 나누기가 됨. Unity의 .normalized",
+  "Vel": "종이 속도 (cm/s). 각도만 볼 땐 normalize, 공기저항 vn처럼 빠르기가 필요할 땐 그대로 씀",
+  "vn": "뚫는 조각. Vel의 그림자를 N(길이 1) 위에 떨어뜨려 화살표로 만든 것. 방향은 N의 줄, 크기는 Vel보다 짧거나 같음",
   "Vector3.Dot": "Unity C#의 내적. HLSL의 dot, UE의 FVector::DotProduct와 같음",
   "Mathf.Abs": "Unity C#의 절댓값. HLSL의 abs",
   "v.normalized": "Unity C#에서 v를 길이 1로 맞춘 것. HLSL의 normalize(v)",
