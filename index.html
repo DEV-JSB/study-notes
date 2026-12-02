@@ -52,7 +52,7 @@ section{display:flex;flex-direction:column;gap:10px}
     <a href="game-math/torque-skewer.html"><span class="t">꼬챙이로 보는 torque</span><span class="d">외적은 N·V 평면에 수직으로 꽂는 꼬챙이, 내적 부호는 앞뒤. 종이가 더 가까운 쪽으로 도는 걸 3D로 돌려 보기</span><span class="tag">2026-10-29</span></a>
     <a href="game-math/cross-product.html"><span class="t">외적은 벡터 하나</span><span class="d">외적 결과는 숫자가 아니라 벡터: 방향은 회전축, 길이는 sin(평행사변형 넓이). 3D 시뮬레이터와 "외적 크기로 돌리면 뒤쪽 타겟에서 덜 돈다" 실험</span><span class="tag">2026-10-31</span></a>
     <a href="game-math/distance-speed-time.html"><span class="t">거리 · 속력 · 시간</span><span class="d">고속도로 이정표(정수)로 먼저, 1보다 작은 수로 나누기는 "몇 번 들어가나", 그리고 ÷ DeltaTime</span><span class="tag">2026-10-29</span></a>
-    <a href="game-math/frame-rate-independence.html"><span class="t">간격마다 실행하기 — fps에 묶이지 않게</span><span class="d">"0.002초마다"가 프레임에 묶이는 이유. 고장 = 올림(0.02초면 30·60fps가 같아지는 계단), 고침 = 몫 + 나머지 넘기기(누적기). fps·간격 슬라이더, UE·Unity 대조</span><span class="tag">2026-11-10</span></a>
+    <a href="game-math/frame-rate-independence.html"><span class="t">프레임 vs 시간 — 넘친 시간을 버리지 않기</span><span class="d">WaitForSeconds가 넘친 시간을 버려서 틱·평타가 FPS마다 덜 도는 이유. 리셋 vs 넘김, 평타 목표를 "실제로 끝난 시각"이 아니라 "끝났어야 할 시각"에 더하기, FixedUpdate 저금통, if vs while. 전부 프레임별 숫자 표</span><span class="tag">2026-12-02</span></a>
     <a href="game-math/square-area.html"><span class="t">제곱은 정사각형 — 2.5²는 왜 4 + 4×½ + ¼인가</span><span class="d">²는 "×2"가 아니라 "×자기 자신". 2.5²를 넓이로 그리기, 2는 두 배와 제곱이 같은 유일한 수, 테두리 먼저 · 눈금은 나중에, (n + f)² = 토막끼리 모든 짝, 0.5²가 더 작은 이유, 픽셀 n² · 복셀 n³. 두 배와 제곱 겹쳐 보기 · 정사각형 쪼개 보기</span><span class="tag">2026-11-30</span></a>
   </div>
 </section>

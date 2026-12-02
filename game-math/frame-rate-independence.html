@@ -4,348 +4,716 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>간격마다 실행하기</title>
+<title>프레임 vs 시간</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* layout: one reading column; the frame timeline first (where the bug lives), then the fps sweep (staircase), then the two kinds of rounding, then measurements and engine table */
+/* layout: one reading column. Every interactive block outputs number tables (a one-line-per-frame trace), not graphs */
 :root{
   --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --fwd:#2f6fd0; --a:#178a66; --b:#d2552a; --c:#7a4cc8; --cellA:#dfe8f6; --cellB:#eceff3;
+  --fwd:#2f6fd0; --a:#178a66; --b:#d2552a; --hlA:#e3f3ec; --hlB:#fbe9e1; --hlC:#e6eefb; --coin:#e3a71f;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --a:#4cc79c; --b:#f08a5d; --c:#b48cf0; --cellA:#22314a; --cellB:#2b323d; color-scheme:dark}}
+  --fwd:#6aa3f0; --a:#4cc79c; --b:#f08a5d; --hlA:#1c3a31; --hlB:#3d2820; --hlC:#1f2c42; --coin:#d9a43a; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --a:#4cc79c; --b:#f08a5d; --c:#b48cf0; --cellA:#22314a; --cellB:#2b323d; color-scheme:dark}
+  --fwd:#6aa3f0; --a:#4cc79c; --b:#f08a5d; --hlA:#1c3a31; --hlB:#3d2820; --hlC:#1f2c42; --coin:#d9a43a; color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
-main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+main{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+section{display:flex;flex-direction:column;gap:12px}
 h1{font-size:28px;font-weight:500;margin:0;text-wrap:balance}
-h2{font-size:19px;font-weight:500;margin:0 0 8px;text-wrap:balance}
-h3{font-size:16px;font-weight:500;margin:12px 0 4px}
-p{margin:0;max-width:65ch}
+h2{font-size:20px;font-weight:500;margin:0;text-wrap:balance}
+h3{font-size:16px;font-weight:500;margin:8px 0 0}
+p{margin:0;max-width:68ch}
 a{color:var(--a)}
-.eyebrow{font-size:12px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+b{font-weight:500}
+.eyebrow{font-size:12px;letter-spacing:.06em;color:var(--muted)}
 .lead{color:var(--muted)}
 .def{border-left:3px solid var(--b);padding:4px 0 4px 16px;font-size:18px}
-.lab{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
-.ctrl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.ctrl label{font-size:14px;color:var(--muted);min-width:110px}
-.ctrl input[type=range]{flex:1;min-width:160px;accent-color:var(--b)}
+.lab{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.lab h3{margin:0}
+.chiprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chiprow .lbl{font-size:14px;color:var(--muted);min-width:76px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chips button{font:13px var(--mono);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
-.chips button[aria-pressed="true"]{border-color:var(--b);color:var(--b)}
-.chips button:focus-visible,input:focus-visible{outline:2px solid var(--fwd);outline-offset:2px}
-.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
-svg{width:100%;height:auto;display:block}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.chips button{font:13px var(--mono);padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.chips button[aria-pressed="true"]{border-color:var(--b);color:var(--b);font-weight:500}
+.chips button:focus-visible{outline:2px solid var(--fwd);outline-offset:2px}
+.num,td.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .card{background:var(--bg);border-radius:8px;padding:10px 12px}
 .card .k{font-size:13px;color:var(--muted)}
-.card .v{font-size:20px;font-weight:500;font-family:var(--mono)}
+.card .v{font-size:19px;font-weight:500;font-family:var(--mono)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:14px}
+.two>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cap{font-size:14px;font-weight:500}
 .sub{font-size:14px;color:var(--muted)}
+.box{background:var(--bg);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 .tbl{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-weight:500;color:var(--muted);font-size:13px}
-code{font-family:var(--mono);font-size:.92em}
+.lab table{font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:13px;white-space:nowrap}
+td.n,td:first-child{white-space:nowrap}
+tr.hlA td{background:var(--hlA)} tr.hlB td{background:var(--hlB)} tr.hlC td{background:var(--hlC)}
+code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
 pre{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:0;overflow-x:auto;line-height:1.6}
 ul{margin:0;padding-left:20px}
-.quote{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
-.quote q{font-size:17px}
-.verdict{font-size:14px;font-weight:500;color:var(--a)}
+li+li{margin-top:4px}
 .bad{color:var(--b)} .ok{color:var(--a)}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.aside{border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:15px}
+/* 저금통 그림 */
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 2px;vertical-align:-1px}
+.sw-in{background:var(--fwd)} .sw-coin{background:var(--coin)} .sw-bill{background:var(--a)} .sw-drop{background:var(--b)}
+.bk-lamps{display:flex;gap:8px;flex-wrap:wrap}
+.lamp{padding:4px 11px;border-radius:999px;border:1px solid var(--line);font:13px var(--mono);background:var(--bg);transition:border-color .2s,color .2s}
+.lamp.on{border-color:var(--fwd);color:var(--fwd)}
+.lamp.onA{border-color:var(--a);color:var(--a)}
+.bk-stage{position:relative;height:124px}
+.bk-tube{position:absolute;left:0;right:0;top:58px;height:40px;border:2px solid var(--line);border-radius:8px;background:var(--bg);z-index:0}
+.bk-cap{position:absolute;left:4px;top:38px;font-size:12px;color:var(--muted)}
+.bk-blk{position:absolute;height:36px;border-radius:5px;display:flex;align-items:center;justify-content:center;font:12px var(--mono);color:#fff;overflow:hidden;white-space:nowrap;z-index:2;
+  transition:left .5s ease,top .5s ease,width .4s ease,opacity .45s ease,transform .5s ease}
+.bk-in{background:var(--fwd)}
+.bk-coin{background:var(--coin);color:#2b1d00}
+.bk-bill{background:var(--a);z-index:5;box-shadow:0 0 0 2px var(--panel) inset}
+.bk-empty{background:var(--bg);border-radius:0;z-index:3;transition:width .25s ease}
+.bk-slot{position:absolute;top:58px;height:40px;border-left:1.5px dashed var(--muted);opacity:.55;z-index:4;pointer-events:none}
+.bk-tick{position:absolute;top:102px;font:11px var(--mono);color:var(--muted);transform:translateX(-50%);z-index:4}
+.bk-tray{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:28px}
+.bk-tray .bill{background:var(--a);color:#fff;font:12px var(--mono);padding:3px 8px;border-radius:4px;animation:pop .3s ease}
+.bk-tray .drop{background:var(--b);color:#fff;font:12px var(--mono);padding:3px 8px;border-radius:4px;animation:pop .3s ease}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.bk-say{min-height:3.4em;font-size:15px}
+#dCtl button{font-family:var(--sans);font-size:14px}
+#dCtl button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion: reduce){.bk-blk,.bk-empty,.lamp{transition:none}.bk-tray .bill,.bk-tray .drop{animation:none}}
 </style>
 </head>
 <body>
 <main>
+
 <header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">게임 루프 · 2026-11-10</span>
-  <h1>간격마다 실행하기 — fps에 묶이지 않게</h1>
-  <p class="lead">TBH(Unity)에 30·45·60 fps 옵션이 있는데, 로직 하나가 "0.02초 기다렸다가 실행"을 반복하고 있었습니다. 같은 구조를 언리얼 <code>AFpsTest</code>로 재현하고 고친 날의 정리예요. 언리얼 실험은 처음에 0.002초로 시작했는데, 그 간격에서는 버그가 fps에 정비례로만 보였고, 실제 값 0.02초에서는 30fps와 60fps가 같아지는 계단이 됩니다 (2번). 핵심은 벡터가 아니라 <b>나눗셈의 몫과 나머지, 그리고 올림</b>입니다.</p>
+  <span class="eyebrow">게임 루프 · 2026-12-02 다시 씀 (처음 2026-11-10)</span>
+  <h1>프레임 vs 시간 — 넘친 시간을 버리지 않기</h1>
+  <p class="lead">30 · 45 · 60FPS 옵션이 있는 게임에서 "0.02초마다 피해", "0.5초마다 평타" 같은 반복 로직이 FPS마다 다른 횟수로 돌았다. 원인과 고치는 법을 <b>숫자 한 줄 추적</b>으로 정리했다. 모든 그림은 버튼을 바꾸면 표가 다시 계산된다.</p>
 </header>
 
 <section>
-  <p class="def"><b>게임은 프레임 경계에서만 깨어난다.</b> "0.002초마다"라고 써도 코드는 다음 프레임이 와야 확인할 수 있다. 그래서 간격을 지키려면 <b>이번 프레임에 흐른 시간 안에 간격이 몇 번 들어 있었나</b>를 세어야 한다.</p>
+  <p class="def"><b>프레임은 코드가 돌 "기회"일 뿐이고, 시간은 따로 들고 다녀야 한다.</b> 넘친 시간을 버리고 0부터 다시 세면 반복 로직이 FPS에 따라 덜 돈다. 고치는 법은 하나 — <b>넘친 시간을 다음으로 넘긴다.</b></p>
 </section>
 
-<section class="lab" aria-labelledby="l1">
-  <h2 id="l1">1 · 프레임 타임라인 (0.2초 확대)</h2>
-  <p class="sub">fps와 간격을 바꿔 보세요. 맨 위 초록 눈금이 <b>원래 의도</b>, 그 아래 칸이 <b>프레임</b>입니다. 코드는 칸의 오른쪽 끝(Tick)에서만 깨어나요.</p>
-  <div class="ctrl"><label for="fps">fps</label><input id="fps" type="range" min="20" max="144" step="1" value="60"><span class="num" id="oFps" style="min-width:90px"></span></div>
-  <div class="chips" role="group" aria-label="fps 빠른 선택"><button data-f="30">30</button><button data-f="45">45</button><button data-f="60">60</button><button data-f="120">120</button><button data-f="144">144</button></div>
-  <div class="ctrl"><label for="iv">간격 (초)</label><input id="iv" type="range" min="0" max="8" step="1" value="0"><span class="num" id="oIv" style="min-width:90px"></span></div>
-  <svg id="tl" viewBox="0 0 680 236" role="img" aria-label="0.2초 동안의 의도한 실행 눈금, 프레임 칸, 고장 버전이 실행되는 프레임, 고친 버전이 프레임마다 실행하는 횟수"></svg>
-  <div class="legend"><span><i style="background:var(--a)"></i>의도 / 고침</span><span><i style="background:var(--b)"></i>고장</span><span><i style="background:var(--cellA)"></i>프레임 한 칸</span></div>
-  <div class="cards">
-    <div class="card"><div class="k">의도: 1초에</div><div class="v" id="cWant"></div></div>
-    <div class="card"><div class="k">고장: 1초에</div><div class="v bad" id="cBad"></div></div>
-    <div class="card"><div class="k">고침: 1초에</div><div class="v ok" id="cFix"></div></div>
-    <div class="card"><div class="k">고장은 몇 프레임마다 1번</div><div class="v" id="cK"></div></div>
+<!-- 1 -->
+<section aria-labelledby="s1">
+  <h2 id="s1">1 · 코드는 프레임이 올 때만 돈다</h2>
+  <p>유니티는 한 프레임에 <code>Update</code> → 코루틴 재개 → 그리기를 한 번씩 돈다. <b>프레임과 프레임 사이에는 우리 코드가 하나도 안 돈다.</b> 이 페이지에서는 두 말을 구분해서 쓴다.</p>
+  <div class="box">
+    <span><b><code>Update</code> 주기</b> = <code>Update</code>와 다음 <code>Update</code> 사이의 <b>간격</b>(길이). 30FPS면 늘 0.0333.</span>
+    <span><b><code>Update</code> 시각</b> = 0초부터 세서 <code>Update</code>가 <b>도는 순간</b>(눈금). 30FPS면 0.0333, 0.0667 … 0.3333, 0.3667. 코루틴도 같은 프레임의 <code>Update</code> 뒤에 재개되니 같은 시각이다.</span>
   </div>
-  <p class="num sub" id="why"></p>
-</section>
-
-<section class="lab" aria-labelledby="l2">
-  <h2 id="l2">2 · fps를 쭉 올려 보면 — 정비례냐 계단이냐</h2>
-  <p class="sub">위에서 고른 간격으로, fps 20~144에서 <b>고장 버전이 1초에 몇 번</b> 도는지 그린 그래프예요. 점선이 의도, 점은 30·45·60.</p>
-  <svg id="sweep" viewBox="0 0 680 230" role="img" aria-label="fps에 따른 고장 버전의 1초당 실행 횟수와 의도한 횟수 비교 그래프"></svg>
-  <p class="sub" id="sweepT"></p>
-</section>
-
-<section aria-labelledby="l3">
-  <h2 id="l3">3 · 고장 = 올림, 고침 = 버림 + 나머지</h2>
-  <div class="tbl">
-  <table>
-    <thead><tr><th></th><th>고장 (대기 후 1번)</th><th>고침 (몫만큼 + 나머지 넘기기)</th></tr></thead>
+  <div class="tbl"><table>
+    <thead><tr><th>FPS</th><th><code>Update</code> 주기 (1 ÷ FPS)</th><th>1번째</th><th>2번째</th><th>3번째</th><th>4번째</th><th>…</th><th>10번째</th><th>11번째</th></tr></thead>
     <tbody>
-      <tr><td>묻는 것</td><td>간격을 넘기려면 프레임이 <b>몇 개 있어야</b> 하나</td><td>이번에 흐른 시간 안에 간격이 <b>몇 번 들어 있나</b></td></tr>
-      <tr><td>계산</td><td class="num">간격 ÷ 프레임 시간 → <b>올림</b></td><td class="num">(프레임 시간 + 나머지) ÷ 간격 → <b>버림(몫)</b>, 남은 건 다음으로</td></tr>
-      <tr><td>0.02초, 60fps</td><td class="num">0.02 ÷ 0.0167 = 1.2 → 2프레임마다 1번 → <span class="bad">30번/초</span></td><td class="num">0.0167 ÷ 0.02 = 0.83 → 0번, 0.0167 남김 → 다음 프레임 0.0333 ÷ 0.02 → 1번 … → <span class="ok">50번/초</span></td></tr>
-      <tr><td>0.002초, 30fps</td><td class="num">0.002 ÷ 0.0333 = 0.06 → 올림 1 → 매 프레임 → <span class="bad">30번/초</span></td><td class="num">0.0333 ÷ 0.002 = 16.67 → 16번, 0.0013 남김 → <span class="ok">500번/초</span></td></tr>
-      <tr><td>지키는 것</td><td>프레임당 횟수 (늘 정수, 최대 1)</td><td>시간당 횟수 (늘 의도대로)</td></tr>
+      <tr><td class="n">60</td><td class="n">0.0167</td><td class="n">0.0167</td><td class="n">0.0333</td><td class="n">0.05</td><td class="n">0.0667</td><td>…</td><td class="n">0.1667</td><td class="n">0.1833</td></tr>
+      <tr><td class="n">45</td><td class="n">0.0222</td><td class="n">0.0222</td><td class="n">0.0444</td><td class="n">0.0667</td><td class="n">0.0889</td><td>…</td><td class="n">0.2222</td><td class="n">0.2444</td></tr>
+      <tr class="hlC"><td class="n">30</td><td class="n">0.0333</td><td class="n">0.0333</td><td class="n">0.0667</td><td class="n">0.1</td><td class="n">0.1333</td><td>…</td><td class="n">0.3333</td><td class="n">0.3667</td></tr>
     </tbody>
-  </table>
+  </table></div>
+  <ul>
+    <li>30FPS의 <code>Update</code> 주기는 <b>0.0333</b>(1/30초)이고, <b>0.3333은 10번째 <code>Update</code> 시각</b>이다. 그다음은 0.3667. 0.0333(주기)과 0.3333(시각)은 3이 반복돼 눈으로 섞이기 쉬우니 "주기 = 1/30초, 시각 = 주기 × 몇 번째"로 기억한다.</li>
+    <li>1/30 = 0.03333…처럼 끝나지 않는 값이 많아서, 이 페이지의 표는 전부 <b>넷째 자리까지</b> 쓴다. 그래야 표 안의 덧셈 · 뺄셈이 눈으로도 맞는다.</li>
+    <li>설정 FPS는 상한이라, PC가 약하면 실제 주기는 더 길다.</li>
+  </ul>
+</section>
+
+<!-- 2 -->
+<section aria-labelledby="s2">
+  <h2 id="s2">2 · <code>WaitForSeconds</code> 한 번 — 넘친 시간은 버려진다</h2>
+  <p><code>WaitForSeconds</code>의 동작은 세 줄이면 된다.</p>
+  <ol style="margin:0;padding-left:22px">
+    <li>부를 때마다 <b>0부터</b> 센다.</li>
+    <li><b><code>Update</code> 시각마다</b> "목표 지났나?"를 확인한다.</li>
+    <li>목표를 넘긴 <b>첫 프레임</b>에 다음 줄로 넘어가고, <b>넘친 만큼은 버린다.</b> (Unity 공식 문서: 지정한 시간이 지난 뒤의 프레임에 재개)</li>
+  </ol>
+  <p>그래서 "무조건 한 프레임 기다린다"는 반만 맞다. <b>최소 1프레임</b>은 맞고(목표가 0.001이어도 다음 프레임까지 간다), 목표보다 늦는 양은 <b>0~1프레임</b>이다.</p>
+
+  <div class="lab" aria-labelledby="la">
+    <h3 id="la">0초에 <code>WaitForSeconds(목표)</code>를 걸면</h3>
+    <div class="chiprow"><span class="lbl">FPS</span><div class="chips" id="aFps"></div></div>
+    <div class="chiprow"><span class="lbl">목표 (초)</span><div class="chips" id="aT"></div></div>
+    <div class="tbl" id="aTbl"></div>
+    <div class="cards">
+      <div class="card"><div class="k">다음 줄 실행</div><div class="v" id="aEnd"></div></div>
+      <div class="card"><div class="k">걸린 프레임</div><div class="v" id="aK"></div></div>
+      <div class="card"><div class="k">버린 시간</div><div class="v bad" id="aDrop"></div></div>
+      <div class="card"><div class="k">실제 ÷ 목표</div><div class="v" id="aRatio"></div></div>
+    </div>
+    <p class="sub">목표가 짧을수록 비율로 손해가 크다. 30FPS에서 0.0205는 1.6배, 0.308은 1.08배.</p>
   </div>
-  <h3>나머지를 버리면 왜 안 되나</h3>
-  <div class="tbl">
-  <table>
-    <thead><tr><th>fps</th><th>한 프레임</th><th>÷ 0.002</th><th>몫</th><th>몫만 쓰면 1초에</th></tr></thead>
+
+  <p>버프 지속시간이나 부활 대기처럼 <b>한 번 끝나는 대기</b>는 최대 1프레임 늦을 뿐이라 문제없다. 문제는 이걸 <b>반복</b>할 때다.</p>
+</section>
+
+<!-- 3 -->
+<section aria-labelledby="s3">
+  <h2 id="s3">3 · 반복하면 버린 시간이 쌓인다 — 0.02초마다 피해</h2>
+  <p>점화·출혈처럼 0.02초마다 피해를 주는 효과(설계: 1초에 50번)를 두 방식으로 짠다. 차이는 한 줄이다.</p>
+<pre>// ❌ 리셋: 틱이 나가면 0으로 — 넘친 시간까지 버림
+if (_elapsed &gt;= _interval) { _elapsed = 0f; Tick(); }
+
+// ✅ 넘김: 간격만큼만 빼고 남은 건 들고 있음
+while (_elapsed &gt;= _interval) { _elapsed -= _interval; Tick(); }</pre>
+  <p class="sub">두 방식 모두 매 프레임 <code>_elapsed += Time.deltaTime</code> 한 뒤에 위 줄을 실행한다. 넘김 쪽이 <code>while</code>인 이유는 표에 나온다(한 프레임에 틱 2번이 필요할 때가 있다).</p>
+
+  <div class="lab" aria-labelledby="lb">
+    <h3 id="lb">프레임마다 따라가기</h3>
+    <div class="chiprow"><span class="lbl">FPS</span><div class="chips" id="bFps"></div></div>
+    <div class="chiprow"><span class="lbl">간격 (초)</span><div class="chips" id="bIv"></div></div>
+    <div class="two">
+      <div><span class="cap bad">❌ 리셋</span><div class="tbl" id="bReset"></div></div>
+      <div><span class="cap ok">✅ 넘김</span><div class="tbl" id="bCarry"></div></div>
+    </div>
+    <span class="cap">1초에 몇 번 — FPS별로</span>
+    <div class="tbl" id="bSum"></div>
+  </div>
+
+  <ul>
+    <li><b>"FPS가 낮을수록 불리하다"가 아니다.</b> 간격 0.02에서 리셋 방식은 60FPS 30번, <b>45FPS 45번</b>, 30FPS 30번이다. 45FPS가 가장 많다.</li>
+    <li>이유: 45FPS의 프레임 길이(0.0222)가 간격(0.02)과 가장 비슷해서, 틱마다 버리는 시간이 가장 적다(0.0022 vs 0.0133).</li>
+    <li>결과는 FPS가 높냐 낮냐가 아니라 <b>프레임 길이가 간격과 얼마나 어긋나느냐</b>로 들쭉날쭉하고, <b>어느 FPS도 설계값을 못 낸다.</b> 유저마다 피해량이 다르다는 뜻이다.</li>
+    <li>넘김 방식은 FPS와 상관없이 설계값이 나온다. 넘친 시간을 버리지 않으니 FPS가 결과를 못 바꾼다.</li>
+  </ul>
+  <p class="sub">0.02보다 긴 간격(예: 0.2초마다 틱)도 리셋하면 매번 조금씩 버려져 설계보다 덜 돈다. 짧은 간격일수록 버리는 비율이 커서 눈에 잘 띌 뿐이다.</p>
+</section>
+
+<!-- 4 -->
+<section aria-labelledby="s4">
+  <h2 id="s4">4 · 평타 사이클 — 다음 목표를 어디에 더하나</h2>
+  <p>평타 한 번은 <b>선딜(preTime) → 동작(actionTime) → 후딜(postTime)</b>이다. 공속 2면 한 번에 0.5초 = 선딜 0.0205 + 동작 0.308 + 후딜 0.1715. 공속이 바뀌면 같은 비율로 줄어든다.</p>
+
+  <div class="two">
+    <div>
+      <span class="cap bad">❌ 예전 — 대기를 줄줄이</span>
+<pre>yield return new WaitForSeconds(preTime);
+yield return new WaitForSeconds(actionTime);
+yield return new WaitForSeconds(postTime);
+AttackEnd();
+// 다음 공격은 다음 프레임 Update에서 시작</pre>
+    </div>
+    <div>
+      <span class="cap ok">✅ 지금 — 시계 하나, 목표는 미리</span>
+<pre>// FixedUpdate에서 0.02초마다
+_cycleElapsed += Time.deltaTime;
+float actionEnd = preTime + actionTime;
+float cycleEnd  = actionEnd + postTime;
+if (_cycleElapsed &gt;= cycleEnd)
+{
+    _cycleElapsed -= cycleEnd; // 넘친 시간 넘김
+    StartNextAttack();         // 같은 스텝에서
+}</pre>
+    </div>
+  </div>
+  <p class="sub">코드는 구조만 보이게 줄인 것이다. 지금 방식에서 <code>_cycleElapsed</code>(사이클 시작부터 흐른 시간)는 단계가 바뀌어도 0으로 리셋하지 않고, 선딜 끝 · 동작 끝 · 사이클 끝을 <b>사이클 시작 기준 절대 시각</b>으로 비교한다.</p>
+
+  <div class="lab" aria-labelledby="lc">
+    <h3 id="lc">같은 조건에서 예전과 지금을 나란히</h3>
+    <div class="chiprow"><span class="lbl">공속</span><div class="chips" id="cAs"></div></div>
+    <div class="chiprow"><span class="lbl">FPS</span><div class="chips" id="cFps"></div></div>
+    <p class="num sub" id="cInfo"></p>
+
+    <span class="cap bad">❌ 예전 — 다음 목표 = <u>실제로 끝난 시각</u> + 다음 단계 길이</span>
+    <div class="tbl" id="cOld"></div>
+    <p class="sub" id="cOldNote"></p>
+
+    <span class="cap ok">✅ 지금 — 목표는 공격 시작 때 다 정해 둠. 시계 <code>_cycleElapsed</code>는 0.02씩 (FPS와 무관)</span>
+    <div class="tbl" id="cNew"></div>
+
+    <div class="box">
+      <span class="cap">차이는 이 한 줄</span>
+      <div class="tbl" id="cDiff"></div>
+    </div>
+    <div class="cards">
+      <div class="card"><div class="k">공격 시작 시각 — 예전</div><div class="v bad" id="cStartsOld" style="font-size:15px"></div></div>
+      <div class="card"><div class="k">공격 시작 시각 — 지금</div><div class="v ok" id="cStartsNew" style="font-size:15px"></div></div>
+      <div class="card"><div class="k">1초에 — 예전</div><div class="v bad" id="cRateOld"></div></div>
+      <div class="card"><div class="k">1초에 — 지금</div><div class="v ok" id="cRateNew"></div></div>
+    </div>
+  </div>
+
+  <p><b>프레임을 기다리는 것 자체가 문제가 아니었다.</b> 지금 방식도 선딜은 0.0205가 아니라 0.04에 끝난다(0.02 스텝이라 딱 맞출 수 없다). 차이는 그 늦음을 <b>다음 목표에 더하느냐</b> 하나다.</p>
+  <ul>
+    <li>예전: 선딜이 늦게 끝나면 동작 목표가 그만큼 밀리고, 밀린 상태에서 동작이 또 늦으니 후딜 목표가 더 밀린다. "설계보다 늦은 양" 칸이 단계마다 커지는 게 그것이다.</li>
+    <li>지금: 목표 0.0205 / 0.3285 / 0.5는 처음부터 고정이라, 각 단계가 조금씩 늦게 끝나도 <b>목표는 한 번도 밀리지 않는다.</b></li>
+    <li>사이클이 끝나면 넘친 시간을 들고 같은 스텝에서 다음 공격을 시작한다. 공속 3처럼 0.02로 딱 안 나눠지면 넘침이 쌓였다가 한 번 일찍 끝나서(17 · 17 · 16스텝) 50스텝에 정확히 3번이 된다.</li>
+  </ul>
+
+  <h3>FPS가 공속 상한이 되던 문제</h3>
+  <p>예전 방식은 선딜 · 동작 · 후딜 · 다음 <code>Update</code>, 대기 네 곳이 각각 최소 1프레임이라 한 사이클이 아무리 빨라도 4프레임이다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>FPS</th><th>4프레임</th><th>초당 최대 공격 (예전)</th><th>지금</th></tr></thead>
     <tbody>
-      <tr><td class="num">30</td><td class="num">0.0333</td><td class="num">16.67</td><td class="num">16</td><td class="num bad">480</td></tr>
-      <tr><td class="num">45</td><td class="num">0.0222</td><td class="num">11.11</td><td class="num">11</td><td class="num bad">495</td></tr>
-      <tr><td class="num">60</td><td class="num">0.0167</td><td class="num">8.33</td><td class="num">8</td><td class="num bad">480</td></tr>
+      <tr><td class="n">60</td><td class="n">0.067초</td><td class="n">15번</td><td rowspan="3">한 스텝(0.02)에 사이클 최대 1번 → 초당 50번까지</td></tr>
+      <tr><td class="n">45</td><td class="n">0.089초</td><td class="n">11.25번</td></tr>
+      <tr><td class="n">30</td><td class="n">0.133초</td><td class="n bad">7.5번 (공속 10이어도)</td></tr>
     </tbody>
-  </table>
+  </table></div>
+
+  <h3>애니메이션과 밸런스</h3>
+  <ul>
+    <li>타격은 공격 클립 안의 애니메이션 이벤트에서 나가고, 애니메이터는 프레임마다 갱신된다. 그래서 타격 순간은 여전히 최대 1프레임 흔들린다. 하지만 <b>다음 사이클의 시작은 시계가 잡으니 그 흔들림이 쌓이지 않는다.</b></li>
+    <li>동작 길이가 시간이 아니라 이동 거리나 회전 진행에 달린 스킬(돌진처럼)은 시간 경계로 못 나눠서 코루틴으로 남길 수 있다. 쿨다운 스킬이면 손해는 시전할 때 한 번뿐이다.</li>
+    <li>고치면 실제 공격 횟수가 늘어난다(공속 2, 30FPS면 1.67번 → 2번). 적도 같이 빨라지니 코드보다 기획 공유가 먼저다.</li>
+  </ul>
+</section>
+
+<!-- 5 -->
+<section aria-labelledby="s5">
+  <h2 id="s5">5 · <code>Update</code> vs <code>FixedUpdate</code> — 저금통</h2>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>한 번 불릴 때 흐르는 시간</th><th>1초에 불리는 횟수</th><th>한 줄로</th></tr></thead>
+    <tbody>
+      <tr><td><code>Update</code></td><td>1 ÷ FPS (60FPS 0.0167, 30FPS 0.033)</td><td>= FPS (60번 / 30번)</td><td>횟수가 FPS를 따라가고, 간격이 변한다</td></tr>
+      <tr><td><code>FixedUpdate</code></td><td>항상 0.02 (프로젝트 설정 <code>Fixed Timestep</code>)</td><td>FPS와 상관없이 50번</td><td>간격이 고정, 한 프레임에 0번 · 1번 · 여러 번</td></tr>
+    </tbody>
+  </table></div>
+  <p>간격과 횟수는 뒤집힌 관계다. 1초 ÷ 0.02초 = 50번, 1초 ÷ (1/60초) = 60번.</p>
+
+  <p>유니티 안에서 <code>FixedUpdate</code>는 <b>저금통</b>처럼 돈다(Unity 공식 문서: 한 프레임에 여러 번 불릴 수 있다).</p>
+  <div class="box">
+    <span>① 프레임이 오면, 이번 프레임에 흐른 시간(<span class="sw sw-in"></span>파랑)을 저금통에 넣는다. <b>단, 한 번에 0.333초까지만 들어간다</b>(<code>Maximum Allowed Timestep</code>). 넘는 건(<span class="sw sw-drop"></span>빨강) 입구에서 버려진다.</span>
+    <span>② 저금통에서 <b>0.02짜리 지폐</b>(<span class="sw sw-bill"></span>초록)를 한 장씩 꺼내 쓴다. 한 장 = <code>FixedUpdate</code> 1번.</span>
+    <span>③ 지폐가 안 되는 <b>동전</b>(<span class="sw sw-coin"></span>노랑, 0.02 미만)은 <b>버리지 않고</b> 저금통에 남겨 다음 프레임에 합친다.</span>
   </div>
-  <p style="margin-top:8px">목표는 500. 버려진 조각(0.67번분, 0.11번분, 0.33번분)이 프레임마다 쌓여서 여전히 fps마다 틀려요. 나머지를 다음 Tick으로 넘기면 <b>잃어버리는 시간이 0</b>이 됩니다. 이 모양을 게임 루프에서는 <b>누적기(accumulator)</b>라고 불러요 (커뮤니티 표준: Glenn Fiedler, "Fix Your Timestep").</p>
-  <h3>고친 코드 (<code>AFpsTest::Tick</code>, <code>bUseTimeCorrection</code>이 켜졌을 때)</h3>
+
+  <div class="lab" aria-labelledby="ld">
+    <h3 id="ld">저금통 돌려 보기</h3>
+    <p class="sub">"한 프레임 ▶"을 누르면 프레임 하나가 지나간다. 저금통 칸의 점선이 0.02(지폐 한 장)마다 그어져 있다.</p>
+    <div class="chiprow"><span class="lbl">FPS</span><div class="chips" id="dFps"></div></div>
+    <div class="chiprow"><span class="lbl">다음 프레임</span><div class="chips" id="dLag"></div></div>
+    <div class="chiprow"><div class="chips" id="dCtl"></div></div>
+    <div class="bk-lamps">
+      <span class="lamp" id="dUpd">Update 0번</span>
+      <span class="lamp" id="dFix">FixedUpdate 0번</span>
+      <span class="lamp" id="dReal">실제 시간 0초</span>
+    </div>
+    <div class="bk-stage" id="dStage" aria-hidden="true"><div class="bk-tube"></div><span class="bk-cap">저금통</span></div>
+    <div class="bk-tray" id="dTray"></div>
+    <p class="bk-say" id="dSay" aria-live="polite"></p>
+    <div class="tbl" id="dTbl"></div>
+  </div>
+
+  <ul>
+    <li><b>표 모양이 3번의 넘김 표와 같다.</b> 남은 것 + 이번 시간 → 0.02씩 빼면서 몇 번 → 남은 건 다음으로. <code>FixedUpdate</code>는 유니티에 내장된 누적기다.</li>
+    <li><code>FixedUpdate</code>는 0.02초마다 <b>따로 불리지 않는다.</b> 프레임 안에서, 위 30FPS 2번째 프레임처럼 <b>같은 순간에 연달아</b> 돈다. 코드 입장에서는 매번 0.02가 흐른 것으로 계산될 뿐이다.</li>
+    <li>한 프레임 안의 순서는 <code>FixedUpdate</code>(0번 이상) → <code>Update</code>(딱 1번) → 코루틴 재개 (Unity 공식 문서: 실행 순서).</li>
+  </ul>
+
+  <h3>"렉이 걸려도 무조건 보장"의 정확한 뜻</h3>
+  <ul>
+    <li>렉으로 프레임이 멈춰 있는 동안에는 <code>FixedUpdate</code>도 안 돈다. 렉이 끝난 프레임에서 밀린 만큼 <b>몰아서</b> 돈다. 0.1초 렉이면 5번.</li>
+    <li>0.5초 렉이면 저금통에 0.333만 들어가 16번(0.32) 돌고, 동전 0.0133은 남고, 나머지 <b>0.167초는 사라진다.</b> 플레이어에게는 그 순간 게임이 잠깐 느려진 것처럼 보인다.</li>
+    <li>상한이 있는 이유: <code>FixedUpdate</code>가 무거우면 "몰아서 돌림 → 프레임이 더 길어짐 → 더 밀림"이 끝없이 반복된다(spiral of death). 이걸 끊는 안전장치다.</li>
+    <li>정리하면 <b>보장되는 건 게임 시간 기준 횟수이지 실제 타이밍이 아니고, 한 프레임에 0.333초까지만</b>이다.</li>
+    <li><code>Update</code>는 렉에서도 딱 1번이고, 대신 <code>Time.deltaTime</code>이 커진다(크게 한 번). 이 값에도 같은 0.333 상한이 걸린다(Unity 공식 문서: <code>Time.maximumDeltaTime</code>).</li>
+  </ul>
+
+  <h3>무엇을 어디서</h3>
+  <ul>
+    <li><b>"얼마나"(이동량)</b>는 <code>Update</code> + <code>속도 × Time.deltaTime</code>이면 충분하다. 30FPS는 크게 1번, 60FPS는 작게 2번 움직여 1초 뒤 위치가 같다.</li>
+    <li><b>"몇 번"(틱, 평타)</b>은 <code>FixedUpdate</code>나 넘김 누적이 맞다. 띄엄띄엄 일어나는 사건은 곱하기로 끝나지 않고 횟수를 세야 한다.</li>
+  </ul>
+
+  <h3><code>FixedUpdate</code> 안에서도 <code>Time.deltaTime</code>을 쓰는 이유</h3>
+  <p><code>FixedUpdate</code> 안에서 <code>Time.deltaTime</code>을 읽으면 <code>Time.fixedDeltaTime</code>(0.02)이 나온다(Unity 공식 문서). 지금은 <code>+= 0.02f</code>와 결과가 같다. 그래도 쓰는 건, 누가 <code>Fixed Timestep</code>을 0.01로 바꾸면 <code>FixedUpdate</code>가 1초에 100번 돌기 때문이다. <code>+= 0.02f</code>는 1초 동안 2초를 세고, <code>+= Time.deltaTime</code>은 1초를 센다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th><code>Time.timeScale</code></th><th>실제 1초 동안 <code>FixedUpdate</code></th><th>1번당 <code>deltaTime</code></th></tr></thead>
+    <tbody>
+      <tr><td class="n">1 (평소)</td><td class="n">50번</td><td class="n">0.02</td></tr>
+      <tr><td class="n">0.2 (슬로모션)</td><td class="n">10번</td><td class="n">0.02</td></tr>
+      <tr><td class="n">0 (일시정지)</td><td class="n">0번</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 6 -->
+<section aria-labelledby="s6">
+  <h2 id="s6">6 · <code>FixedUpdate</code>로 옮겨도 넘김은 필요하다</h2>
+  <p><code>FixedUpdate</code>가 해 주는 건 <b>한 번에 들어오는 시간을 0.02로 고정</b>하는 것까지다. 간격이 0.02가 아닌 효과(0.03초 틱, 0.2초 틱, 1초 체력 재생)는 여전히 "간격이 찰 때까지 모았다가 1번"을 세야 하고, 그때 <b>넘친 시간을 버리면 똑같이 틀린다.</b></p>
+
+  <div class="lab" aria-labelledby="le">
+    <h3 id="le"><code>FixedUpdate</code> 안의 틱 계산</h3>
+    <div class="chiprow"><span class="lbl">간격 (초)</span><div class="chips" id="eIv"></div></div>
+    <div class="chiprow"><span class="lbl">방식</span><div class="chips" id="eMode"></div></div>
+    <div class="tbl" id="eTbl"></div>
+    <div class="cards">
+      <div class="card"><div class="k">1초(50스텝)에 틱</div><div class="v" id="eCount"></div></div>
+      <div class="card"><div class="k">설계</div><div class="v" id="eWant"></div></div>
+      <div class="card"><div class="k">1초 뒤 남은 것</div><div class="v" id="eLeft"></div></div>
+    </div>
+    <p class="sub" id="eNote"></p>
+  </div>
+
+  <ul>
+    <li><b>넘김(<code>-=</code>)은 그대로 필요하다.</b> 간격 0.03을 리셋하면 0.04마다 1번(25번/초), 넘기면 <code>FixedUpdate</code> 3번에 2번(33.3번/초).</li>
+    <li><b><code>if</code>로 충분한 조건: 간격 ≥ 0.02.</b> 한 번에 0.02씩만 들어오니 한 호출에 틱이 2번 나올 일이 없다.</li>
+    <li>간격이 0.02보다 짧으면(0.01) <code>if</code>는 한 호출에 1번만 내서 절반만 나가고, 못 낸 시간이 끝없이 불어난다. <code>while</code>이어야 맞다.</li>
+  </ul>
+  <div class="box">
+    <span class="cap">선택: <code>while</code> + 간격이 0보다 큰지 검사</span>
+    <span>간격이 0.02 이상이면 <code>while</code>은 <code>if</code>와 결과가 같아서 손해가 없고, 데이터가 0.02 미만으로 바뀌어도 맞게 돈다. <code>Fixed Timestep</code> 값을 신경 쓰지 않아도 되는 코드가 된다.</span>
+    <span>대신 간격이 <b>0</b>이면 <code>while (_elapsed &gt;= 0)</code>이 영원히 참이라 게임이 멈춘다. 간격을 받는 곳(생성자 등)에서 0보다 큰지 한 번 확인해 둔다. <span class="sub">(판단 · 바꿔도 됨. "<code>if</code> + 간격 &lt; 0.02면 에러"로 규칙을 박아 두는 팀도 있다)</span></span>
+  </div>
+</section>
+
+<!-- 7 -->
+<section aria-labelledby="s7">
+  <h2 id="s7">7 · 코루틴 · UniTask는?</h2>
+  <p>비동기라서 다른 건 없다. <b>어느 루프에서 다시 이어지나(재개)</b>와 <b>넘친 시간을 버리나</b>로 정해진다. 0.06초짜리 렉 프레임 하나에서 보면:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>대기</th><th>렉 프레임에서 재개되는 횟수</th><th>늦은 시간</th></tr></thead>
+    <tbody>
+      <tr><td><code>yield return null</code></td><td>1번</td><td><code>deltaTime</code>이 0.06으로 커짐. 직접 <code>elapsed += deltaTime</code> 하면 시간은 안 잃는다</td></tr>
+      <tr class="hlB"><td><code>yield return new WaitForSeconds(0.02f)</code></td><td>1번</td><td>0.02만 쓰고 <b>0.04는 버림</b> (원래 3틱 → 1틱)</td></tr>
+      <tr><td><code>await UniTask.Yield()</code> (기본)</td><td>1번</td><td><code>yield return null</code>과 같음</td></tr>
+      <tr class="hlB"><td><code>await UniTask.Delay(20)</code></td><td>1번</td><td><code>WaitForSeconds</code>와 같은 문제</td></tr>
+      <tr><td><code>yield return new WaitForFixedUpdate()</code></td><td><code>FixedUpdate</code> 스텝마다 (여러 번)</td><td>몰아서 돈다 (Unity 공식 문서: 물리 루프 안에서 재개)</td></tr>
+      <tr><td><code>await UniTask.Yield(PlayerLoopTiming.FixedUpdate)</code></td><td>스텝마다로 알고 있음</td><td><b>확실치 않음</b> — UniTask 소스나 실험으로 확인 필요</td></tr>
+    </tbody>
+  </table></div>
+  <p>코루틴이라도 "끝나야 할 시각"을 직접 들고 다니면 문제없다. 그래도 <b>전투 시간</b>은 코루틴보다 "상태 + 타이머를 매 스텝 갱신"이 낫다고 본 이유:</p>
+  <ul>
+    <li><code>StopCoroutine</code>으로 끊으면 <code>yield</code> 뒤의 정리 코드가 실행되지 않고 사라진다.</li>
+    <li>지금 어느 단계인지가 "몇 번째 <code>yield</code>에 멈춰 있나"에 숨는다. 그래서 상태를 따로 또 적게 된다(같은 정보 두 곳).</li>
+    <li>자식 코루틴이 끝난 그 프레임에 부모가 이어받는지 같은 실행 순서를 추측해야 한다.</li>
+  </ul>
+  <p class="sub">이펙트 순서 같은 연출은 코루틴이 읽기 편해서 계속 써도 된다. (판단 · 바꿔도 됨)</p>
+</section>
+
+<!-- 8 -->
+<section aria-labelledby="s8">
+  <h2 id="s8">8 · 처음 재현한 실험 — 언리얼 <code>AFpsTest</code> (2026-11-10)</h2>
+  <p>같은 구조를 언리얼에서 재현했다. 간격 0.002초(1초에 500번)로 체력을 깎으면서 30 · 45 · 60FPS를 비교했다. 고친 코드는 <code>while</code>을 몫만큼 도는 대신 <b>몫을 한 번에</b> 구한다. 결과는 같다.</p>
 <pre>const float TimeToProcess = DeltaTime + RemainTimeLastDamage;
 const int32 AttackCount = FMath::FloorToInt(TimeToProcess / DamageInterval);
 RemainTimeLastDamage = TimeToProcess - (DamageInterval * AttackCount);
 Health = FMath::Max(0, Health - AttackCount * Damage);
 DamageCount += AttackCount;</pre>
-  <p class="sub" style="margin-top:8px">한 줄씩: 처리할 시간 = 이번 프레임 + 지난 나머지 → 몫(버림) → 나머지 → 몫만큼 깎기(0 아래로는 안 감) → 횟수 누적. 미사일의 "속도 × DeltaTime"과 같은 생각이지만, 거리처럼 <b>연속적인 양</b>은 곱하기로 끝나고 데미지처럼 <b>띄엄띄엄 일어나는 사건</b>은 몫 + 나머지가 필요해요.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>MaxHealth 100, 간격 0.002 — 죽는 데 걸린 시간 (설계 0.2초)</th><th>30FPS</th><th>45FPS</th><th>60FPS</th></tr></thead>
+    <tbody>
+      <tr><td>고치기 전 (프레임마다 최대 1번)</td><td class="n bad">3.317</td><td class="n bad">2.233</td><td class="n bad">1.672</td></tr>
+      <tr><td>고친 뒤 (몫 + 나머지 넘김)</td><td class="n ok">0.217</td><td class="n ok">0.211</td><td class="n ok">0.206</td></tr>
+      <tr><td>고친 뒤의 오차</td><td class="n">0.017</td><td class="n">0.011</td><td class="n">0.006</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub">고친 뒤의 오차는 모두 1프레임 안쪽이다. 체력이 0이 된 순간을 프레임 경계에서만 알아채서 생기는 오차다. 간격이 0.002처럼 모든 프레임보다 짧으면 고치기 전 버전은 매 프레임 1번이라 FPS에 정비례(30 · 45 · 60번)로만 보인다. 0.02처럼 프레임 길이와 비슷한 간격이어야 3번의 "45가 가장 많은" 모양이 드러난다.</p>
 </section>
 
-<section aria-labelledby="l4">
-  <h2 id="l4">4 · 실제로 재 본 값</h2>
-  <h3>MaxHealth 100, 간격 0.002초 (의도: 0.2초에 사망)</h3>
-  <div class="tbl">
-  <table>
-    <thead><tr><th>KillTime (초)</th><th>30fps</th><th>45fps</th><th>60fps</th></tr></thead>
-    <tbody>
-      <tr><td>고장</td><td class="num bad">3.317</td><td class="num bad">2.233</td><td class="num bad">1.672</td></tr>
-      <tr><td>고침</td><td class="num ok">0.217</td><td class="num ok">0.211</td><td class="num ok">0.206</td></tr>
-      <tr><td>고침의 오차</td><td class="num">0.017</td><td class="num">0.011</td><td class="num">0.006</td></tr>
-      <tr><td>1프레임 길이</td><td class="num">0.033</td><td class="num">0.022</td><td class="num">0.017</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p style="margin-top:8px">고침의 오차가 모두 <b>1프레임 안쪽</b>. 체력이 0이 된 순간을 프레임 경계에서만 알아채니까 생기는 오차이고, fps가 낮을수록 커지는 것도 그 때문이에요.</p>
-  <h3>MaxHealth 1000, Damage 2, 3초 측정, 고장</h3>
-  <div class="tbl">
-  <table>
-    <thead><tr><th></th><th>30fps</th><th>60fps</th></tr></thead>
-    <tbody>
-      <tr><td>DamageCount</td><td class="num">90</td><td class="num">178</td></tr>
-      <tr><td>남은 체력</td><td class="num">820 = 1000 − 90 × 2</td><td class="num">644 = 1000 − 178 × 2</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p class="sub" style="margin-top:8px">간격 0.02초는 아직 재지 않았어요. 2번 그래프의 예상: 3초에 고장 30 / 45 / 60fps가 약 90 / 135 / 90, 고침은 모두 약 150.</p>
-</section>
-
-<section aria-labelledby="l5">
-  <h2 id="l5">5 · 어떤 숫자로 판단하나</h2>
-  <div class="tbl">
-  <table>
-    <thead><tr><th>보는 값</th><th>알려 주는 것</th><th>고장 (0.002초)</th><th>고침</th></tr></thead>
-    <tbody>
-      <tr><td>시간당 실행 횟수</td><td><b>증상</b> — 의도대로 도나</td><td class="num">30 / 45 / 60</td><td class="num">500 / 500 / 500</td></tr>
-      <tr><td>프레임당 실행 횟수</td><td><b>원인</b> — 왜 그렇게 되나</td><td class="num">1 / 1 / 1</td><td class="num">16.7 / 11.1 / 8.3</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p style="margin-top:8px">게임 규칙은 "1초에 몇 번"처럼 시간으로 정의되니까 판단 기준은 <b>시간당</b>. 두 줄은 정확히 뒤집혀 있어요. 고장은 프레임당을 고정해서 시간당이 흔들리고, 고침은 프레임당을 흔들리게 두고 시간당을 고정합니다.</p>
-  <h3>딱 맞아떨어지지 않는 이유</h3>
-  <div class="tbl">
-  <table>
-    <thead><tr><th>원인</th><th>무엇</th><th>크기</th></tr></thead>
-    <tbody>
-      <tr><td>① 프레임 경계에서만 확인</td><td>사건이 프레임 사이에 일어나도 다음 Tick에서야 앎</td><td>최대 1프레임 — 가장 큼</td></tr>
-      <tr><td>② 프레임 시간이 흔들림</td><td><code>t.MaxFPS 30</code>이어도 실제 DeltaTime은 매번 조금씩 다름</td><td>①이 어느 프레임에 걸릴지를 바꿈</td></tr>
-      <tr><td>③ float 소수 오차</td><td>0.002는 2진수로 딱 안 떨어짐</td><td>수십억분의 1초 — 무시</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p style="margin-top:8px">고친 버전은 ②가 있어도 <b>총량이 안 틀린다</b>. 흐른 시간을 전부 넣고 남은 건 넘기니까요.</p>
-</section>
-
-<section aria-labelledby="l6">
-  <h2 id="l6">6 · 고치기 전에 판단할 것</h2>
-  <p><b>TBH의 실제 간격은 0.02초</b>(의도 50번/초)예요. 고장 상태에서 30fps·60fps는 30번, 45fps는 45번이라 의도보다 1.1~1.7배 느렸어요. 그런데 밸런스는 아마 "실제로 돌던 모습"을 보고 맞춰졌을 겁니다. 그대로 "제대로" 고치면 30·60fps 유저는 1.67배, 45fps 유저는 1.11배 빨라져요.</p>
-  <ul style="margin-top:8px">
-    <li>숫자 0.02가 의도였다면 → 누적기로 고치고 밸런스를 다시 맞춘다</li>
-    <li>지금까지 보던 느낌이 의도였다면 → 간격을 그 느낌에 맞는 값으로 바꾸고, 그다음 누적기로 fps와 상관없게 만든다</li>
+<!-- 9 -->
+<section aria-labelledby="s9">
+  <h2 id="s9">9 · 더 파볼 것</h2>
+  <ul>
+    <li>"Fix Your Timestep!" (Glenn Fiedler) — 고정 스텝 + 누적기, 렌더링 보간 (커뮤니티 표준)</li>
+    <li>Unity 실행 순서: <code>FixedUpdate</code> → <code>Update</code> → <code>yield return null</code> / <code>WaitForSeconds</code> 재개 → <code>LateUpdate</code></li>
+    <li><code>Time.fixedDeltaTime</code>, <code>Time.maximumDeltaTime</code>, <code>Time.captureDeltaTime</code>(FPS 고정 재현에 쓸 수 있음)</li>
+    <li>Animator <code>Update Mode</code> (Normal / Animate Physics / Unscaled Time)</li>
+    <li><code>await UniTask.Yield(PlayerLoopTiming.FixedUpdate)</code>가 <code>FixedUpdate</code> 스텝마다 재개되는지 확인</li>
+    <li>최대 공속 제한이 FPS · 고정 스텝 상한(프레임당 사이클 수, <code>FixedUpdate</code> 초당 50번)과 연관이 있나? 게임들이 최대 공속에 상한을 두는 이유가 이것 때문인 경우가 있나?</li>
+    <li>연사 관용구 <code>_nextFireTime += interval</code> vs <code>_nextFireTime = Time.time + interval</code> — 같은 "넘김 vs 리셋" 문제</li>
+    <li>빠른 투사체의 터널링 — FPS 문제지만 종류가 다르다. 이동량은 맞는데 판정을 도착 지점에서만 해서 적을 건너뛴다. 이전 위치 → 새 위치 선분 판정</li>
   </ul>
-  <p class="sub" style="margin-top:8px">언리얼 실험의 0.002초(500번/초)였다면 차이가 훨씬 커요: 어떤 fps에서도 8~17배 느림. 체력 2000이면 의도 4초, 고장 30fps 66.7초.</p>
-  <p class="sub" style="margin-top:8px">수학이 아니라 판단이라 정답이 없어요. 그 로직이 무슨 역할(데미지·이동·연출)인지에 달렸습니다.</p>
-</section>
-
-<section aria-labelledby="l7">
-  <h2 id="l7">7 · 언리얼 ↔ 유니티</h2>
-  <div class="tbl">
-  <table>
-    <thead><tr><th>하는 일</th><th>언리얼 C++</th><th>Unity C#</th></tr></thead>
-    <tbody>
-      <tr><td>매 프레임 + 흐른 시간</td><td><code>Tick(float DeltaTime)</code></td><td><code>Update()</code> + <code>Time.deltaTime</code></td></tr>
-      <tr><td>fps 제한</td><td>콘솔 <code>t.MaxFPS 30</code> (블루프린트 <code>Execute Console Command</code>)</td><td><code>Application.targetFrameRate = 30</code> — vSync가 켜져 있으면 무시됨 (Unity 공식)</td></tr>
-      <tr><td>몫 (버림)</td><td><code>FMath::FloorToInt</code></td><td><code>Mathf.FloorToInt</code></td></tr>
-      <tr><td>올림</td><td><code>FMath::CeilToInt</code></td><td><code>Mathf.CeilToInt</code></td></tr>
-      <tr><td>"기다렸다가 실행" (고장과 같은 구조)</td><td>직접 짠 <code>if (지금 &gt; 마지막 + 간격)</code></td><td><code>yield return new WaitForSeconds(t)</code>, UniTask 대기 — 시간이 지난 뒤 <b>첫 프레임</b>에 재개 (Unity 공식: WaitForSeconds 설명)</td></tr>
-      <tr><td>누적기가 이미 들어 있는 것</td><td>— (엔진 타이머가 한 프레임에 여러 번 부르는지는 아직 확인 안 함)</td><td><code>FixedUpdate</code> — 한 프레임에 0번, 1번, 여러 번 불릴 수 있다 (Unity 공식)</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p class="sub" style="margin-top:8px">유니티 <code>FixedUpdate</code>가 "한 프레임에 여러 번"인 이유가 바로 3번의 누적기예요. 물리는 고정 간격이어야 해서 엔진이 이 계산을 대신 해 줍니다.</p>
-</section>
-
-<section aria-labelledby="l8">
-  <h2 id="l8">내가 정리한 문장</h2>
-  <div class="quote">
-    <q>사실상 지난 시간에 DamageInterval을 나눠서 몫만큼 데미지를 줘야 하나?</q>
-    <span class="verdict">맞음 — 뼈대를 스스로 냄. 나머지 넘기기는 검토에서 보충</span>
-  </div>
-  <div class="quote">
-    <q>시간값이 0.002초라서 그랬구나 … 딱 애매하게 0.02초여야 내가 말한 문제점이 드러나는 시간이었네</q>
-    <span class="verdict">맞음 — TBH에서 본 "30이랑 60이 같다"를 원리(올림 계단)로 다시 설명</span>
-  </div>
-  <div class="quote">
-    <q>사실상 시간당 수행 횟수로 봐야겠네, 정확하게 보려면</q>
-    <span class="verdict">맞음 — 시간당 = 증상, 프레임당 = 원인</span>
-  </div>
 </section>
 
 <section>
   <h2>더 보기</h2>
   <ul>
-    <li><a href="rounding-and-modulo.html">어림수와 나머지</a> — floor·ceil, <code>%</code>는 <code>/</code>의 짝꿍. 이 노트는 그 응용편</li>
+    <li><a href="rounding-and-modulo.html">어림수와 나머지</a> — 몫 · 나머지 · 올림. 넘김 누적의 바탕</li>
     <li><a href="distance-speed-time.html">거리 · 속력 · 시간</a> — 1초를 프레임으로 자른다, ÷ DeltaTime</li>
+    <li><a href="../unity/float-precision.html">float 정밀도</a> — 같은 게임에서 나온 다른 문제</li>
     <li><a href="https://github.com/DEV-JSB/study-notes/blob/main/gamemathlab/devlog/2026-11-10-GameMathLab.md">2026-11-10 개발 일지</a></li>
   </ul>
 </section>
+
+<p class="aside">사담 — 예전/지금 비교가 처음에 안 읽혔던 건 30FPS의 Update 주기(0.033)와 10번째 Update 시각(0.333)을 섞어서였다. 0.333 다음이 0.367이라는 게 보이자 표가 바로 읽혔다. 저금통에서는 동전도 버린다고 잠깐 생각했는데, 버려지는 건 입구에서 걸리는 0.333 초과분뿐이다.</p>
+
 </main>
 
 <script>
 (function(){
+  // 시간은 1/90000초 단위 정수로 계산한다. 1/30·1/45·1/60·0.02·공속별 단계 길이가 모두 정수로 떨어져서 경계 비교가 정확하다.
+  const U=90000, STEP=1800, CAP=30000;
   const $=id=>document.getElementById(id);
-  const NS='http://www.w3.org/2000/svg';
-  const el=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;};
-  const IVS=[0.002,0.005,0.01,0.0125,0.0167,0.02,0.025,0.033,0.05];
-  const EPS=1e-9;
-  // 고장: "지금 > 마지막 + 간격"이면 1번, 마지막 = 지금. 몇 프레임마다 1번인가 (> 비교라 딱 나누어떨어지면 한 프레임 더)
-  const kFrames=(iv,fps)=>Math.floor(iv*fps+EPS)+1;
-  const fmt=(v,d)=>{const r=+v.toFixed(d);return Number.isInteger(r)?String(r):r.toFixed(d).replace(/0+$/,'');};
+  const trim=s=>s.indexOf('.')<0?s:s.replace(/0+$/,'').replace(/\.$/,'');
+  const t3=u=>trim((u/U).toFixed(3));
+  const t4=u=>trim((u/U).toFixed(4));
+  const tf=t4;                                        // 계산이 눈으로 맞게 시각도 넷째 자리까지
+  const r1=v=>trim(v.toFixed(2));
 
-  function chips(){document.querySelectorAll('.chips button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.f===+$('fps').value)));}
-  document.querySelectorAll('.chips button').forEach(b=>b.addEventListener('click',()=>{$('fps').value=b.dataset.f;draw();}));
-
-  function timeline(fps,iv){
-    const g=$('tl');g.innerHTML='';
-    const L=118,W=550,T=0.2,x=t=>L+W*t/T,frame=1/fps,N=Math.floor(T*fps+EPS);
-    const rows=[['의도',28],['프레임',78],['고장',132],['고침',186]];
-    rows.forEach(([s,y])=>g.appendChild(el('text',{x:8,y:y+5,'font-size':13,fill:'var(--muted)'},s)));
-    g.appendChild(el('text',{x:8,y:204,'font-size':11,fill:'var(--muted)'},'(프레임당 횟수)'));
-    // 의도 눈금
-    const n=Math.floor(T/iv+EPS);
-    for(let i=1;i<=n;i++){const xx=x(i*iv);g.appendChild(el('line',{x1:xx,y1:16,x2:xx,y2:40,stroke:'var(--a)','stroke-width':n>60?1:1.5}));}
-    // 프레임 칸
-    for(let i=0;i<N;i++){
-      const a=x(i*frame),b=x((i+1)*frame);
-      g.appendChild(el('rect',{x:a,y:62,width:Math.max(b-a-1,0.5),height:32,rx:2,fill:i%2?'var(--cellB)':'var(--cellA)'}));
-    }
-    if(N*frame<T-EPS){const a=x(N*frame);g.appendChild(el('rect',{x:a,y:62,width:Math.max(x(T)-a-1,0.5),height:32,rx:2,fill:N%2?'var(--cellB)':'var(--cellA)',opacity:.5}));}
-    // 고장: K프레임마다 Tick 끝에서 1번
-    const K=kFrames(iv,fps);
-    for(let i=1;i<=N;i++){
-      const xx=x(i*frame);
-      g.appendChild(el('line',{x1:xx,y1:112,x2:xx,y2:152,stroke:'var(--line)','stroke-width':1}));
-      if(i%K===0)g.appendChild(el('circle',{cx:xx,cy:132,r:6,fill:'var(--b)'}));
-    }
-    // 고침: 누적기
-    let acc=0;const cw=W*frame/T;
-    for(let i=1;i<=N;i++){
-      acc+=frame;const c=Math.floor(acc/iv+EPS);acc=Math.max(0,acc-c*iv);
-      const xx=x(i*frame),cx=xx-cw/2;
-      g.appendChild(el('line',{x1:xx,y1:170,x2:xx,y2:202,stroke:'var(--line)','stroke-width':1}));
-      if(cw>=14)g.appendChild(el('text',{x:cx,y:191,'text-anchor':'middle','font-size':cw>=22?13:10,'font-family':'var(--mono)',fill:c?'var(--a)':'var(--muted)'},String(c)));
-      else if(c)g.appendChild(el('circle',{cx:xx,cy:186,r:Math.min(6,2+c),fill:'var(--a)'}));
-    }
-    // 시간 축
-    [0,0.05,0.1,0.15,0.2].forEach(t=>g.appendChild(el('text',{x:x(t),y:228,'text-anchor':t===0?'start':t===0.2?'end':'middle','font-size':11,fill:'var(--muted)'},t+'초')));
+  function chips(el,opts,init,cb){
+    let cur=init;
+    const paint=()=>[...el.children].forEach((c,i)=>c.setAttribute('aria-pressed',String(opts[i].v===cur)));
+    opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.t;
+      b.addEventListener('click',()=>{cur=o.v;paint();cb(cur);});el.appendChild(b);});
+    paint();
+    return v=>{cur=v;paint();};   // 밖에서 선택만 바꿀 때
   }
-
-  function sweep(iv,cur){
-    const g=$('sweep');g.innerHTML='';
-    const L=48,R=660,Tp=16,B=190,f0=20,f1=144,want=1/iv;
-    let maxR=want;for(let f=f0;f<=f1;f++)maxR=Math.max(maxR,f/kFrames(iv,f));
-    maxR*=1.12;
-    const x=f=>L+(R-L)*(f-f0)/(f1-f0),y=r=>B-(B-Tp)*r/maxR;
-    // 축
-    g.appendChild(el('line',{x1:L,y1:B,x2:R,y2:B,stroke:'var(--line)'}));
-    [30,45,60,90,120,144].forEach(f=>g.appendChild(el('text',{x:x(f),y:B+16,'text-anchor':'middle','font-size':11,fill:'var(--muted)'},f)));
-    g.appendChild(el('text',{x:R,y:B+30,'text-anchor':'end','font-size':11,fill:'var(--muted)'},'fps →'));
-    const step=maxR>300?100:maxR>120?50:maxR>60?20:10;
-    for(let r=0;r<=maxR;r+=step){g.appendChild(el('line',{x1:L,y1:y(r),x2:R,y2:y(r),stroke:'var(--line)','stroke-width':.5,opacity:.6}));g.appendChild(el('text',{x:L-6,y:y(r)+4,'text-anchor':'end','font-size':11,fill:'var(--muted)'},r));}
-    // 의도
-    g.appendChild(el('line',{x1:L,y1:y(want),x2:R,y2:y(want),stroke:'var(--a)','stroke-width':2,'stroke-dasharray':'6 5'}));
-    g.appendChild(el('text',{x:R,y:y(want)-6,'text-anchor':'end','font-size':12,fill:'var(--a)'},'의도 '+fmt(want,1)+'번/초'));
-    // 고장
-    let d='';for(let f=f0;f<=f1;f++){d+=(f===f0?'M':'L')+x(f).toFixed(1)+' '+y(f/kFrames(iv,f)).toFixed(1)+' ';}
-    g.appendChild(el('path',{d:d,fill:'none',stroke:'var(--b)','stroke-width':2}));
-    // 현재 fps
-    g.appendChild(el('line',{x1:x(cur),y1:Tp,x2:x(cur),y2:B,stroke:'var(--fwd)','stroke-width':1,'stroke-dasharray':'3 3'}));
-    [30,45,60].forEach(f=>{const r=f/kFrames(iv,f);g.appendChild(el('circle',{cx:x(f),cy:y(r),r:5,fill:'var(--b)'}));g.appendChild(el('text',{x:x(f),y:y(r)-9,'text-anchor':'middle','font-size':12,'font-family':'var(--mono)',fill:'var(--fg)'},fmt(r,1)));});
-    const r30=30/kFrames(iv,30),r45=45/kFrames(iv,45),r60=60/kFrames(iv,60);
-    let s;
-    if(kFrames(iv,f1)===1)s='이 간격은 144fps의 한 프레임보다도 짧아서 어느 fps에서나 매 프레임 1번 → fps에 정비례. 버그가 눈에 잘 띄는 경우.';
-    else s='계단(톱니) 모양: 간격 ÷ 프레임 시간이 정수를 넘을 때마다 "몇 프레임마다 1번"이 하나씩 늘어나서 뚝 떨어진다. 30 / 45 / 60fps = '+fmt(r30,1)+' / '+fmt(r45,1)+' / '+fmt(r60,1)+'번/초'+(Math.abs(r30-r60)<1e-6?' — 30과 60이 같아서 둘만 비교하면 버그가 숨는다.':'.');
-    $('sweepT').textContent=s;
+  function table(head,rows){
+    let h='<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>';
+    rows.forEach(r=>{const cls=r.cls?' class="'+r.cls+'"':'';h+='<tr'+cls+'>'+r.c.map((x,i)=>'<td'+(r.n&&r.n.includes(i)?' class="n"':'')+'>'+x+'</td>').join('')+'</tr>';});
+    return h+'</tbody></table>';
   }
+  const FPS=[{v:60,t:'60'},{v:45,t:'45'},{v:30,t:'30'}];
 
-  function draw(){
-    const fps=+$('fps').value,iv=IVS[+$('iv').value],frame=1/fps,K=kFrames(iv,fps);
-    $('oFps').textContent=fps+' (한 칸 '+frame.toFixed(4)+'초)';
-    $('oIv').textContent=iv+'초';
-    chips();
-    $('cWant').textContent=fmt(1/iv,1)+'번';
-    $('cBad').textContent=fmt(fps/K,1)+'번';
-    $('cFix').textContent=fmt(1/iv,1)+'번';
-    $('cK').textContent=K+'프레임';
-    const ratio=iv/frame;
-    $('why').textContent='간격 ÷ 프레임 시간 = '+iv+' ÷ '+frame.toFixed(4)+' = '+ratio.toFixed(2)+' → 그보다 큰 첫 정수 '+K+(Math.abs(ratio-Math.round(ratio))<1e-6?' (딱 나누어떨어지면 > 비교라 한 프레임 더 기다림)':'')+' → 고장은 '+fps+' ÷ '+K+' = '+fmt(fps/K,1)+'번/초. 고침은 프레임마다 몫만큼 실행해서 의도대로 '+fmt(1/iv,1)+'번/초.';
-    timeline(fps,iv);sweep(iv,fps);
+  /* ---------- A: WaitForSeconds 한 번 ---------- */
+  const A={fps:30,T:1845};
+  function drawA(){
+    const fU=U/A.fps, K=Math.ceil(A.T/fU);
+    let ks=[];for(let k=1;k<=K;k++)ks.push(k);
+    if(K>7)ks=[1,2,'…',K-2,K-1,K];
+    const rows=ks.map(k=>k==='…'?{c:['…','…','…']}:
+      {c:[k+'번째',tf(k*fU),k===K?'<b class="ok">지남</b> → 다음 줄 실행':'아직'],n:[1],cls:k===K?'hlA':''});
+    $('aTbl').innerHTML=table(['프레임','<code>Update</code> 시각','목표 '+t4(A.T)+' 지났나'],rows);
+    $('aEnd').textContent=tf(K*fU)+'초';
+    $('aK').textContent=K+'프레임';
+    $('aDrop').textContent=t4(K*fU-A.T)+'초';
+    $('aRatio').textContent=r1(K*fU/A.T)+'배';
   }
-  ['fps','iv'].forEach(id=>$(id).addEventListener('input',draw));
-  draw();
+  chips($('aFps'),FPS,A.fps,v=>{A.fps=v;drawA();});
+  chips($('aT'),[{v:900,t:'0.01'},{v:1845,t:'0.0205'},{v:3600,t:'0.04'},{v:27720,t:'0.308'}],A.T,v=>{A.T=v;drawA();});
+  drawA();
+
+  /* ---------- B: 반복 틱, 리셋 vs 넘김 ---------- */
+  const B={fps:60,iv:1800};
+  function simB(fps,iv,frames){
+    const fU=U/fps;let eR=0,eC=0,cR=0,cC=0;const rR=[],rC=[];
+    for(let k=1;k<=frames;k++){
+      const t=k*fU;
+      // 리셋
+      eR+=fU;let tick=0,drop=0;
+      if(eR>=iv){tick=1;drop=eR-iv;}
+      rR.push({t,acc:eR,tick,drop});cR+=tick;if(tick)eR=0;
+      // 넘김
+      const prev=eC;eC+=fU;const n=Math.floor(eC/iv);eC-=n*iv;cC+=n;
+      rC.push({t,prev,acc:prev+fU,n,left:eC});
+    }
+    return {rR,rC,cR,cC};
+  }
+  function drawB(){
+    const s=simB(B.fps,B.iv,6);
+    $('bReset').innerHTML=table(['<code>Update</code> 시각','누적','틱','버린 시간'],
+      s.rR.map(r=>({c:[tf(r.t),t4(r.acc),r.tick?'<b>1</b> → 0으로':'0',r.tick?'<span class="bad">'+t4(r.drop)+'</span>':'—'],n:[0,1,3],cls:r.tick?'hlB':''})));
+    $('bCarry').innerHTML=table(['<code>Update</code> 시각','남은 것 + 이번 = 누적','틱','남은 것'],
+      s.rC.map(r=>({c:[tf(r.t),t4(r.prev)+' + '+tf(U/B.fps)+' = '+t4(r.acc),r.n>1?'<b>'+r.n+'</b>':String(r.n),t4(r.left)],n:[0,1,3],cls:r.n>1?'hlA':''})));
+    const want=U/B.iv;
+    $('bSum').innerHTML=table(['FPS','한 프레임','❌ 리셋','✅ 넘김','설계'],
+      [60,45,30].map(f=>{const x=simB(f,B.iv,f*100);   // 100초 돌려서 1초 평균
+        return {c:[String(f),tf(U/f),'<span class="bad">'+r1(x.cR/100)+'번</span>','<span class="ok">'+r1(x.cC/100)+'번</span>',r1(want)+'번'],n:[0,1,2,3,4],cls:f===B.fps?'hlC':''};}));
+  }
+  chips($('bFps'),FPS,B.fps,v=>{B.fps=v;drawB();});
+  chips($('bIv'),[{v:1800,t:'0.02'},{v:2700,t:'0.03'}],B.iv,v=>{B.iv=v;drawB();});
+  drawB();
+
+  /* ---------- C: 평타 사이클, 예전 vs 지금 ---------- */
+  const C={as:2,fps:30};
+  function drawC(){
+    const as=C.as,fps=C.fps,fU=U/fps;
+    const pre=3690/as, act=55440/as, cyc=U/as, post=cyc-pre-act;
+    $('cInfo').textContent='공속 '+as+' → 한 번에 '+t4(cyc)+'초 = 선딜 '+t4(pre)+' + 동작 '+t4(act)+' + 후딜 '+t4(post)+'  ·  '+fps+'FPS Update 주기 '+tf(fU)+'초';
+    // 예전: 대기마다 0부터, 최소 1프레임
+    const ff=(s,target)=>Math.max(s+1,Math.ceil(target/fU));
+    const chk=(s,k)=>(k-1>s?tf((k-1)*fU)+' 아직 / ':'')+tf(k*fU)+' 지남';
+    const pF=ff(0,pre), aT=pF*fU+act, aF=ff(pF,aT), qT=aF*fU+post, qF=ff(aF,qT), nF=qF+1;
+    const late=v=>'<span class="bad">'+t4(v)+'</span>';
+    $('cOld').innerHTML=table(['단계','대기가 걸린 시각','목표 계산','<code>Update</code> 시각에 확인','끝난 시각','설계보다 늦은 양'],[
+      {c:['선딜','0','0 + '+t4(pre)+' = '+t4(pre),chk(0,pF),tf(pF*fU),late(pF*fU-pre)],n:[1,2,3,4,5]},
+      {c:['동작',tf(pF*fU),'<b>'+tf(pF*fU)+'</b> + '+t4(act)+' = '+t4(aT),chk(pF,aF),tf(aF*fU),late(aF*fU-pre-act)],n:[1,2,3,4,5],cls:'hlB'},
+      {c:['후딜',tf(aF*fU),'<b>'+tf(aF*fU)+'</b> + '+t4(post)+' = '+t4(qT),chk(aF,qF),tf(qF*fU),late(qF*fU-cyc)],n:[1,2,3,4,5]},
+      {c:['다음 공격','—','후딜이 끝난 다음 프레임 <code>Update</code>','—','<b>'+tf(nF*fU)+'</b>',late(nF*fU-cyc)],n:[4,5]}
+    ]);
+    $('cOldNote').textContent='동작 목표는 선딜이 실제로 끝난 '+tf(pF*fU)+'에, 후딜 목표는 동작이 실제로 끝난 '+tf(aF*fU)+'에 더해졌다. 그래서 늦은 양이 다음 단계로 밀려 '+t4(pF*fU-pre)+' → '+t4(aF*fU-pre-act)+' → '+t4(qF*fU-cyc)+' → '+t4(nF*fU-cyc)+'로 커진다. (동작 대기가 끝난 그 프레임에 바로 후딜로 넘어간다고 가정)';
+    // 지금: 시계 하나, 0.02 스텝
+    const sf=t=>Math.max(1,Math.ceil(t/STEP));
+    const chkN=n=>(n>1?t3((n-1)*STEP)+' 아직 / ':'')+t3(n*STEP)+' 지남';
+    const pS=sf(pre), aS=sf(pre+act), cS=sf(cyc);
+    $('cNew').innerHTML=table(['단계 끝','목표 (사이클 시작 기준)','_cycleElapsed'],[
+      {c:['선딜 끝',t4(pre),chkN(pS)+' → 동작 시작'],n:[1,2]},
+      {c:['동작 끝','<b>'+t4(pre)+'</b> + '+t4(act)+' = '+t4(pre+act),chkN(aS)+' → 후딜'],n:[1,2],cls:'hlA'},
+      {c:['사이클 끝',t4(pre+act)+' + '+t4(post)+' = '+t4(cyc),chkN(cS)+' → 같은 스텝에서 다음 공격 (넘친 '+t4(cS*STEP-cyc)+' 들고)'],n:[1,2]}
+    ]);
+    $('cDiff').innerHTML=table(['','동작 끝 목표'],[
+      {c:['예전','<b>'+tf(pF*fU)+'</b> (선딜이 <b>실제로</b> 끝난 시각) + '+t4(act)+' = '+t4(aT)],n:[1],cls:'hlB'},
+      {c:['지금','<b>'+t4(pre)+'</b> (선딜이 <b>끝났어야 할</b> 시각) + '+t4(act)+' = '+t4(pre+act)],n:[1],cls:'hlA'}
+    ]);
+    // 공격 시작 시각 4개와 1초당
+    const oldStarts=[0,1,2,3].map(i=>tf(i*nF*fU));
+    let el=0,newStarts=['0'],cnt=0;
+    for(let n=1;n<=1000;n++){el+=STEP;if(el>=cyc){cnt++;el=Math.min(el-cyc,STEP);if(newStarts.length<4)newStarts.push(t3(n*STEP));}}
+    $('cStartsOld').textContent=oldStarts.join(', ');
+    $('cStartsNew').textContent=newStarts.join(', ');
+    const rOld=fps/nF;
+    $('cRateOld').textContent=r1(rOld)+'번 ('+Math.round(rOld/as*100)+'%)';
+    $('cRateNew').textContent=r1(cnt/20)+'번 ('+Math.round(cnt/20/as*100)+'%)';
+  }
+  chips($('cAs'),[{v:1,t:'1'},{v:2,t:'2'},{v:3,t:'3'},{v:5,t:'5'}],C.as,v=>{C.as=v;drawC();});
+  chips($('cFps'),FPS,C.fps,v=>{C.fps=v;drawC();});
+  drawC();
+
+  /* ---------- D: 저금통 그림 ---------- */
+  // 한 프레임 = ① 파란 막대(이번 프레임 시간)가 위에서 들어옴 → ② 저금통에 떨어져 노란 동전과 붙음
+  //          → ③ 0.02 칸마다 초록 지폐로 잘려 나감(= FixedUpdate 1번) → ④ 남은 조각이 노란 동전이 되어 왼쪽으로
+  const D={fps:30,next:0,left:0,real:0,upd:0,fix:0,busy:false,auto:false,gen:0,log:[]};
+  const stage=$('dStage'), tray=$('dTray');
+  const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sleep=ms=>new Promise(r=>setTimeout(r,RM?ms*0.2:ms));
+  const say=h=>{$('dSay').innerHTML=h;};
+  function geo(spanU){const W=stage.clientWidth,sc=(W-4)/spanU;return {sc,x:u=>2+u*sc};}
+  function blk(cls,x,top,w,txt){const e=document.createElement('div');e.className='bk-blk '+cls;
+    e.style.left=x+'px';e.style.top=top+'px';e.style.width=Math.max(w,0)+'px';e.textContent=w>46?(txt||''):'';stage.appendChild(e);return e;}
+  function clearStage(){stage.querySelectorAll('.bk-blk,.bk-slot,.bk-tick').forEach(e=>e.remove());}
+  function slots(spanU,g){
+    const n=Math.round(spanU/STEP),px=STEP*g.sc,every=px>=36?1:px>=16?5:10;
+    for(let k=1;k<n;k++){
+      const s=document.createElement('div');s.className='bk-slot';s.style.left=g.x(k*STEP)+'px';stage.appendChild(s);
+      if(k%every===0){const t=document.createElement('div');t.className='bk-tick';t.style.left=g.x(k*STEP)+'px';t.textContent=t3(k*STEP);stage.appendChild(t);}
+    }
+  }
+  function lamps(updOn,fixOn){
+    $('dUpd').textContent='Update 지금까지 '+D.upd+'번';
+    $('dFix').textContent='FixedUpdate 지금까지 '+D.fix+'번';
+    $('dReal').textContent='실제 시간 '+t4(D.real)+'초';
+    $('dUpd').classList.toggle('on',!!updOn);$('dFix').classList.toggle('onA',!!fixOn);
+  }
+  function logTable(){
+    const rows=D.log.slice(-6).map((r,i,a)=>({c:r,n:[0,1,2,3,4,5,6],cls:i===a.length-1?'hlC':''}));
+    $('dTbl').innerHTML=rows.length?table(['<code>Update</code> 시각 (실제 시간)','이번 프레임','입구에서 버림','저금통 = 남은 동전 + 들어온 것','Update','FixedUpdate','남은 동전'],rows):'';
+  }
+  function idle(){
+    clearStage();const spanU=5400,g=geo(spanU);slots(spanU,g);
+    if(D.left)blk('bk-coin',g.x(0),60,D.left*g.sc,'동전 '+t4(D.left));
+  }
+  function resetD(){
+    D.gen++;D.busy=false;D.auto=false;D.left=0;D.real=0;D.upd=0;D.fix=0;D.log=[];D.next=0;setLag(0);
+    tray.innerHTML='';idle();lamps();logTable();ctl();
+    say('<span class="sub">"한 프레임 ▶"을 눌러 보세요. 처음엔 저금통이 비어 있다.</span>');
+  }
+  async function step(){
+    if(D.busy)return;D.busy=true;ctl();
+    const gen=D.gen,alive=()=>gen===D.gen;
+    const fU=U/D.fps,dt=D.next||fU;D.next=0;setLag(0);
+    const inn=Math.min(dt,CAP),drop=dt-inn,prev=D.left,bank=prev+inn,n=Math.floor(bank/STEP),rem=bank-n*STEP;
+    const spanU=Math.max(5400,Math.ceil(bank/STEP)*STEP),g=geo(spanU);
+    D.real+=dt;D.upd++;
+    clearStage();slots(spanU,g);tray.innerHTML='';
+    const coin=prev?blk('bk-coin',g.x(0),60,prev*g.sc,'동전 '+t4(prev)):null;
+    lamps(true,false);
+    // ① 이번 프레임 시간이 위에서 들어온다
+    const inc=blk('bk-in',g.x(prev),8,inn*g.sc,'+'+t4(inn));inc.style.opacity='0';
+    await sleep(30);if(!alive())return;inc.style.opacity='1';
+    if(drop){const d=document.createElement('span');d.className='drop';d.textContent='입구에서 버림 '+t4(drop);tray.appendChild(d);}
+    say('① 이번 프레임에 <b>'+t4(dt)+'초</b>가 흘렀다. '+(drop
+      ?'그런데 한 번에 0.3333까지만 들어가서 <b class="bad">'+t4(drop)+'초는 입구에서 버려진다.</b>'
+      :'이만큼을 저금통에 넣는다. <code>Update</code>는 이 프레임에 딱 1번.'));
+    await sleep(1100);if(!alive())return;
+    // ② 저금통에 떨어진다
+    inc.style.top='60px';
+    say('② 저금통 = 남은 동전 '+t4(prev)+' + 들어온 '+t4(inn)+' = <b>'+t4(bank)+'</b>');
+    await sleep(1100);if(!alive())return;
+    // ③ 0.02 지폐를 한 장씩 꺼낸다
+    if(n===0){say('③ 0.02가 안 돼서 지폐를 한 장도 못 꺼낸다 → 이번 프레임 <code>FixedUpdate</code> <b>0번</b>');await sleep(1100);if(!alive())return;}
+    const empty=blk('bk-empty',g.x(0),60,0,'');
+    const per=n>6?260:700;
+    for(let i=0;i<n;i++){
+      const bill=blk('bk-bill',g.x(i*STEP),60,STEP*g.sc,'0.02');bill.style.opacity='0';
+      await sleep(20);if(!alive())return;bill.style.opacity='1';
+      await sleep(per*0.45);if(!alive())return;
+      empty.style.width=((i+1)*STEP*g.sc)+'px';
+      bill.style.transform='translateY(64px) scale(.6)';bill.style.opacity='0';
+      const b=document.createElement('span');b.className='bill';b.textContent='FixedUpdate '+(i+1);tray.appendChild(b);
+      D.fix++;lamps(true,true);
+      say('③ 0.02 지폐 <b>'+(i+1)+'장</b> → <code>FixedUpdate</code> '+(i+1)+'번'+(i>0?' <span class="sub">(같은 순간에 연달아 돈다)</span>':''));
+      await sleep(per*0.55);if(!alive())return;bill.remove();
+    }
+    // ④ 남은 조각은 동전이 되어 다음 프레임으로
+    if(coin)coin.remove();inc.remove();empty.remove();
+    if(rem>0){const r=blk('bk-coin',g.x(n*STEP),60,rem*g.sc,'동전 '+t4(rem));await sleep(40);if(!alive())return;r.style.left=g.x(0)+'px';}
+    say('④ '+(rem>0
+      ?'남은 <b>'+t4(rem)+'</b>은 지폐가 안 되는 동전 → <b>버리지 않고</b> 남겨서 다음 프레임에 합친다.'
+      :'딱 떨어져서 남은 동전이 없다.')+' <span class="sub">이 프레임: Update 1번, FixedUpdate '+n+'번.</span>');
+    D.left=rem;lamps(false,false);
+    D.log.push([t4(D.real),t4(dt),drop?'<span class="bad">'+t4(drop)+'</span>':'—',t4(prev)+' + '+t4(inn)+' = '+t4(bank),'1번',n>1?'<b>'+n+'번</b>':n+'번',t4(rem)]);
+    logTable();
+    await sleep(500);if(!alive())return;
+    D.busy=false;ctl();
+  }
+  async function autoLoop(){const gen=D.gen;while(D.auto&&gen===D.gen){await step();await sleep(500);}}
+  function ctl(){
+    const el=$('dCtl');el.innerHTML='';
+    [['한 프레임 ▶',()=>step(),D.busy||D.auto],
+     [D.auto?'멈춤 ❚❚':'자동 재생',()=>{D.auto=!D.auto;ctl();if(D.auto)autoLoop();},false],
+     ['처음부터 ↺',resetD,false]].forEach(([t,f,dis])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.disabled=dis;b.addEventListener('click',f);el.appendChild(b);});
+  }
+  chips($('dFps'),FPS,D.fps,v=>{D.fps=v;resetD();});
+  const setLag=chips($('dLag'),[{v:0,t:'평소 프레임'},{v:5400,t:'0.06초 렉'},{v:9000,t:'0.1초 렉'},{v:45000,t:'0.5초 렉'}],0,v=>{D.next=v;});
+  addEventListener('resize',()=>{if(!D.busy)idle();});
+  resetD();
+
+  /* ---------- E: FixedUpdate 안의 틱 ---------- */
+  const E={iv:2700,mode:'reset'};
+  function drawE(){
+    const iv=E.iv;let el=0,cnt=0;const rows=[];
+    for(let n=1;n<=50;n++){
+      const prev=el;el+=STEP;let t=0;
+      if(E.mode==='reset'){if(el>=iv){t=1;el=0;}}
+      else if(E.mode==='if'){if(el>=iv){t=1;el-=iv;}}
+      else{while(el>=iv){t++;el-=iv;}}
+      cnt+=t;
+      if(n<=6)rows.push({c:[n+'번째',t3(n*STEP),t4(prev)+' + 0.02 = '+t4(prev+STEP),t>1?'<b>'+t+'</b>':String(t),t4(el)],n:[1,2,3,4],cls:t>1?'hlA':''});
+    }
+    $('eTbl').innerHTML=table(['FixedUpdate','시계','남은 것 + 0.02 = 누적','틱','남은 것'],rows);
+    const want=U/iv;
+    $('eCount').textContent=cnt+'번';
+    $('eCount').className='v '+(Math.abs(cnt-want)<1?'ok':'bad');
+    $('eWant').textContent=r1(want)+'번';
+    $('eLeft').textContent=t4(el);
+    let note='';
+    if(E.mode==='reset'&&iv%STEP)note='리셋하면 넘친 '+t4(Math.ceil(iv/STEP)*STEP-iv)+'을 매번 버려서 '+t3(Math.ceil(iv/STEP)*STEP)+'초마다 1번이 된다.';
+    else if(E.mode==='if'&&iv<STEP)note='한 호출에 간격이 2번 들어 있는데 if는 1번만 낸다. 남은 것이 0.01씩 계속 불어나고 영영 안 나간다.';
+    else if(E.mode==='reset'&&iv<STEP)note='간격이 0.02보다 짧으면 리셋 + if는 매 스텝 1번이라 절반만 나간다.';
+    else if(iv===STEP)note='간격이 딱 0.02면 세 방식이 같다. 이때는 그냥 FixedUpdate마다 Tick()을 불러도 된다.';
+    else note='넘친 시간을 들고 있어서 설계대로 나간다.';
+    $('eNote').textContent=note;
+  }
+  chips($('eIv'),[{v:900,t:'0.01'},{v:1800,t:'0.02'},{v:2700,t:'0.03'}],E.iv,v=>{E.iv=v;drawE();});
+  chips($('eMode'),[{v:'reset',t:'리셋 + if'},{v:'if',t:'넘김 + if'},{v:'while',t:'넘김 + while'}],E.mode,v=>{E.mode=v;drawE();});
+  drawE();
 })();
 </script>
 <script src="../assets/code-tips.js?v=3"></script>
 <script>
 CodeTips({
-  "DeltaTime": "이번 프레임에 걸린 시간(초). 60fps면 약 0.0167초, 30fps면 약 0.0333초",
+  "_elapsed": "마지막 틱 이후 쌓인 시간. 매 프레임 Time.deltaTime을 더한다",
+  "_interval": "틱 간격(초). 0.02면 1초에 50번",
+  "_cycleElapsed": "공격 사이클이 시작된 뒤 흐른 시간 하나. 단계가 바뀌어도 0으로 리셋하지 않는다",
+  "Tick": "피해 1번",
+  "preTime": "선딜. 공속 2면 0.0205초",
+  "actionTime": "동작. 공속 2면 0.308초",
+  "postTime": "후딜. 공속 2면 0.1715초",
+  "actionEnd": "동작이 끝났어야 할 시각 = 선딜 + 동작. 실제로 선딜이 언제 끝났는지와 상관없이 고정",
+  "cycleEnd": "사이클이 끝났어야 할 시각 = 선딜 + 동작 + 후딜 = 1 ÷ 공속",
+  "StartNextAttack": "다음 공격 시작. 다음 프레임까지 기다리지 않고 같은 스텝에서",
+  "AttackEnd": "공격 하나 끝. 예전 방식은 다음 공격을 다음 프레임 Update에서 시작했다",
+  "WaitForSeconds": "0부터 세서 목표를 넘긴 첫 프레임에 재개. 넘친 시간은 알려 주지 않는다",
+  "Time.deltaTime": "이번에 흐른 시간. Update 안에서는 프레임 길이, FixedUpdate 안에서는 0.02",
+  "DeltaTime": "이번 프레임에 걸린 시간(초)",
   "RemainTimeLastDamage": "지난 Tick에서 쓰고 남은 시간(나머지). 버리지 않고 다음 Tick으로 넘긴다",
-  "TimeToProcess": "이번 Tick에 처리할 시간 = 이번 프레임 + 지난 나머지. 지역 변수라서 ElapsedTime(전체 경과 시간)을 건드리지 않는다",
-  "AttackCount": "이번 Tick에 실행할 횟수 = 처리할 시간 안에 간격이 몇 번 들어 있나 (몫)",
-  "DamageInterval": "원래 의도한 간격. 0.002초면 1초에 500번",
-  "FMath::FloorToInt": "버림(내림)해서 정수로. 양수에서는 나눗셈의 몫과 같다. Unity는 Mathf.FloorToInt",
+  "TimeToProcess": "이번 Tick에 처리할 시간 = 이번 프레임 + 지난 나머지",
+  "AttackCount": "처리할 시간 안에 간격이 몇 번 들어 있나 (몫). while을 몫만큼 도는 것과 같다",
+  "DamageInterval": "의도한 간격. 0.002초면 1초에 500번",
+  "FMath::FloorToInt": "버림해서 정수로. 양수에서는 나눗셈의 몫. Unity는 Mathf.FloorToInt",
   "FMath::Max": "둘 중 큰 값. 체력이 0 아래로 내려가지 않게",
-  "DamageCount": "지금까지 실행한 횟수. 시간으로 나누면 시간당 횟수"
+  "DamageCount": "지금까지 실행한 횟수"
 });
 </script>
 </body>

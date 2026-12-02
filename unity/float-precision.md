@@ -352,5 +352,5 @@ private void Update()
 
 ## 더 보기
 
-- [간격마다 실행하기 — fps에 묶이지 않게](../game-math/frame-rate-independence.md) — 같은 TBH에서 나온 다른 문제. 초당 값과 프레임당 값을 바꾸는 계산이 여기서도 핵심
+- [프레임 vs 시간 — 넘친 시간을 버리지 않기](../game-math/frame-rate-independence.md) — 같은 TBH에서 나온 다른 문제. 초당 값과 프레임당 값을 바꾸는 계산이 여기서도 핵심
 - [어림수와 나머지](../game-math/rounding-and-modulo.md) — floor · ceil · round
