@@ -188,17 +188,24 @@ N = up + Q.w * t + cross(Q.xyz, t);</pre>
         <defs><marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
         <line x1="70.4" y1="42.5" x2="269.6" y2="157.5" stroke="var(--line)" stroke-width="7" stroke-linecap="round"/>
         <line x1="170" y1="100" x2="170" y2="250" stroke="var(--vel)" stroke-width="2" stroke-dasharray="5 4" opacity=".5" marker-end="url(#a3)"/>
-        <line x1="170" y1="100" x2="150.5" y2="133.75" stroke="var(--vn)" stroke-width="3.5" marker-end="url(#a3)"/>
-        <line x1="150.5" y1="133.75" x2="208.97" y2="167.5" stroke="var(--vt)" stroke-width="3.5" marker-end="url(#a3)"/>
-        <line x1="170" y1="100" x2="208.97" y2="167.5" stroke="var(--res)" stroke-width="3.5" marker-end="url(#a3)"/>
-        <text class="lb" x="144" y="120" text-anchor="end" style="fill:var(--vn)">vn × keepN</text>
-        <text class="lb" x="150" y="170" text-anchor="end" style="fill:var(--vt)">vt × keepT</text>
-        <text class="lb" x="216" y="182" style="fill:var(--res)">OutVel</text>
+        <line id="dgVn" x1="170" y1="100" x2="150.5" y2="133.75" stroke="var(--vn)" stroke-width="3.5" marker-end="url(#a3)"/>
+        <line id="dgVt" x1="150.5" y1="133.75" x2="208.97" y2="167.5" stroke="var(--vt)" stroke-width="3.5" marker-end="url(#a3)"/>
+        <line id="dgOut" x1="170" y1="100" x2="208.97" y2="167.5" stroke="var(--res)" stroke-width="3.5" marker-end="url(#a3)"/>
+        <text id="dgVnL" class="lb" x="144" y="120" text-anchor="end" style="fill:var(--vn)">vn × keepN</text>
+        <text id="dgVtL" class="lb" x="150" y="170" text-anchor="end" style="fill:var(--vt)">vt × keepT</text>
+        <text id="dgOutL" class="lb" x="216" y="182" style="fill:var(--res)">OutVel</text>
         <text class="lb" x="180" y="240" style="fill:var(--vel);opacity:.7">원래 Vel</text>
       </svg>
-      <figcaption>따로 깎고 이어 붙이기: 비율이 달라서 방향이 비탈 쪽으로 꺾임 (예시 keepN 30%, keepT 90%)</figcaption>
+      <figcaption id="dgCap">따로 깎고 이어 붙이기: 비율이 달라서 방향이 비탈 쪽으로 꺾임 (예시 keepN 30%, keepT 90%)</figcaption>
     </figure>
   </div>
+  <div style="display:grid;grid-template-columns:170px minmax(0,1fr) 60px;gap:8px 12px;align-items:center;font-size:14px;color:var(--muted)">
+    <label for="dgN">NormalDrag (뚫는 쪽)</label><input id="dgN" type="range" min="0" max="20" step="0.5" value="8"><span id="dgNV" style="font-family:var(--mono)"></span>
+    <label for="dgT">PlaneDrag (비탈 쪽)</label><input id="dgT" type="range" min="0" max="20" step="0.5" value="0.5"><span id="dgTV" style="font-family:var(--mono)"></span>
+    <label for="dgS">몇 초 동안 깎였나</label><input id="dgS" type="range" min="0" max="0.5" step="0.01" value="0.15"><span id="dgSV" style="font-family:var(--mono)"></span>
+  </div>
+  <p class="note" id="dgOutTxt" style="font-family:var(--mono)"></p>
+  <p class="note">오른쪽 그림이 슬라이더를 따라 움직입니다. 한 프레임(1/60초)만으로는 차이가 작아서, 같은 값으로 몇 프레임 깎였는지를 "몇 초"로 정해 보여 줍니다. 두 슬라이더를 <b>같은 값</b>으로 놓으면 흰 화살표가 점선(원래 Vel) 위에 그대로 남습니다.</p>
 <pre><span class="c-mu">// 3-2: 판 공기저항</span>
 <span class="c-vn">float3 vn = dot(Vel, N) * N;</span>
 <span class="c-vt">float3 vt = Vel - vn;</span>
@@ -215,6 +222,34 @@ OutVel = vn * keepN + vt * keepT;</pre>
       <tr><td><code>vn*keepN + vt*keepT</code></td><td>따로 깎은 두 조각을 다시 이어 붙임</td><td>늘이고 줄이기 → 이어 붙이기</td></tr>
     </tbody>
   </table></div>
+  <h3>실험: NormalDrag · PlaneDrag 바꿔서 떨어뜨려 보기 <span class="note">(12-07 추가)</span></h3>
+  <p class="note">회전은 끄고 기울기를 고정했습니다. 공기저항만 봅니다. 회색 종이는 지금 코드 값(8 / 0.5) 그대로, 색 종이는 슬라이더 값입니다. 둘을 같이 떨어뜨려 길을 비교하세요. 높이 6m, 중력 980cm/s², 60fps.</p>
+  <svg id="ndSim" viewBox="0 0 760 340" role="img" aria-label="같은 높이에서 떨어뜨린 두 종이가 NormalDrag와 PlaneDrag 값에 따라 다른 길로 떨어지는 시뮬레이션"></svg>
+  <div style="display:grid;grid-template-columns:150px minmax(0,1fr) 52px;gap:8px 12px;align-items:center;font-size:14px;color:var(--muted)">
+    <label for="ndTilt">종이 기울기</label><input id="ndTilt" type="range" min="0" max="90" value="30"><span class="num-v" id="ndTiltV" style="font-family:var(--mono)"></span>
+    <label for="ndN">NormalDrag (뚫는 쪽)</label><input id="ndN" type="range" min="0" max="20" step="0.5" value="8"><span id="ndNV" style="font-family:var(--mono)"></span>
+    <label for="ndT">PlaneDrag (비탈 쪽)</label><input id="ndT" type="range" min="0" max="20" step="0.5" value="0.5"><span id="ndTV" style="font-family:var(--mono)"></span>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button id="ndGo" style="font:inherit;font-size:13px;padding:5px 14px;border-radius:6px;border:1px solid var(--n);background:transparent;color:var(--fg);cursor:pointer">놓기</button>
+    <button data-nd="8,0.5" style="font:inherit;font-size:13px;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer">지금 코드 (8 / 0.5)</button>
+    <button data-nd="0.5,0.5" style="font:inherit;font-size:13px;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer">같게, 약하게 (0.5 / 0.5)</button>
+    <button data-nd="8,8" style="font:inherit;font-size:13px;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer">같게, 세게 (8 / 8)</button>
+    <button data-nd="0.5,8" style="font:inherit;font-size:13px;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer">반대로 (0.5 / 8)</button>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>NormalDrag / PlaneDrag</th><th>바닥까지 걸린 시간</th><th>옆으로 간 거리</th><th>떨어지는 방향</th></tr></thead>
+    <tbody>
+      <tr><td><span class="c-vel">회색</span> 지금 코드</td><td style="font-family:var(--mono)">8 / 0.5</td><td id="ndR0t" style="font-family:var(--mono)">—</td><td id="ndR0x" style="font-family:var(--mono)">—</td><td id="ndR0d">—</td></tr>
+      <tr><td><span class="c-vt">색</span> 슬라이더</td><td id="ndR1v" style="font-family:var(--mono)"></td><td id="ndR1t" style="font-family:var(--mono)">—</td><td id="ndR1x" style="font-family:var(--mono)">—</td><td id="ndR1d">—</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="note">
+    <li><b>두 값이 같으면</b> 기울기와 상관없이 <b>똑바로 아래</b>로 떨어집니다. 같은 비율로 깎으면 방향이 안 바뀌니까요 (= Niagara 기본 Drag 모듈, 쇠구슬). 그래서 Custom HLSL로 직접 짰습니다</li>
+    <li><b>NormalDrag를 올리면</b> 뚫는 쪽이 더 깎여서 천천히, 대신 옆으로 더 멀리 미끄러집니다</li>
+    <li><b>PlaneDrag를 올리면</b> 비탈 쪽도 깎여서 덜 미끄러집니다</li>
+    <li>기울기를 <b>0°</b>(누움)나 <b>90°</b>(섬)으로 하면 값과 상관없이 옆으로 안 갑니다. 비스듬할 때만 미끄러집니다</li>
+  </ul>
   <div class="howfar">
     <b>알아야 할 것</b><span>이 다섯 줄 전부. 경사면 미끄러짐, 벽 타고 미끄러지기, 마찰에서 그대로 다시 나옵니다 (연습 3번).</span>
     <b>더 보기</b><span><a href="https://dev-jsb.github.io/study-notes/projectf/paper-drag.html">판 공기저항 노트</a>, <a href="https://dev-jsb.github.io/study-notes/game-math/vector-ops.html">벡터 더하기·빼기·곱하기</a></span>
@@ -481,6 +516,87 @@ if (Speed > KINDA_SMALL_NUMBER)
   <p>2층은 연습 프로젝트 2번(맞은 방향: 외적의 부호)과 4번(포탑 회전: 외적 + 쿼터니언)을 C++로 짜 보면서 손에 붙입니다. 그 뒤에 이 지도를 다시 보면 ③이 훨씬 쉽게 읽힐 겁니다.</p>
 </section>
 </main>
+<script>
+(function(){
+  var sN=document.getElementById('dgN'),sT=document.getElementById('dgT'),sS=document.getElementById('dgS');
+  if(!sN)return;
+  var OX=170,OY=100,VNX=-64.95,VNY=112.5,VTX=64.95,VTY=37.5;
+  function set(id,a){var e=document.getElementById(id);for(var k in a)e.setAttribute(k,a[k]);}
+  function clock(x,ydown){var a=Math.atan2(x,-ydown)*180/Math.PI;if(a<0)a+=360;var h=Math.round(a/15)/2;if(h===0)h=12;var w=Math.floor(h);if(w===0)w=12;return h%1===0?w+'시':w+'시 반';}
+  function draw(){
+    var nd=+sN.value,pd=+sT.value,sec=+sS.value,fr=Math.round(sec*60);
+    var kN=Math.pow(Math.max(0,1-nd/60),fr),kT=Math.pow(Math.max(0,1-pd/60),fr);
+    document.getElementById('dgNV').textContent=nd;document.getElementById('dgTV').textContent=pd;document.getElementById('dgSV').textContent=sec.toFixed(2)+'초';
+    var ax=OX+VNX*kN,ay=OY+VNY*kN,bx=ax+VTX*kT,by=ay+VTY*kT;
+    set('dgVn',{x2:ax.toFixed(1),y2:ay.toFixed(1)});
+    set('dgVt',{x1:ax.toFixed(1),y1:ay.toFixed(1),x2:bx.toFixed(1),y2:by.toFixed(1)});
+    set('dgOut',{x2:bx.toFixed(1),y2:by.toFixed(1)});
+    set('dgVnL',{x:(ax-8).toFixed(1),y:(ay-4).toFixed(1)});
+    set('dgVtL',{x:(ax-8).toFixed(1),y:(ay+VTY*kT/2+18).toFixed(1)});
+    set('dgOutL',{x:(bx+8).toFixed(1),y:(by+14).toFixed(1)});
+    var side=bx-OX,dir=Math.abs(side)<0.5?'6시 그대로 (원래 Vel 방향)':(function(){var c=clock(side,by-OY);return c==='6시'?'6시에서 살짝 5시 쪽':c+' 쪽';})();
+    document.getElementById('dgCap').textContent='따로 깎고 이어 붙이기: '+fr+'프레임 뒤 keepN '+Math.round(kN*100)+'%, keepT '+Math.round(kT*100)+'% 남음';
+    document.getElementById('dgOutTxt').textContent='OutVel 방향: '+dir+'   ·   뚫는 쪽 '+Math.round(kN*100)+'% 남음, 비탈 쪽 '+Math.round(kT*100)+'% 남음';
+  }
+  [sN,sT,sS].forEach(function(e){e.addEventListener('input',draw);});
+  draw();
+})();
+(function(){
+  var svg=document.getElementById('ndSim');
+  if(!svg)return;
+  var tilt=document.getElementById('ndTilt'),sN=document.getElementById('ndN'),sT=document.getElementById('ndT'),go=document.getElementById('ndGo');
+  var G=980,H=600,DT=1/60,S=0.42,X0=60,Y0=300,W=760;
+  var runs=[],timer=null;
+  function px(x){return X0+x*S;} function py(y){return Y0-y*S;}
+  function clock(x,y){var a=Math.atan2(x,y)*180/Math.PI;if(a<0)a+=360;var h=Math.round(a/15)/2;if(h===0)h=12;var w=Math.floor(h);if(w===0)w=12;return h%1===0?w+'시':w+'시 반';}
+  function make(nd,pd){return {nd:nd,pd:pd,x:0,y:H,vx:0,vy:0,t:0,trail:[[0,H]],done:false,dir:'—'};}
+  function step(r,th){
+    if(r.done)return;
+    var nx=Math.sin(th),ny=Math.cos(th);
+    r.vy-=G*DT;
+    var d=r.vx*nx+r.vy*ny,vnx=d*nx,vny=d*ny,vtx=r.vx-vnx,vty=r.vy-vny;
+    var kN=Math.max(0,1-r.nd*DT),kT=Math.max(0,1-r.pd*DT);
+    r.vx=vnx*kN+vtx*kT; r.vy=vny*kN+vty*kT;
+    r.x+=r.vx*DT; r.y+=r.vy*DT; r.t+=DT;
+    if(r.y<=0){r.y=0;r.done=true;}
+    r.trail.push([r.x,r.y]);
+    if(Math.abs(r.vx)<1){r.dir='6시 (똑바로 아래)';}else{var c=clock(r.vx,r.vy);r.dir=c==='6시'?'6시에서 살짝 '+(r.vx>0?'5시':'7시')+' 쪽':c;}
+  }
+  function paper(x,y,th,col){var cx=px(x),cy=py(y),L=22,ax=Math.cos(th)*L,ay=Math.sin(th)*L;return '<line x1="'+(cx-ax)+'" y1="'+(cy-ay)+'" x2="'+(cx+ax)+'" y2="'+(cy+ay)+'" stroke="'+col+'" stroke-width="5" stroke-linecap="round"/>';}
+  function draw(){
+    var th=(+tilt.value)*Math.PI/180;
+    var g='<rect x="0" y="'+(Y0+1)+'" width="'+W+'" height="40" fill="var(--floor)"/>';
+    g+='<line x1="0" y1="'+(Y0+1)+'" x2="'+W+'" y2="'+(Y0+1)+'" stroke="var(--line)" stroke-width="2"/>';
+    for(var m=0;m<=15;m+=1){var gx=px(m*100);if(gx>W)break;g+='<line x1="'+gx+'" y1="'+(Y0+1)+'" x2="'+gx+'" y2="'+(Y0+7)+'" stroke="var(--muted)" stroke-width="1"/>'+(m%2===0?'<text class="sm" x="'+gx+'" y="'+(Y0+22)+'" text-anchor="middle">'+m+'m</text>':'');}
+    g+='<text class="sm" x="'+(px(0)+8)+'" y="'+(py(H)-6)+'">여기서 놓음 (6m)</text>';
+    var cols=['var(--vel)','var(--vt)'];
+    runs.forEach(function(r,i){
+      var pts=r.trail.map(function(p){return px(p[0]).toFixed(1)+','+py(p[1]).toFixed(1);}).join(' ');
+      g+='<polyline points="'+pts+'" fill="none" stroke="'+cols[i]+'" stroke-width="'+(i?2.5:2)+'"'+(i?'':' stroke-dasharray="5 4"')+'/>';
+      var last=r.trail[r.trail.length-1];
+      if(px(last[0])>W){g+='<text class="lb" x="'+(W-6)+'" y="'+(py(last[1])-8)+'" text-anchor="end" style="fill:'+cols[i]+'">화면 밖 →</text>';}
+      else g+=paper(last[0],last[1],th,cols[i]);
+    });
+    if(!runs.length){g+=paper(0,H,th,'var(--vel)');}
+    svg.innerHTML=g;
+    var ids=[['ndR0t','ndR0x','ndR0d'],['ndR1t','ndR1x','ndR1d']];
+    runs.forEach(function(r,i){
+      document.getElementById(ids[i][0]).textContent=r.t.toFixed(2)+'초'+(r.done?'':' …');
+      document.getElementById(ids[i][1]).textContent=(r.x/100).toFixed(2)+'m';
+      document.getElementById(ids[i][2]).textContent=r.dir;
+    });
+  }
+  function labels(){document.getElementById('ndTiltV').textContent=tilt.value+'°';document.getElementById('ndNV').textContent=sN.value;document.getElementById('ndTV').textContent=sT.value;document.getElementById('ndR1v').textContent=sN.value+' / '+sT.value;}
+  function stop(){if(timer){clearInterval(timer);timer=null;}go.textContent='놓기';}
+  function start(){stop();runs=[make(8,0.5),make(+sN.value,+sT.value)];go.textContent='다시 놓기';
+    var th=(+tilt.value)*Math.PI/180;
+    timer=setInterval(function(){runs.forEach(function(r){step(r,th);});draw();if(runs.every(function(r){return r.done||px(r.x)>W+200;})){clearInterval(timer);timer=null;go.textContent='다시 놓기';}},1000/60);}
+  go.addEventListener('click',start);
+  [tilt,sN,sT].forEach(function(e){e.addEventListener('input',function(){labels();stop();runs=[];['ndR0t','ndR0x','ndR0d','ndR1t','ndR1x','ndR1d'].forEach(function(id){document.getElementById(id).textContent='—';});draw();});});
+  document.querySelectorAll('button[data-nd]').forEach(function(b){b.addEventListener('click',function(){var p=b.dataset.nd.split(',');sN.value=p[0];sT.value=p[1];labels();start();});});
+  labels();draw();
+})();
+</script>
 <script src="../assets/code-tips.js?v=3"></script>
 <script>
 CodeTips({
