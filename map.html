@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GAME DEVELOPER · 별자리 스킬트리</title>
+  <style>
+    :root {
+      --bg-void: #030611;
+      --panel-bg: rgba(8, 12, 24, 0.92);
+      --gold-mid: #d99b43;
+      --gold-bright: #fde68a;
+      --text-main: #f3e8d2;
+      --text-muted: #9ca3af;
+      --text-dim: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 46% 50%, #0d1633 0%, #060a19 56%, #02040a 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #starfield {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #stage.dragging { cursor: grabbing; }
+
+    /* 상단 HUD */
+    .topbar {
+      position: fixed;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-box {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(10px);
+      pointer-events: auto;
+    }
+
+    .brand-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--gold-bright);
+    }
+
+    .brand-link {
+      font-size: 11px;
+      color: #cbd5e1;
+      text-decoration: none;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(148, 163, 184, 0.08);
+      transition: all 0.2s;
+    }
+
+    .brand-link:hover {
+      color: #fff;
+      border-color: var(--gold-bright);
+      background: rgba(245, 158, 11, 0.2);
+    }
+
+    .sys-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+
+    .sys-pill:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .sys-pill.active {
+      color: #080c18;
+      background: var(--sys-color, #fde68a);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--sys-color, #fde68a) 45%, transparent);
+    }
+
+    .sys-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sys-color, #fde68a);
+    }
+
+    .sys-pill.active .sys-dot { background: #080c18; }
+
+    .counter-pill {
+      padding: 5px 12px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, rgba(18, 22, 36, 0.94), rgba(8, 12, 24, 0.94));
+      border: 1px solid rgba(217, 155, 67, 0.45);
+      color: var(--gold-bright);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      pointer-events: auto;
+    }
+
+    .search-input {
+      width: 118px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(5, 8, 18, 0.85);
+      color: var(--text-main);
+      font-size: 11px;
+      outline: none;
+    }
+
+    .search-input::placeholder { color: var(--text-dim); }
+    .search-input:focus { border-color: var(--gold-bright); }
+
+    .ctrl-btn {
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 20, 36, 0.8);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover {
+      color: var(--gold-bright);
+      border-color: var(--gold-bright);
+      background: rgba(245, 158, 11, 0.15);
+    }
+
+    .ctrl-btn.active {
+      color: #0b0f1c;
+      background: var(--gold-bright);
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 12px rgba(253, 230, 138, 0.45);
+    }
+
+    /* 좌측 하단 범례 */
+    .legend {
+      position: fixed;
+      left: 14px;
+      bottom: 12px;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      font-size: 11px;
+      color: #cbd5e1;
+      backdrop-filter: blur(10px);
+    }
+
+    .leg-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .leg-sep {
+      width: 1px;
+      height: 13px;
+      background: rgba(148, 163, 184, 0.25);
+    }
+
+    /* 호버 시 플로팅 툴팁 */
+    .tooltip {
+      position: fixed;
+      z-index: 20;
+      pointer-events: none;
+      width: 274px;
+      padding: 11px 13px;
+      border-radius: 7px;
+      background: rgba(7, 10, 20, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+
+    .tooltip.visible { opacity: 1; transform: translateY(0); }
+
+    .tt-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .tt-title { font-size: 13.5px; font-weight: 700; }
+    .tt-mag { font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .tt-ko { font-size: 11px; color: #94a3b8; margin-bottom: 5px; }
+    .tt-desc { font-size: 11.5px; line-height: 1.48; color: #e2e8f0; }
+    .tt-hint { margin-top: 7px; font-size: 10.5px; color: #94a3b8; }
+
+    /* 클릭 시 열리는 우측 학습 노트 드로어 */
+    .drawer {
+      position: fixed;
+      top: 64px;
+      right: 14px;
+      bottom: 14px;
+      z-index: 16;
+      width: 352px;
+      max-width: calc(100vw - 28px);
+      display: flex;
+      flex-direction: column;
+      border-radius: 10px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(14px);
+      transform: translateX(calc(100% + 28px));
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+      overflow: hidden;
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-head {
+      padding: 15px 16px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .drawer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .drawer-sector {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .drawer-close {
+      background: none;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #cbd5e1;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .drawer-close:hover { color: #fff; border-color: #fff; }
+    .drawer-title { font-size: 18px; font-weight: 800; color: #fff; }
+    .drawer-ko { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+    .drawer-desc { font-size: 12px; line-height: 1.5; color: #e2e8f0; margin-top: 8px; }
+
+    .drawer-mag {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 11.5px;
+      color: #cbd5e1;
+    }
+
+    .drawer-body {
+      padding: 13px 16px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .drawer-body::-webkit-scrollbar { width: 5px; }
+    .drawer-body::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+
+    .sec-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      letter-spacing: 0.04em;
+    }
+
+    .note-card {
+      display: block;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: rgba(15, 22, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      text-decoration: none;
+      transition: all 0.18s;
+    }
+
+    .note-card:hover {
+      background: rgba(30, 38, 62, 0.96);
+      border-color: rgba(255, 255, 255, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .note-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .note-title { font-size: 13px; font-weight: 700; color: #fff; }
+    .note-open { font-size: 11px; flex-shrink: 0; }
+    .note-sum { font-size: 11.5px; line-height: 1.48; color: #cbd5e1; }
+
+    .empty-box {
+      padding: 14px 12px;
+      border-radius: 7px;
+      background: rgba(12, 17, 32, 0.72);
+      border: 1px dashed rgba(148, 163, 184, 0.3);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #94a3b8;
+    }
+
+    .empty-box code {
+      color: var(--gold-bright);
+      background: rgba(245, 158, 11, 0.14);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+    }
+
+    .link-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .link-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.8);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .link-chip:hover {
+      border-color: rgba(255, 255, 255, 0.65);
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    /* SVG 계층 & 연결선 스타일 */
+    .wheel-orbit {
+      fill: none;
+      stroke-width: 1.5;
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .wheel-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      text-anchor: middle;
+      pointer-events: none;
+      opacity: 0.86;
+    }
+
+    .wheel-sub {
+      font-size: 11px;
+      font-weight: 600;
+      fill: rgba(148, 163, 184, 0.7);
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    /* 1) 구조적 뼈대 스포크 (GAME DEVELOPER ↔ 행성계 ↔ 하위 휠) */
+    .edge-backbone-dormant {
+      fill: none;
+      stroke-width: 2;
+      opacity: 0.34;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .edge-backbone-glow {
+      fill: none;
+      stroke-width: 8;
+      opacity: 0.28;
+      stroke-linecap: round;
+      filter: url(#poeGlow);
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .edge-backbone-core {
+      fill: none;
+      stroke-width: 2.6;
+      opacity: 0.88;
+      stroke-linecap: round;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    /* 2) 휠 내부 아크 연결선 */
+    .edge-intra-dormant {
+      fill: none;
+      stroke-width: 1.9;
+      opacity: 0.22;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .edge-intra-glow {
+      fill: none;
+      stroke-width: 7;
+      opacity: 0.26;
+      stroke-linecap: round;
+      filter: url(#poeGlow);
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .edge-intra-core {
+      fill: none;
+      stroke-width: 2.5;
+      opacity: 0.88;
+      stroke-linecap: round;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    /* 3) 행성(노드) 간 교차 연결선 — 기본은 얕게, 클릭/호버 시 선명하게! */
+    .edge-cross-base {
+      fill: none;
+      stroke: #94a3b8;
+      stroke-width: 1.2;
+      stroke-dasharray: 5 7;
+      opacity: 0.12;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .edge-cross-glow {
+      fill: none;
+      stroke-width: 8;
+      opacity: 0;
+      stroke-linecap: round;
+      filter: url(#poeGlow);
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .edge-cross-core {
+      fill: none;
+      stroke-width: 2.6;
+      opacity: 0;
+      stroke-linecap: round;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .edge-group.focused .edge-cross-base { opacity: 0; }
+    .edge-group.focused .edge-cross-glow { opacity: 0.45; }
+    .edge-group.focused .edge-cross-core { opacity: 0.98; }
+
+    .edge-group.focused .edge-intra-glow,
+    .edge-group.focused .edge-backbone-glow { opacity: 0.48; }
+    .edge-group.focused .edge-intra-core,
+    .edge-group.focused .edge-backbone-core { opacity: 1; }
+
+    .edge-group.dimmed { opacity: 0.06 !important; }
+
+    .mastery-g, .hub-g, .node-g {
+      cursor: pointer;
+      transition: opacity 0.22s ease;
+    }
+
+    .node-g.dimmed, .hub-g.dimmed, .mastery-g.dimmed { opacity: 0.14; }
+
+    .node-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: rgba(3, 6, 17, 0.96);
+      stroke-width: 4.5px;
+      stroke-linejoin: round;
+    }
+
+    .node-g.lv-0 .node-label { fill: #94a3b8; }
+    .node-g.lv-note .node-label { fill: #f1f5f9; font-weight: 700; }
+    .node-g.lv-rev .node-label { font-weight: 800; }
+    .node-g.selected .node-label { fill: #ffffff !important; }
+
+    .node-glyph {
+      font-size: 13px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+    }
+
+    .node-count {
+      font-size: 10.5px;
+      font-weight: 800;
+      fill: #070b16;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+    }
+
+    @keyframes solarPulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 0.8; }
+    }
+
+    .node-g.lv-full .node-aura {
+      animation: solarPulse 3s ease-in-out infinite;
+    }
+
+    /* 로드맵 칸 색 */
+    .tier-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--tier-color) 55%, transparent);
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s;
+    }
+    .tier-pill:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+    .tier-pill.active {
+      color: #080c18;
+      background: var(--tier-color);
+      border-color: var(--tier-color);
+    }
+
+    .tier-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--tier-color);
+      background: color-mix(in srgb, var(--tier-color) 16%, transparent);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .drawer-tier-en { margin-left: 6px; font-size: 11px; color: #94a3b8; }
+
+    .review-row {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: rgba(253, 230, 138, 0.08);
+      border: 1px solid rgba(253, 230, 138, 0.25);
+    }
+    .review-date { color: #fde68a; font-weight: 700; margin-right: 8px; }
+
+    .legend { flex-wrap: wrap; max-width: calc(100vw - 28px); }
+    .leg-head { font-weight: 700; color: #fde68a; }
+    .leg-item { display: inline-flex; align-items: center; gap: 3px; }
+
+    @media (max-width: 960px) {
+      .legend { display: none; }
+      .counter-pill { display: none; }
+      .search-input { width: 100px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+
+  <svg id="stage" viewBox="-1620 -1060 3040 2060" role="img" aria-label="GAME DEVELOPER 별자리 스킬트리">
+    <defs id="svg-defs">
+      <filter id="poeGlow" x="-80%" y="-80%" width="260%" height="260%">
+        <feGaussianBlur stdDeviation="5" result="b" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <filter id="poeStrong" x="-120%" y="-120%" width="340%" height="340%">
+        <feGaussianBlur stdDeviation="9" result="b" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <radialGradient id="socketDormant" cx="50%" cy="40%" r="60%">
+        <stop offset="0%" stop-color="#1e293b" />
+        <stop offset="100%" stop-color="#090d1a" />
+      </radialGradient>
+    </defs>
+
+    <g id="viewport">
+      <g id="ornament-layer"></g>
+      <g id="edge-layer"></g>
+      <g id="mastery-layer"></g>
+      <g id="node-layer"></g>
+    </g>
+  </svg>
+
+  <!-- 상단 HUD -->
+  <header class="topbar">
+    <div class="hud-box">
+      <span class="brand-title">✦ GAME DEVELOPER</span>
+      <a class="brand-link" href="./" rel="noopener noreferrer">노트 목록</a>
+      <a class="brand-link" href="https://github.com/utilForever/game-developer-roadmap" target="_blank" rel="noopener noreferrer" title="이 지도의 기준이 된 로드맵 (2022)">로드맵 원본 ↗</a>
+    </div>
+
+    <div class="hud-box" id="system-filters"></div>
+
+    <div class="hud-box" id="tier-filters" aria-label="로드맵 칸 색으로 거르기"></div>
+
+    <div class="counter-pill" id="progress-pill">0 / 0</div>
+
+    <div class="hud-box">
+      <input id="search-input" class="search-input" type="search" placeholder="별 · 세부 칸 · 노트 검색..." aria-label="검색" />
+      <button id="btn-lit-only" class="ctrl-btn" type="button">노트 있는 별만</button>
+      <button id="btn-zoom-in" class="ctrl-btn" type="button" title="확대">+</button>
+      <button id="btn-zoom-out" class="ctrl-btn" type="button" title="축소">−</button>
+      <button id="btn-reset" class="ctrl-btn" type="button" title="초기화">초기화</button>
+    </div>
+  </header>
+
+  <!-- 좌측 하단 범례 -->
+  <aside class="legend" id="legend-bar"></aside>
+
+  <!-- 호버 툴팁 -->
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+
+  <!-- 우측 학습 노트 드로어 -->
+  <aside class="drawer" id="drawer" aria-live="polite"></aside>
+
+  <script>
+    /* =========================================================================
+     *  별자리 지도 — 기준: utilForever/game-developer-roadmap (2022) 클라이언트·서버 그림
+     *  https://github.com/utilForever/game-developer-roadmap
+     *
+     *  ★ 고칠 곳은 이 위쪽 데이터뿐이다
+     *   1) NOTE_LIB     : 노트 목록 (제목·설명은 index.html의 문장을 그대로)
+     *   2) STUDY_NOTES  : 별 id → 그 별에 붙는 노트 키 목록
+     *   3) REVIEWS      : 별 id → 복기에서 노트 없이 설명해 "통과"한 날짜들
+     *                     (review/review-log.md의 결과가 통과인 것만). 통과가 쌓일수록 별이 밝아진다
+     *   4) WHEELS       : 로드맵 항목. tier = 로드맵 칸 색
+     *                     rec  = 노랑 Personal Recommendation (추천)
+     *                     pos  = 흰색 Possibilities (해 볼 수 있는 것)
+     *                     pick = 주황 Pick any! (여럿 중 아무거나 하나)
+     *                     own  = 로드맵에 없음, 작업자가 직접 넣은 것 (LANGUAGE)
+     *                     sub  = 로드맵에서 그 항목 아래에 달린 세부 칸 [이름, tier]
+     * ========================================================================= */
+
+    const SITE = 'https://dev-jsb.github.io/study-notes/';
+    const REPO = 'https://github.com/DEV-JSB/study-notes/tree/main/';
+
+    const NOTE_LIB = {
+      'vector-ops':      { title: '벡터 더하기·빼기·곱하기', summary: '화살표 이어 붙이기, 떼어내기, 늘이고 줄이기. 직접 끌어 보기', url: SITE + 'game-math/vector-ops.html' },
+      'dot-product':     { title: '내적 (Dot Product)', summary: '두 방향이 얼마나 같은 쪽을 보나. 그림자 길이로 이해하기', url: SITE + 'game-math/dot-product.html' },
+      'cross-product':   { title: '외적은 벡터 하나', summary: '외적 결과는 숫자가 아니라 벡터: 방향은 회전축, 길이는 sin(평행사변형 넓이)', url: SITE + 'game-math/cross-product.html' },
+      'dot-cross':       { title: '내적은 숫자, 외적은 화살표', summary: '내적 = cos(그림자 조각), 외적 길이 = sin(옆 조각)', url: SITE + 'game-math/dot-cross.html' },
+      'radar-cone':      { title: '레이더 원뿔 판정', summary: '도는 터렛이 내적 하나로 "내 앞 원뿔 안인가"를 판단하기', url: SITE + 'game-math/radar-cone.html' },
+      'homing-turn':     { title: '타겟 쪽으로 돌기 (외적·내적)', summary: '유도 미사일이 외적으로 어느 쪽, 내적으로 얼마나 돌지 정하기', url: SITE + 'game-math/homing-turn.html' },
+      'gamemathlab-log': { title: '게임 수학 연습장 일지', summary: 'GameMathLab에서 직접 만든 날의 기록', url: REPO + 'gamemathlab/devlog' },
+      'square-area':     { title: '제곱은 정사각형 — 2.5²는 왜 4 + 4×½ + ¼인가', summary: '²는 "×2"가 아니라 "×자기 자신". 2.5²를 넓이로 그리기', url: SITE + 'game-math/square-area.html' },
+      'rounding-modulo': { title: '어림수와 나머지', summary: 'floor·ceil·round는 수직선의 왼쪽·오른쪽, %는 시계 돌리기. 음수 함정과 UE·Unity 함수 대조', url: SITE + 'game-math/rounding-and-modulo.html' },
+      'rotation-pyr':    { title: '회전 Pitch · Yaw · Roll', summary: '미사일을 세 동작으로 돌려 보기. 언리얼과 유니티의 축 글자, Pitch 부호', url: SITE + 'game-math/rotation-pyr.html' },
+      'slope-settle':    { title: '경사면에 눕기 (faceSign)', summary: '목표를 바닥 법선으로. faceSign은 앞·뒷면 중 덜 도는 쪽 고르기', url: SITE + 'projectf/slope-settle.html' },
+      'torque-skewer':   { title: '꼬챙이로 보는 torque', summary: '외적은 N·V 평면에 수직으로 꽂는 꼬챙이, 내적 부호는 앞뒤', url: SITE + 'game-math/torque-skewer.html' },
+      'distance-speed':  { title: '거리 · 속력 · 시간', summary: '고속도로 이정표로 먼저, 1보다 작은 수로 나누기, 그리고 ÷ DeltaTime', url: SITE + 'game-math/distance-speed-time.html' },
+      'frame-rate':      { title: '프레임 vs 시간 — 넘친 시간을 버리지 않기', summary: 'WaitForSeconds가 넘친 시간을 버리는 이유, FixedUpdate 저금통', url: SITE + 'game-math/frame-rate-independence.html' },
+      'paper-drag':      { title: '판 공기저항', summary: '종이가 종이처럼 떨어지는 이유. 속도를 쪼개서 따로 깎고 다시 더하기', url: SITE + 'projectf/paper-drag.html' },
+      'paper-aero-map':  { title: 'PaperAero 한 장 지도', summary: '종이 모듈 21줄을 4덩어리로. 덩어리마다 그림, 코드, 이해 범위, 실험', url: SITE + 'projectf/paper-aero-map.html' },
+      'paper-influence': { title: '발에 반응하는 종이', summary: '발 컴포넌트 → BP → USER → PaperInfluence, 코드 세 덩어리와 C++ 대응', url: SITE + 'projectf/paper-influence.html' },
+      'paper-bend':      { title: '종이 휨 (WPO)', summary: '머티리얼 노드 = HLSL 다섯 줄. UV와 c²로 양 끝만 들기', url: SITE + 'projectf/paper-bend.html' },
+      'unreal-pitfalls': { title: '언리얼 함정 모음', summary: '증상으로 찾기. 조용히 안 불리는 이벤트, 생성자 타이밍, Live Coding, 단위 섞기', url: SITE + 'unreal/pitfalls.html' },
+      'projectf-log':    { title: 'ProjectF 개발 일지', summary: '종이 연출을 만들며 매일 쓴 기록', url: REPO + 'projectf/devlog' },
+      'boxing':          { title: '박싱 / 언박싱 — Dictionary와 struct', summary: 'Profiler로 재 보기. 박싱 1회 = 20 B, 박싱이 일어나는 네 순간', url: SITE + 'unity/boxing-dictionary.html' },
+      'string-gc':       { title: '문자열과 GC', summary: '+, $"", Format, StringBuilder 비교. 값이 바뀔 때만 만들면 66배', url: SITE + 'unity/string-gc.html' },
+      'float-precision': { title: '좌표가 커지면 캐릭터가 멈춘다 — float 정밀도', summary: 'float은 2진수 24자리, 좌표가 2배면 눈금 간격도 2배', url: SITE + 'unity/float-precision.html' },
+      'race-condition':  { title: '경쟁 상태와 lock', summary: '++는 읽기·더하기·쓰기 세 단계, Interlocked · lock · SemaphoreSlim과 잠금 비용', url: SITE + 'unity/race-condition.html' },
+      'bit-flag':        { title: '비트 플래그와 8×8 격자', summary: '켜기 OR · 끄기 & ~마스크 · 뒤집기 XOR, 2ⁿ − 1, 31번 부호 비트와 32번 시프트 함정', url: SITE + 'unity/bit-flag.html' },
+      'ulong-key':       { title: 'enum 두 개를 ulong 키 하나로', summary: '<< 32와 OR로 만들고, 몫과 나머지로 꺼내기', url: SITE + 'unity/ulong-key.html' },
+      'compare-to':      { title: 'CompareTo — List.Sort에 비교 넘기기', summary: '약속은 부호뿐(== 1 대신 > 0), 불안정 정렬과 2차 기준', url: SITE + 'unity/compare-to.html' },
+      'state-prop':      { title: '상태 전파 — event, static, ReactiveProperty', summary: '통지(event ↔ UniRx)와 접근(static ↔ 인스턴스 ↔ SO)은 별개의 축', url: SITE + 'unity/state-propagation.html' },
+      'observer':        { title: 'Observer 구독으로 옮기기', summary: '유니크 if 분기를 Observer 구독으로 리팩토링한 1차', url: SITE + 'unity/unique-mod-observer.html' },
+      'mediator':        { title: '중재자와 HealthController로 나누기', summary: '계산 순서는 중재자, 체력 규칙은 HealthController, 영웅은 알림을 구독', url: SITE + 'unity/damage-mediator.html' },
+      'eca':             { title: '유니크 하나 = 표의 줄 하나 (ECA · SO 표)', summary: '사건 · 조건 · 효과로 쪼개고 SO 표에서 조립하기', url: SITE + 'unity/unique-mod-eca.html' },
+      'vocab':           { title: '영어 단어장', summary: '해석하다 막힌 표현만 모은 목록. 검색, 거르기, 뜻 가리고 시험하기', url: SITE + 'english/vocab.html' },
+      'ocarina':         { title: '시간의 오카리나 리메이크 리뷰', summary: 'keep A from -ing를 반대로 읽은 실수, 분사구문·양보절', url: SITE + 'english/reading/2026-11-04-ocarina-remake.html' }
+    };
+
+    // 별 id → 노트 키 (한 노트가 여러 별에 붙을 수 있다)
+    const STUDY_NOTES = {
+      // GAME CLIENT
+      'vector':           ['vector-ops', 'dot-product', 'cross-product', 'dot-cross', 'radar-cone', 'homing-turn', 'gamemathlab-log'],
+      'geometry':         ['square-area'],
+      'orientation':      ['rotation-pyr', 'slope-settle'],
+      'linear-velocity':  ['distance-speed', 'frame-rate'],
+      'angular-velocity': ['torque-skewer'],
+      'force':            ['paper-drag', 'paper-aero-map', 'paper-influence'],
+      'unreal':           ['unreal-pitfalls', 'projectf-log', 'paper-aero-map', 'paper-influence'],
+      'unity':            ['state-prop', 'observer', 'mediator', 'eca'],
+      'csharp':           ['boxing', 'string-gc', 'bit-flag', 'ulong-key', 'compare-to', 'race-condition', 'float-precision', 'rounding-modulo'],
+      'cpp':              ['rounding-modulo'],
+      'shader':           ['paper-bend'],
+      // GAME SERVER
+      'srv-mt1':          ['race-condition'],
+      'srv-techniques':   ['observer', 'mediator', 'eca'],
+      // LANGUAGE
+      'english':          ['vocab', 'ocarina']
+    };
+
+    // 별 id → 복기 통과 기록. 통과 1번 = 한 칸 밝아짐, 5번이면 가장 밝음
+    // (간격 1일 → 3일 → 1주 → 2주 → 1달을 다 통과하면 5번)
+    const REVIEWS = {
+      'force': [
+        { date: '2026-12-07', what: '판 공기저항 — 비스듬한 종이가 옆으로 미끄러지는 이유' }
+      ]
+    };
+    const REVIEW_FULL = 5;
+
+    const TIERS = {
+      rec:  { label: '추천',          en: 'Personal Recommendation', ring: '#facc15', fill: '#fef08a', dash: null },
+      pos:  { label: '해 볼 수 있음',  en: 'Possibilities',           ring: '#e2e8f0', fill: '#f1f5f9', dash: '2 4' },
+      pick: { label: '아무거나 하나',  en: 'Pick any!',               ring: '#fdba74', fill: '#fed7aa', dash: '7 4' },
+      own:  { label: '내가 추가',      en: '로드맵 밖',                ring: '#fb7185', fill: '#ffe4e6', dash: '1 3' }
+    };
+
+    const ROOT_POS = { x: 420, y: -20 };
+
+    const SYSTEMS = {
+      'client':   { id: 'client',   title: 'GAME CLIENT', ko: '게임 클라이언트', color: '#fbbf24', bright: '#fef3c7', cx: -660, cy: -20, hub: true, orbit: 660 },
+      'server':   { id: 'server',   title: 'GAME SERVER', ko: '게임 서버',       color: '#818cf8', bright: '#e0e7ff', cx: 1000, cy: 350, hub: true },
+      'language': { id: 'language', title: 'LANGUAGE',    ko: '영어 · 일본어',   color: '#fb7185', bright: '#ffe4e6', cx: 1040, cy: -370 }
+    };
+
+    // angle을 비워 두면 위(-90°)부터 고르게 나눈다
+    const WHEELS = [
+      // ── GAME CLIENT (로드맵 클라이언트 그림) ──
+      {
+        id: 'math', system: 'client', title: 'Game Mathematics', ko: '게임 수학',
+        color: '#60a5fa', bright: '#dbeafe', deep: '#1e3a8a', cx: -913, cy: -630, r: 200,
+        nodes: [
+          { id: 'vector',           glyph: '→', title: 'Vector',                ko: '벡터',      tier: 'rec' },
+          { id: 'matrix',           glyph: '⊞', title: 'Matrix',                ko: '행렬',      tier: 'rec' },
+          { id: 'linear-algebra',   glyph: 'Σ', title: 'Linear Algebra',        ko: '선형대수',  tier: 'rec' },
+          { id: 'geometry',         glyph: '△', title: 'Geometry',              ko: '기하',      tier: 'rec' },
+          { id: 'linear-transform', glyph: '⤢', title: 'Linear Transformation', ko: '선형 변환', tier: 'rec' },
+          { id: 'affine-space',     glyph: '⌖', title: 'Affine Space',          ko: '아핀 공간', tier: 'rec' },
+          { id: 'affine-transform', glyph: '⇲', title: 'Affine Transformation', ko: '아핀 변환', tier: 'rec' },
+          { id: 'orientation',      glyph: '↻', title: 'Orientation',           ko: '방향 (회전)', tier: 'rec', sub: [['Euler Angle', 'rec'], ['Quaternion', 'rec']] },
+          { id: 'curve',            glyph: '∿', title: 'Curve',                 ko: '곡선',      tier: 'rec', sub: [['Spline', 'rec'], ['Bezier', 'rec'], ['Catmull-Rom', 'pos'], ['Hermite', 'pick']] },
+          { id: 'projection',       glyph: '◩', title: 'Projection',            ko: '투영',      tier: 'rec', sub: [['Perspective', 'rec'], ['Orthogonal', 'rec']] }
+        ]
+      },
+      {
+        id: 'physics1', system: 'client', title: 'Game Physics #1', ko: '물리 · 역학 (Dynamics)',
+        color: '#22d3ee', bright: '#cffafe', deep: '#155e75', cx: -407, cy: -630, r: 200,
+        nodes: [
+          { id: 'linear-velocity',   glyph: 'v', title: 'Linear Velocity',   ko: '선속도',        tier: 'rec' },
+          { id: 'angular-velocity',  glyph: 'ω', title: 'Angular Velocity',  ko: '각속도',        tier: 'rec' },
+          { id: 'force',             glyph: 'F', title: 'Force',             ko: '힘',            tier: 'rec' },
+          { id: 'acceleration',      glyph: 'a', title: 'Acceleration',      ko: '가속도',        tier: 'rec' },
+          { id: 'center-of-mass',    glyph: '⊙', title: 'Center of Mass',    ko: '질량 중심',     tier: 'rec' },
+          { id: 'moment-of-inertia', glyph: 'I', title: 'Moment of Inertia', ko: '관성 모멘트',   tier: 'rec' },
+          { id: 'joints',            glyph: '⛓', title: 'Joints',            ko: '조인트',        tier: 'rec' },
+          { id: 'friction',          glyph: 'μ', title: 'Friction',          ko: '마찰',          tier: 'rec' },
+          { id: 'restitution',       glyph: 'e', title: 'Restitution',       ko: '반발',          tier: 'rec' },
+          { id: 'buoyancy',          glyph: '≈', title: 'Buoyancy',          ko: '부력',          tier: 'rec' }
+        ]
+      },
+      {
+        id: 'physics2', system: 'client', title: 'Game Physics #2', ko: '충돌 감지 (Collision Detection)',
+        color: '#2dd4bf', bright: '#ccfbf1', deep: '#115e59', cx: -50, cy: -273, r: 150,
+        nodes: [
+          { id: 'bounding-volume', glyph: '□', title: 'Bounding Volume', ko: '경계 볼륨',      tier: 'rec', sub: [['AABB', 'rec'], ['OBB', 'rec']] },
+          { id: 'broad-phase',     glyph: '◫', title: 'Broad Phase',     ko: '넓게 거르기',    tier: 'rec', sub: [['Spatial Partitioning', 'rec'], ['Sort and Sweep', 'rec'], ['BVH', 'rec'], ['DBVT', 'pick']] },
+          { id: 'narrow-phase',    glyph: '⨉', title: 'Narrow Phase',    ko: '정밀 판정',      tier: 'rec', sub: [['Intersection', 'rec'], ['SAT', 'pos'], ['GJK', 'pos'], ['EPA', 'pick']] },
+          { id: 'convexity',       glyph: '⬠', title: 'Convexity',       ko: '볼록 · 오목',    tier: 'rec', sub: [['Convex', 'rec'], ['Convex Hull', 'rec'], ['Concave', 'rec'], ['Convex Decomposition', 'rec']] },
+          { id: 'ccd',             glyph: '⚡', title: 'CCD',             ko: '연속 충돌 감지', tier: 'pick' }
+        ]
+      },
+      {
+        id: 'graphics1', system: 'client', title: 'Computer Graphics #1', ko: '그래픽스 기초',
+        color: '#a78bfa', bright: '#ede9fe', deep: '#4c1d95', cx: -50, cy: 233, r: 200,
+        nodes: [
+          { id: 'rasterization',      glyph: '▦', title: 'Rasterization',      ko: '래스터화',      tier: 'rec' },
+          { id: 'ray-tracing',        glyph: '↗', title: 'Ray Tracing',        ko: '레이 트레이싱', tier: 'rec' },
+          { id: 'pipeline',           glyph: '▶', title: 'Graphics Pipeline',  ko: '그래픽스 파이프라인', tier: 'rec' },
+          { id: 'sampling',           glyph: '⁘', title: 'Sampling',           ko: '샘플링',        tier: 'rec' },
+          { id: 'shader',             glyph: '✦', title: 'Shader',             ko: '셰이더',        tier: 'rec', sub: [['Rendering Equation', 'rec'], ['Reflection', 'rec'], ['Diffuse', 'rec'], ['Specular', 'rec']] },
+          { id: 'computer-animation', glyph: '⟐', title: 'Computer Animation', ko: '컴퓨터 애니메이션', tier: 'rec' },
+          { id: 'color',              glyph: '◑', title: 'Color',              ko: '색',            tier: 'pos' },
+          { id: 'visual-perception',  glyph: '◉', title: 'Visual Perception',  ko: '시각 인지',     tier: 'pos' },
+          { id: 'tone-reproduction',  glyph: '◐', title: 'Tone Reproduction',  ko: '톤 재현',       tier: 'pos' },
+          { id: 'mapping',            glyph: '▤', title: 'Mapping',            ko: '매핑',          tier: 'rec', sub: [['Texture', 'rec'], ['Bump', 'rec'], ['Parallax', 'pos'], ['Horizon', 'pick']] }
+        ]
+      },
+      {
+        id: 'graphics2', system: 'client', title: 'Computer Graphics #2', ko: 'API · 조명 · 고급 렌더링',
+        color: '#e879f9', bright: '#fae8ff', deep: '#701a75', cx: -407, cy: 590, r: 215,
+        nodes: [
+          { id: 'graphics-api',       glyph: '⚙', title: 'Graphics API',           ko: '그래픽스 API',    tier: 'rec', sub: [['DirectX', 'rec'], ['HLSL', 'rec'], ['OpenGL', 'rec'], ['GLSL', 'rec'], ['Vulkan', 'rec'], ['SPIR-V', 'rec'], ['WebGL', 'pos'], ['OpenGL ES', 'pos'], ['Metal', 'pos']] },
+          { id: 'lighting-shadow',    glyph: '☀', title: 'Lighting and Shadow',    ko: '조명과 그림자',   tier: 'rec', sub: [['Shadow Map', 'rec'], ['2D', 'rec'], ['Cube', 'rec'], ['Cascaded', 'pos'], ['Stencil Shadow', 'pos'], ['Light Source', 'rec'], ['Directional Light', 'rec'], ['Point Light', 'rec'], ['Spot Light', 'rec'], ['Infinite Light', 'pos']] },
+          { id: 'visibility',         glyph: '◎', title: 'Visibility and Occlusion', ko: '가시성과 가림', tier: 'rec', sub: [['Clipping', 'rec'], ['Polygon', 'rec'], ['Polyhedron', 'rec'], ['Culling', 'rec'], ['Frustum', 'rec'], ['Light', 'pos'], ['Shadow', 'pos'], ['Occluder', 'rec'], ['Fog', 'pick']] },
+          { id: 'decal',              glyph: '▣', title: 'Decal',                  ko: '데칼',            tier: 'rec' },
+          { id: 'billboard',          glyph: '▯', title: 'Billboard',              ko: '빌보드',          tier: 'rec', sub: [['Spherical', 'rec'], ['Cylindrical', 'rec'], ['Polyboard', 'pick']] },
+          { id: 'structure-buffer',   glyph: '▥', title: 'Structure Buffer',       ko: '구조 버퍼',       tier: 'pos' },
+          { id: 'volumetric',         glyph: '☁', title: 'Volumetric Effect',      ko: '볼류메트릭 효과', tier: 'pos', sub: [['Halo', 'pos'], ['Shaft', 'pos']] },
+          { id: 'ambient-occlusion',  glyph: '◍', title: 'Ambient Occlusion',      ko: '앰비언트 오클루전', tier: 'rec' },
+          { id: 'atmospheric',        glyph: '≋', title: 'Atmospheric Shadowing',  ko: '대기 그림자',     tier: 'pos' },
+          { id: 'motion-blur',        glyph: '≫', title: 'Motion Blur',            ko: '모션 블러',       tier: 'pos' },
+          { id: 'isosurface',         glyph: '⬡', title: 'Isosurface Extraction',  ko: '등위면 추출',     tier: 'rec', sub: [['Marching Cube', 'rec']] },
+          { id: 'rt-ray-tracing',     glyph: '✧', title: 'Real-Time Ray Tracing',  ko: '실시간 레이 트레이싱', tier: 'rec', sub: [['DirectX Raytracing', 'rec'], ['Vulkan Ray Tracing', 'pos'], ['OptiX', 'pick']] },
+          { id: 'pbr',                glyph: '◈', title: 'Physically-Based Rendering', ko: '물리 기반 렌더링', tier: 'rec', sub: [['Translucency and Transparency', 'pos'], ['Conservation of Energy', 'pos'], ['Metallicity', 'pos'], ['Microsurface Scattering', 'pos']] }
+        ]
+      },
+      {
+        id: 'ai', system: 'client', title: 'Game AI', ko: '게임 AI',
+        color: '#fb923c', bright: '#ffedd5', deep: '#7c2d12', cx: -913, cy: 590, r: 150,
+        nodes: [
+          { id: 'pathfinding',     glyph: '⤾', title: 'Pathfinding',     ko: '길찾기',     tier: 'rec', sub: [['Dijkstra', 'rec'], ['A*', 'rec'], ['Jump Point Search', 'pick']] },
+          { id: 'decision-making', glyph: '⑂', title: 'Decision Making', ko: '의사결정',   tier: 'rec', sub: [['Decision Tree', 'rec'], ['State Machine', 'rec'], ['Behavior Tree', 'rec'], ['Fuzzy Logic', 'pos'], ['Markov System', 'pos'], ['Goal-Oriented Behavior', 'pick']] },
+          { id: 'movement',        glyph: '➜', title: 'Movement',        ko: '이동',       tier: 'rec' },
+          { id: 'board-game',      glyph: '♞', title: 'Board Game',      ko: '보드게임 AI', tier: 'rec', sub: [['Minimax', 'rec'], ['AB Pruning', 'pos'], ['MCTS', 'pick']] },
+          { id: 'learning',        glyph: '❖', title: 'Learning',        ko: '학습 (Game AI #2)', tier: 'rec', sub: [['Reinforcement Learning', 'rec'], ['Artificial Neural Network', 'rec'], ['Deep Learning', 'rec'], ['Decision Learning', 'pos'], ['Naive Bayes Classifier', 'pos'], ['Decision Tree Learning', 'pos']] }
+        ]
+      },
+      {
+        id: 'languages', system: 'client', title: 'Programming Languages', ko: '프로그래밍 언어',
+        color: '#34d399', bright: '#d1fae5', deep: '#065f46', cx: -1270, cy: 233, r: 160,
+        nodes: [
+          { id: 'assembly', glyph: '⌁', title: 'Assembly', ko: '어셈블리', tier: 'rec' },
+          { id: 'cpp',      glyph: '+', title: 'C/C++',    ko: 'C / C++',  tier: 'rec' },
+          { id: 'csharp',   glyph: '#', title: 'C#',       ko: 'C#',       tier: 'rec' },
+          { id: 'python',   glyph: 'λ', title: 'Python',   ko: '파이썬',   tier: 'pos' },
+          { id: 'lua',      glyph: '☾', title: 'Lua',      ko: '루아',     tier: 'pos' },
+          { id: 'rust',     glyph: 'R', title: 'Rust',     ko: '러스트',   tier: 'pick' }
+        ]
+      },
+      {
+        id: 'engine', system: 'client', title: 'Game Engine', ko: '게임 엔진',
+        color: '#fbbf24', bright: '#fef3c7', deep: '#78350f', cx: -1270, cy: -273, r: 140,
+        nodes: [
+          { id: 'unreal', glyph: 'U', title: 'Unreal', ko: '언리얼',      tier: 'rec' },
+          { id: 'unity',  glyph: '⬡', title: 'Unity',  ko: '유니티',      tier: 'rec' },
+          { id: 'godot',  glyph: 'G', title: 'Godot',  ko: '고도',        tier: 'pos' },
+          { id: 'native', glyph: '⚙', title: 'Native', ko: '자체 엔진',   tier: 'pick' }
+        ]
+      },
+
+      // ── GAME SERVER (로드맵 서버 그림, 단계별 세 묶음) ──
+      {
+        id: 'srv-basics', system: 'server', title: 'Learn the Basics', ko: '서버 기초 · 네트워크',
+        color: '#818cf8', bright: '#e0e7ff', deep: '#312e81', cx: 770, cy: 250, r: 120,
+        nodes: [
+          { id: 'srv-tcp', glyph: 'T', title: 'TCP', ko: 'TCP', tier: 'rec', sub: [['Connection', 'rec'], ['Resource Usage', 'pos'], ['Data Transfer', 'rec'], ['Flow Control', 'rec'], ['Error Detection', 'rec'], ['Congestion Control', 'rec'], ['Reliable Transmission', 'rec'], ['Segment Structure', 'rec'], ['Maximum Segment Size', 'pos'], ['Window Scaling', 'rec'], ['Timestamp', 'rec'], ['Out-of-Band Data', 'rec'], ['Selective Acknowledgement', 'rec'], ['Checksum', 'rec'], ['Denial of Service', 'rec'], ['Connection Hijacking', 'rec'], ['Veto', 'rec']] },
+          { id: 'srv-udp', glyph: 'U', title: 'UDP', ko: 'UDP', tier: 'rec', sub: [['Packet Structure', 'rec'], ['Checksum', 'rec'], ['Congestion Control', 'rec'], ['Datagram', 'rec'], ['Reliability', 'rec']] },
+          { id: 'srv-tcp-vs-udp', glyph: '⇋', title: 'TCP vs UDP', ko: 'TCP와 UDP 비교', tier: 'rec', sub: [['Reliable vs Unreliable', 'rec'], ['Ordered vs Not Ordered', 'rec'], ['Heavyweight vs Lightweight', 'rec'], ['Packet vs Datagram', 'rec'], ['Streaming vs Broadcast', 'rec']] },
+          { id: 'srv-ip', glyph: '⌘', title: 'IP', ko: 'IP', tier: 'rec', sub: [['Datagram Construction', 'rec'], ['IP Addressing', 'rec'], ['Routing', 'rec'], ['Link Capacity', 'rec'], ['ARP', 'rec'], ['DNS', 'rec'], ['DHCP', 'rec'], ['IPv4', 'rec'], ['IPv6', 'pos'], ['TLS', 'rec']] }
+        ]
+      },
+      {
+        id: 'srv-deeper', system: 'server', title: 'Getting Deeper', ko: '소켓 · 스레드 · DB',
+        color: '#7dd3fc', bright: '#e0f2fe', deep: '#075985', cx: 1215, cy: 250, r: 140,
+        nodes: [
+          { id: 'srv-socket', glyph: '⇄', title: 'Socket Programming', ko: '소켓 프로그래밍', tier: 'rec', sub: [['BSD Socket', 'rec'], ['Winsock', 'rec'], ['Byte Manipulation', 'rec'], ['Descriptor', 'rec'], ['Address Conversion', 'rec']] },
+          { id: 'srv-lang', glyph: '{}', title: 'Programming Languages', ko: '서버 언어', tier: 'rec', sub: [['C/C++', 'rec'], ['C#', 'rec'], ['JavaScript', 'rec'], ['TypeScript', 'pick'], ['Java', 'pos'], ['Kotlin', 'pos'], ['Scala', 'pos'], ['Erlang', 'pos'], ['Elixir', 'pos']] },
+          { id: 'srv-serialization', glyph: '≡', title: 'Serialization', ko: '직렬화', tier: 'rec', sub: [['JSON', 'rec'], ['Protobuf', 'rec'], ['XML', 'pos'], ['YAML', 'pick'], ['TOML', 'pick']] },
+          { id: 'srv-mt1', glyph: '⫼', title: 'Multi-thread #1', ko: '멀티스레드 · 동기화', tier: 'rec', sub: [['Mutex', 'rec'], ['Semaphore', 'rec'], ['Spinlock', 'rec'], ['Barrier', 'rec'], ['Condition Variable', 'rec'], ['Thread Local Storage', 'rec'], ['Future and Promise', 'rec'], ['Coroutine', 'rec'], ['Channel', 'pos'], ['Sharding', 'rec'], ['Fiber', 'pos']] },
+          { id: 'srv-database', glyph: '⛁', title: 'Database', ko: '데이터베이스', tier: 'rec', sub: [['RDBMS', 'rec'], ['MS-SQL Server', 'rec'], ['MySQL', 'rec'], ['MariaDB', 'rec'], ['AuroraDB', 'pos'], ['SQLite', 'pos'], ['PostgreSQL', 'pick'], ['SQL · ORM · DAL', 'rec'], ['NoSQL Key-Value', 'rec'], ['Redis', 'rec'], ['Memcached', 'pos'], ['Document (DynamoDB · CouchBase · MongoDB)', 'pos']] }
+        ]
+      },
+      {
+        id: 'srv-maximize', system: 'server', title: 'Maximize Your Skills', ko: '비동기 · 클라우드 · 아키텍처',
+        color: '#a5b4fc', bright: '#eef2ff', deep: '#3730a3', cx: 1010, cy: 720, r: 200,
+        nodes: [
+          { id: 'srv-techniques', glyph: '✎', title: 'Programming Techniques', ko: '프로그래밍 기법', tier: 'rec', sub: [['Design Pattern', 'pos'], ['Test Driven Development', 'rec'], ['Dependency Injection', 'rec'], ['Dump Analysis', 'rec'], ['Functional Programming', 'rec']] },
+          { id: 'srv-cipher', glyph: '⚿', title: 'Cipher', ko: '암호화', tier: 'rec', sub: [['SSL', 'rec']] },
+          { id: 'srv-async', glyph: '⟳', title: 'Asynchronous', ko: '비동기 I/O', tier: 'rec', sub: [['Reactor', 'rec'], ['select', 'rec'], ['epoll', 'rec'], ['WSAPoll', 'pos'], ['kqueue', 'pos'], ['Proactor', 'rec'], ['IOCP', 'rec'], ['Registered IO', 'rec'], ['io_uring', 'pos']] },
+          { id: 'srv-mt2', glyph: '⫻', title: 'Multi-thread #2', ko: '태스크 · 리액티브 · 액터', tier: 'rec', sub: [['Task-based', 'rec'], ['async-await (C#)', 'rec'], ['Concurrency (Java)', 'pick'], ['Thread Building Block (C++)', 'pos'], ['goroutine (Go)', 'pos'], ['Reactive (OORP · FRP)', 'rec'], ['Synchrony', 'pick'], ['Determinism', 'pick'], ['Update Process', 'pick'], ['ActorModel', 'rec'], ['Akka (Java)', 'pos'], ['Akka.net (C#)', 'pos']] },
+          { id: 'srv-web', glyph: '⌂', title: 'Web', ko: '웹 서버', tier: 'rec', sub: [['Spring (Java)', 'rec'], ['ASP.NET Core (C#)', 'rec'], ['Node.js (JavaScript)', 'rec']] },
+          { id: 'srv-rpc', glyph: '⇌', title: 'RPC', ko: '원격 호출', tier: 'rec', sub: [['REST', 'rec'], ['gRPC', 'pos']] },
+          { id: 'srv-mq', glyph: '☰', title: 'Message Queue', ko: '메시지 큐', tier: 'rec', sub: [['Apache Kafka', 'rec']] },
+          { id: 'srv-cloud', glyph: '☁', title: 'Cloud', ko: '클라우드', tier: 'rec', sub: [['Microsoft Azure', 'rec'], ['Google Cloud Platform', 'rec'], ['Amazon Web Service', 'rec'], ['Serverless', 'rec']] },
+          { id: 'srv-clustering', glyph: '⁂', title: 'Data Clustering', ko: '데이터 클러스터링', tier: 'rec', sub: [['Apache Spark', 'rec']] },
+          { id: 'srv-container', glyph: '▢', title: 'Container', ko: '컨테이너', tier: 'rec', sub: [['Docker', 'rec'], ['Kubernetes', 'rec'], ['Windows Container', 'pos'], ['Docker Compose', 'pos']] },
+          { id: 'srv-ai', glyph: '❖', title: 'AI', ko: '서버 AI', tier: 'rec', sub: [['Deep Learning', 'rec'], ['TensorFlow', 'rec'], ['PyTorch', 'rec'], ['Cloud ML', 'pos'], ['Amazon ML', 'pos'], ['Azure ML', 'pos']] }
+        ]
+      },
+
+      // ── LANGUAGE (로드맵 밖 — 작업자가 직접 넣은 별자리) ──
+      {
+        id: 'language-core', system: 'language', title: 'LANGUAGE', ko: '영어 · 일본어',
+        color: '#fb7185', bright: '#ffe4e6', deep: '#881337', cx: 1040, cy: -370, r: 130,
+        nodes: [
+          { id: 'english',  angle: 180, glyph: 'En', title: 'English',  ko: '영어',   tier: 'own' },
+          { id: 'japanese', angle: 0,   glyph: '日', title: 'Japanese', ko: '일본어', tier: 'own' }
+        ]
+      }
+    ];
+
+    // 별 사이 연결선: 내 노트가 실제로 두 별을 같이 쓰는 곳만
+    const CROSS_BRIDGES = [
+      ['vector', 'force'],             // 판 공기저항: 내적으로 속도를 쪼갠다
+      ['vector', 'angular-velocity'],  // torque: 외적이 회전축
+      ['vector', 'orientation'],       // 타겟 쪽으로 돌기, 경사면에 눕기
+      ['force', 'unreal'],             // 종이 Niagara 모듈
+      ['shader', 'unreal'],            // 종이 휨 WPO
+      ['csharp', 'unity'],
+      ['cpp', 'unreal'],
+      ['csharp', 'srv-mt1'],           // 경쟁 상태와 lock
+      ['unity', 'srv-techniques']      // Observer · 중재자 = 디자인 패턴
+    ];
+
+    /* =========================================================================
+     *  아래는 렌더링 및 인터랙션 로직 (수정 불필요)
+     * ========================================================================= */
+    (function () {
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const stage = document.getElementById('stage');
+      const svgDefs = document.getElementById('svg-defs');
+      const viewport = document.getElementById('viewport');
+      const ornamentLayer = document.getElementById('ornament-layer');
+      const edgeLayer = document.getElementById('edge-layer');
+      const masteryLayer = document.getElementById('mastery-layer');
+      const nodeLayer = document.getElementById('node-layer');
+      const systemFiltersEl = document.getElementById('system-filters');
+      const legendBar = document.getElementById('legend-bar');
+      const tooltip = document.getElementById('tooltip');
+      const drawer = document.getElementById('drawer');
+      const progressPill = document.getElementById('progress-pill');
+      const searchInput = document.getElementById('search-input');
+      const btnLitOnly = document.getElementById('btn-lit-only');
+      const btnZoomIn = document.getElementById('btn-zoom-in');
+      const btnZoomOut = document.getElementById('btn-zoom-out');
+      const btnReset = document.getElementById('btn-reset');
+
+      function svgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+        return el;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function polar(cx, cy, r, deg) {
+        const rad = (deg * Math.PI) / 180;
+        return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+      }
+
+      // 파트별 전용 그라디언트 등록
+      WHEELS.forEach((w) => {
+        const sockGrad = svgEl('radialGradient', { id: `socket-${w.id}`, cx: '50%', cy: '35%', r: '65%' });
+        sockGrad.append(
+          svgEl('stop', { offset: '0%', 'stop-color': w.bright }),
+          svgEl('stop', { offset: '48%', 'stop-color': w.color }),
+          svgEl('stop', { offset: '100%', 'stop-color': w.deep })
+        );
+        svgDefs.appendChild(sockGrad);
+
+        const mastGrad = svgEl('radialGradient', { id: `mastery-${w.id}`, cx: '50%', cy: '50%', r: '55%' });
+        mastGrad.append(
+          svgEl('stop', { offset: '0%', 'stop-color': w.color, 'stop-opacity': '0.38' }),
+          svgEl('stop', { offset: '65%', 'stop-color': w.deep, 'stop-opacity': '0.14' }),
+          svgEl('stop', { offset: '100%', 'stop-color': '#060a19', 'stop-opacity': '0' })
+        );
+        svgDefs.appendChild(mastGrad);
+      });
+
+      // 노드 데이터 인덱싱
+      const allNodes = [];
+      const nodeMap = new Map();
+      const wheelMap = new Map();
+      const crossMap = new Map();
+
+      WHEELS.forEach((w) => {
+        wheelMap.set(w.id, w);
+        let wheelLitCount = 0;
+
+        w.nodes.forEach((n, idx) => {
+          const angle = n.angle !== undefined ? n.angle : -90 + (360 / w.nodes.length) * idx;
+          const pos = polar(w.cx, w.cy, w.r, angle);
+          const notes = (STUDY_NOTES[n.id] || []).map((key) => {
+            if (!NOTE_LIB[key]) console.warn('NOTE_LIB에 없는 노트 키:', key);
+            return NOTE_LIB[key];
+          }).filter(Boolean);
+          const count = notes.length;
+          const reviews = REVIEWS[n.id] || [];
+          // level 0 = 노트도 복기도 없음, 0.5 = 노트만 있음, 1~5 = 복기 통과 횟수
+          const level = reviews.length > 0 ? Math.min(reviews.length, REVIEW_FULL) : (count > 0 ? 0.5 : 0);
+          const lit = level > 0;
+          if (lit) wheelLitCount++;
+
+          const enriched = {
+            ...n,
+            sub: n.sub || [],
+            wheelId: w.id,
+            systemId: w.system,
+            wheelTitle: w.title,
+            wheelKo: w.ko,
+            color: w.color,
+            bright: w.bright,
+            deep: w.deep,
+            indexInWheel: idx,
+            x: pos.x,
+            y: pos.y,
+            notes,
+            count,
+            reviews,
+            level,
+            lit
+          };
+          allNodes.push(enriched);
+          nodeMap.set(n.id, enriched);
+          crossMap.set(n.id, new Set());
+        });
+
+        w.litCount = wheelLitCount;
+      });
+
+      Object.values(SYSTEMS).forEach((sys) => {
+        const sysNodes = allNodes.filter((n) => n.systemId === sys.id);
+        sys.totalCount = sysNodes.length;
+        sys.litCount = sysNodes.filter((n) => n.lit).length;
+      });
+
+      CROSS_BRIDGES.forEach(([a, b]) => {
+        if (nodeMap.has(a) && nodeMap.has(b)) {
+          crossMap.get(a).add(b);
+          crossMap.get(b).add(a);
+        }
+      });
+
+      const uniqueUrls = new Set();
+      Object.values(STUDY_NOTES).forEach((arr) => arr.forEach((n) => uniqueUrls.add(n.url)));
+      const LIT_NODES = allNodes.filter((n) => n.lit).length;
+      const REVIEWED_NODES = allNodes.filter((n) => n.reviews.length > 0).length;
+      progressPill.textContent = `✦ 노트 있는 별 ${LIT_NODES} / ${allNodes.length} · 복기 통과한 별 ${REVIEWED_NODES} · 노트 ${uniqueUrls.size}개`;
+
+      // 상단 행성계 필터 버튼
+      function buildSystemFilters() {
+        systemFiltersEl.innerHTML = '';
+        const items = [
+          { id: 'all', label: '전체 우주', color: '#fde68a' },
+          ...Object.values(SYSTEMS).map((s) => ({ id: s.id, label: s.title, color: s.color }))
+        ];
+        items.forEach((it) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `sys-pill${it.id === 'all' ? ' active' : ''}`;
+          btn.dataset.sys = it.id;
+          btn.style.setProperty('--sys-color', it.color);
+          btn.innerHTML = `<span class="sys-dot"></span>${it.label}`;
+          systemFiltersEl.appendChild(btn);
+        });
+
+        systemFiltersEl.addEventListener('click', (ev) => {
+          const btn = ev.target.closest('.sys-pill');
+          if (!btn) return;
+          state.activeSystem = btn.dataset.sys;
+          state.selectedId = null;
+          state.selectedWheelId = null;
+          drawer.classList.remove('open');
+          systemFiltersEl.querySelectorAll('.sys-pill').forEach((p) => {
+            p.classList.toggle('active', p.dataset.sys === state.activeSystem);
+          });
+          updateVisuals();
+        });
+      }
+
+      // 좌측 하단 범례: 로드맵 칸 색(테두리) + 밝기(복기 통과 횟수)
+      function tierRingSvg(tierKey) {
+        const t = TIERS[tierKey];
+        return `<svg width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true">
+          <circle r="5" fill="#0b1224" stroke="#475569" stroke-width="1.2"/>
+          <circle r="7.6" fill="none" stroke="${t.ring}" stroke-width="1.8"${t.dash ? ` stroke-dasharray="${t.dash}"` : ''}/>
+        </svg>`;
+      }
+      function levelDotSvg(level) {
+        const op = level === 0 ? 0 : (level === 0.5 ? 0.12 : 0.12 + 0.17 * level);
+        return `<svg width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true">
+          <circle r="8.5" fill="#fbbf24" opacity="${op.toFixed(2)}"/>
+          <circle r="4.5" fill="${level >= 1 ? '#fbbf24' : '#1e293b'}" stroke="#fbbf24" stroke-opacity="${level > 0 ? 1 : 0.4}" stroke-width="1.2"/>
+        </svg>`;
+      }
+      legendBar.innerHTML =
+        `<span class="leg-head">로드맵 칸</span>` +
+        ['rec', 'pos', 'pick', 'own'].map((k) =>
+          `<span class="leg-item">${tierRingSvg(k)}${escapeHtml(TIERS[k].label)}</span>`
+        ).join('') +
+        `<span class="leg-sep"></span><span class="leg-head">밝기</span>` +
+        `<span class="leg-item">${levelDotSvg(0)}아직</span>` +
+        `<span class="leg-item">${levelDotSvg(0.5)}노트 있음</span>` +
+        `<span class="leg-item">${levelDotSvg(1)}복기 1</span>` +
+        `<span class="leg-item">${levelDotSvg(3)}3</span>` +
+        `<span class="leg-item">${levelDotSvg(5)}${REVIEW_FULL}번 통과</span>`;
+
+      // 상단 로드맵 칸 필터
+      const tierFiltersEl = document.getElementById('tier-filters');
+      tierFiltersEl.innerHTML = [
+        { id: 'all', label: '모든 칸' },
+        ...['rec', 'pos', 'pick', 'own'].map((k) => ({ id: k, label: TIERS[k].label }))
+      ].map((it) => `<button type="button" class="tier-pill${it.id === 'all' ? ' active' : ''}" data-tier="${it.id}"
+          style="--tier-color:${it.id === 'all' ? '#fde68a' : TIERS[it.id].ring}">${escapeHtml(it.label)}</button>`).join('');
+      tierFiltersEl.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('.tier-pill');
+        if (!btn) return;
+        state.activeTier = btn.dataset.tier;
+        tierFiltersEl.querySelectorAll('.tier-pill').forEach((p) => p.classList.toggle('active', p === btn));
+        updateVisuals();
+      });
+
+      const state = {
+        activeTier: 'all',
+        activeSystem: 'all',
+        searchQuery: '',
+        litOnly: false,
+        hoveredId: null,
+        selectedId: null,
+        selectedWheelId: null,
+        tx: 0,
+        ty: 0,
+        scale: 1
+      };
+
+      const nodeEls = new Map();
+      const hubEls = new Map();
+      const masteryEls = new Map();
+      const edgeRecords = [];
+
+      // 1. 최상위 루트: GAME DEVELOPER & 은하 궤도
+      function buildOrnaments() {
+        ornamentLayer.innerHTML = '';
+
+        // GAME CLIENT 성단 영역을 감싸는 은은한 궤도 링
+        ornamentLayer.appendChild(svgEl('circle', {
+          cx: SYSTEMS.client.cx, cy: SYSTEMS.client.cy, r: SYSTEMS.client.orbit,
+          fill: 'none', stroke: 'rgba(251, 191, 36, 0.08)', 'stroke-width': '1.6', 'stroke-dasharray': '10 14'
+        }));
+
+        const root = svgEl('g', { opacity: '0.95', transform: `translate(${ROOT_POS.x}, ${ROOT_POS.y})` });
+        root.appendChild(svgEl('circle', {
+          cx: 0, cy: 0, r: 108,
+          fill: 'none', stroke: 'rgba(253, 230, 138, 0.24)', 'stroke-width': '1.5'
+        }));
+        root.appendChild(svgEl('circle', {
+          cx: 0, cy: 0, r: 74,
+          fill: 'none', stroke: 'rgba(253, 230, 138, 0.36)', 'stroke-width': '1.2', 'stroke-dasharray': '4 5'
+        }));
+
+        for (let i = 0; i < 16; i++) {
+          const deg = i * 22.5;
+          const isMain = i % 2 === 0;
+          const pOut = polar(0, 0, isMain ? 132 : 84, deg);
+          const pL = polar(0, 0, 18, deg - 9);
+          const pR = polar(0, 0, 18, deg + 9);
+          root.appendChild(svgEl('polygon', {
+            points: `0,0 ${pL.x.toFixed(1)},${pL.y.toFixed(1)} ${pOut.x.toFixed(1)},${pOut.y.toFixed(1)} ${pR.x.toFixed(1)},${pR.y.toFixed(1)}`,
+            fill: isMain ? 'rgba(253, 230, 138, 0.16)' : 'rgba(148, 163, 184, 0.08)',
+            stroke: isMain ? 'rgba(253, 230, 138, 0.42)' : 'rgba(148, 163, 184, 0.2)',
+            'stroke-width': '1'
+          }));
+        }
+
+        root.appendChild(svgEl('circle', {
+          cx: 0, cy: 0, r: 30, fill: '#080c18', stroke: '#fde68a', 'stroke-width': '3', filter: 'url(#poeGlow)'
+        }));
+        root.appendChild(svgEl('circle', { cx: 0, cy: 0, r: 12, fill: '#fde68a' }));
+
+        const rootTitle = svgEl('text', {
+          x: 0, y: 54, 'text-anchor': 'middle',
+          fill: '#fde68a', 'font-size': '14', 'font-weight': '800', 'letter-spacing': '0.16em'
+        });
+        rootTitle.textContent = 'GAME DEVELOPER';
+        root.appendChild(rootTitle);
+        ornamentLayer.appendChild(root);
+      }
+
+      // 2. 연결선
+      function addBackboneEdge(d, isLit, color, bright, meta) {
+        const g = svgEl('g', { class: 'edge-group' });
+        g.appendChild(svgEl('path', { d, stroke: color, class: 'edge-backbone-dormant' }));
+        if (isLit) {
+          g.appendChild(svgEl('path', { d, stroke: color, class: 'edge-backbone-glow' }));
+          g.appendChild(svgEl('path', { d, stroke: bright, class: 'edge-backbone-core' }));
+        }
+        edgeLayer.appendChild(g);
+        edgeRecords.push({ el: g, kind: 'backbone', isLit, ...meta });
+      }
+
+      function addIntraEdge(d, isLit, color, bright, meta) {
+        const g = svgEl('g', { class: 'edge-group' });
+        g.appendChild(svgEl('path', { d, stroke: color, class: 'edge-intra-dormant' }));
+        if (isLit) {
+          g.appendChild(svgEl('path', { d, stroke: color, class: 'edge-intra-glow' }));
+          g.appendChild(svgEl('path', { d, stroke: bright, class: 'edge-intra-core' }));
+        }
+        edgeLayer.appendChild(g);
+        edgeRecords.push({ el: g, kind: 'intra', isLit, ...meta });
+      }
+
+      function addCrossEdge(d, color, bright, meta) {
+        const g = svgEl('g', { class: 'edge-group' });
+        g.appendChild(svgEl('path', { d, class: 'edge-cross-base' }));
+        g.appendChild(svgEl('path', { d, stroke: color, class: 'edge-cross-glow' }));
+        g.appendChild(svgEl('path', { d, stroke: bright, class: 'edge-cross-core' }));
+        edgeLayer.appendChild(g);
+        edgeRecords.push({ el: g, kind: 'cross', ...meta });
+      }
+
+      function buildEdges() {
+        edgeLayer.innerHTML = '';
+        edgeRecords.length = 0;
+
+        // A. GAME DEVELOPER -> 각 행성계(GAME CLIENT, LANGUAGE, GAME SERVER) 직결 스포크
+        Object.values(SYSTEMS).forEach((sys) => {
+          const d = `M ${ROOT_POS.x} ${ROOT_POS.y} L ${sys.cx} ${sys.cy}`;
+          addBackboneEdge(d, sys.litCount > 0, sys.color, sys.bright, {
+            systemId: sys.id, wheelId: `sys-${sys.id}`, from: 'root', to: `hub-${sys.id}`
+          });
+        });
+
+        // B. 허브가 있는 행성계(CLIENT, SERVER) -> 하위 휠 중앙으로 기본 연결
+        WHEELS.forEach((w) => {
+          ornamentLayer.appendChild(svgEl('circle', {
+            cx: w.cx, cy: w.cy, r: w.r, stroke: w.color, class: 'wheel-orbit'
+          }));
+
+          const hubSys = SYSTEMS[w.system];
+          if (hubSys.hub) {
+            const mx = (hubSys.cx + w.cx) / 2;
+            const my = (hubSys.cy + w.cy) / 2;
+            const dx = w.cx - hubSys.cx;
+            const dy = w.cy - hubSys.cy;
+            const cx = mx - dy * 0.06;
+            const cy = my + dx * 0.06;
+            const d = `M ${hubSys.cx} ${hubSys.cy} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${w.cx} ${w.cy}`;
+            addBackboneEdge(d, w.litCount > 0, w.color, w.bright, {
+              systemId: w.system, wheelId: w.id, from: `hub-${w.system}`, to: `mastery-${w.id}`
+            });
+          }
+
+          // C. 휠 내부 원호 연결선
+          const nCount = w.nodes.length;
+          for (let i = 0; i < nCount; i++) {
+            const a = nodeMap.get(w.nodes[i].id);
+            const b = nodeMap.get(w.nodes[(i + 1) % nCount].id);
+            const arcD = `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} A ${w.r} ${w.r} 0 0 0 ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+            addIntraEdge(arcD, a.lit && b.lit, w.color, w.bright, {
+              systemId: w.system, wheelId: w.id, from: a.id, to: b.id
+            });
+          }
+        });
+
+        // D. 행성(노드) 간 교차 연결선 (기본 얕게, 클릭/호버 시 선명)
+        CROSS_BRIDGES.forEach(([idA, idB]) => {
+          const a = nodeMap.get(idA);
+          const b = nodeMap.get(idB);
+          if (!a || !b) return;
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
+          const cx = mx * 0.9;
+          const cy = my * 0.9;
+          const d = `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+          addCrossEdge(d, '#fbbf24', '#fef3c7', {
+            systemId: 'cross', wheelId: 'cross', from: idA, to: idB
+          });
+        });
+      }
+
+      // 3. GAME CLIENT 중앙 허브 & 휠 마스터리 코어
+      function buildMasteries() {
+        masteryLayer.innerHTML = '';
+        hubEls.clear();
+        masteryEls.clear();
+
+        Object.values(SYSTEMS).filter((s) => s.hub).forEach((cSys) => {
+          const cHub = svgEl('g', {
+            class: 'hub-g',
+            transform: `translate(${cSys.cx}, ${cSys.cy})`,
+            role: 'button',
+            tabindex: '0'
+          });
+          cHub.appendChild(svgEl('circle', {
+            r: 68, fill: '#080e22', stroke: cSys.color, 'stroke-width': '2.8', filter: 'url(#poeGlow)'
+          }));
+          cHub.appendChild(svgEl('circle', {
+            r: 56, fill: 'none', stroke: cSys.bright, 'stroke-opacity': '0.45', 'stroke-width': '1.4', 'stroke-dasharray': '5 4'
+          }));
+          const cTitle = svgEl('text', {
+            x: 0, y: -6, 'text-anchor': 'middle',
+            fill: cSys.bright, 'font-size': '14', 'font-weight': '800', 'letter-spacing': '0.1em'
+          });
+          cTitle.textContent = cSys.title;
+          const cProg = svgEl('text', {
+            x: 0, y: 16, 'text-anchor': 'middle',
+            fill: '#cbd5e1', 'font-size': '13', 'font-weight': '700'
+          });
+          cProg.textContent = `${cSys.litCount} / ${cSys.totalCount}`;
+          cHub.append(cTitle, cProg);
+          cHub.addEventListener('click', (ev) => {
+            if (didDrag) return;
+            ev.stopPropagation();
+            state.activeSystem = state.activeSystem === cSys.id ? 'all' : cSys.id;
+            systemFiltersEl.querySelectorAll('.sys-pill').forEach((p) => {
+              p.classList.toggle('active', p.dataset.sys === state.activeSystem);
+            });
+            updateVisuals();
+          });
+          masteryLayer.appendChild(cHub);
+          hubEls.set(cSys.id, cHub);
+        });
+
+        WHEELS.forEach((w) => {
+          const g = svgEl('g', {
+            class: 'mastery-g',
+            transform: `translate(${w.cx}, ${w.cy})`,
+            role: 'button',
+            tabindex: '0',
+            'aria-label': `${w.title} (${w.ko}) 파트 선택`
+          });
+          const hasLit = w.litCount > 0;
+
+          g.appendChild(svgEl('circle', { r: 66, fill: `url(#mastery-${w.id})` }));
+          g.appendChild(svgEl('circle', {
+            r: 40,
+            fill: '#081024',
+            stroke: hasLit ? w.color : '#334155',
+            'stroke-width': hasLit ? '2.4' : '1.4',
+            filter: hasLit ? 'url(#poeGlow)' : 'none'
+          }));
+          g.appendChild(svgEl('circle', {
+            r: 32,
+            fill: 'none',
+            stroke: w.color,
+            'stroke-width': '1.2',
+            'stroke-dasharray': '4 3',
+            opacity: hasLit ? '0.6' : '0.25'
+          }));
+
+          const prog = svgEl('text', {
+            x: 0, y: 2,
+            'text-anchor': 'middle', 'dominant-baseline': 'central',
+            fill: hasLit ? w.bright : '#64748b',
+            'font-size': '15', 'font-weight': '800'
+          });
+          prog.textContent = `${w.litCount}/${w.nodes.length}`;
+          g.appendChild(prog);
+
+          const title = svgEl('text', { x: 0, y: -56, fill: w.color, class: 'wheel-title' });
+          title.textContent = w.title;
+          const sub = svgEl('text', { x: 0, y: 60, class: 'wheel-sub' });
+          sub.textContent = w.ko;
+          g.append(title, sub);
+
+          g.addEventListener('click', (ev) => {
+            if (didDrag) return;
+            ev.stopPropagation();
+            state.selectedId = null;
+            drawer.classList.remove('open');
+            state.selectedWheelId = state.selectedWheelId === w.id ? null : w.id;
+            updateVisuals();
+          });
+
+          masteryLayer.appendChild(g);
+          masteryEls.set(w.id, g);
+        });
+      }
+
+      // 4. 스킬 노드 소켓 생성
+      function buildNodes() {
+        nodeLayer.innerHTML = '';
+        nodeEls.clear();
+
+        allNodes.forEach((n) => {
+          const lv = n.level;                 // 0 · 0.5(노트만) · 1~5(복기 통과)
+          const reviewed = lv >= 1;
+          const hasNotes = n.count > 0;
+          const lvClass = reviewed ? 'lv-rev' : (hasNotes ? 'lv-note' : 'lv-0');
+          const r = reviewed ? 18 + lv * 1.4 : (hasNotes ? 17.5 : 16);
+          const tier = TIERS[n.tier] || TIERS.rec;
+
+          const g = svgEl('g', {
+            class: `node-g ${lvClass}${lv >= REVIEW_FULL ? ' lv-full' : ''}`,
+            transform: `translate(${n.x.toFixed(1)}, ${n.y.toFixed(1)})`,
+            tabindex: '0',
+            role: 'button',
+            'aria-label': `${n.title} (${n.ko}) - 로드맵 ${tier.label}, 노트 ${n.count}개, 복기 통과 ${n.reviews.length}번`
+          });
+
+          g.appendChild(svgEl('circle', { r: r + 14, fill: 'transparent' }));
+
+          // 밝기: 복기 통과 횟수만큼 빛이 커지고 진해진다
+          if (reviewed) {
+            g.appendChild(svgEl('circle', {
+              class: 'node-aura',
+              r: 22 + lv * 5,
+              fill: n.color,
+              opacity: (0.12 + 0.08 * lv).toFixed(2),
+              filter: lv >= 4 ? 'url(#poeStrong)' : 'url(#poeGlow)'
+            }));
+          }
+
+          // 로드맵 칸 색: 바깥 테두리 (추천 = 실선 노랑, 해 볼 수 있음 = 점선 흰색, 아무거나 하나 = 끊긴선 주황)
+          const ringAttrs = {
+            class: 'tier-ring',
+            r: r + 5,
+            fill: 'none',
+            stroke: tier.ring,
+            'stroke-width': '2',
+            opacity: hasNotes || reviewed ? '0.95' : '0.6'
+          };
+          if (tier.dash) ringAttrs['stroke-dasharray'] = tier.dash;
+          g.appendChild(svgEl('circle', ringAttrs));
+
+          g.appendChild(svgEl('circle', {
+            r,
+            fill: reviewed ? `url(#socket-${n.wheelId})` : 'url(#socketDormant)',
+            stroke: reviewed ? n.bright : n.color,
+            'stroke-opacity': hasNotes || reviewed ? '1' : '0.38',
+            'stroke-width': reviewed ? '2.8' : (hasNotes ? '2.4' : '1.8')
+          }));
+
+          const glyph = svgEl('text', {
+            class: 'node-glyph',
+            fill: reviewed ? '#070b16' : (hasNotes ? n.color : '#64748b')
+          });
+          glyph.textContent = n.glyph;
+          g.appendChild(glyph);
+
+          // 오른쪽 위 = 노트 수, 왼쪽 위 = 복기 통과 수
+          if (hasNotes) {
+            const bx = r * 0.82;
+            const by = -r * 0.82;
+            g.appendChild(svgEl('circle', {
+              cx: bx, cy: by, r: 9,
+              fill: '#0b1224', stroke: n.color, 'stroke-width': '1.6'
+            }));
+            const cnt = svgEl('text', { x: bx, y: by, class: 'node-count', fill: n.bright });
+            cnt.textContent = String(n.count);
+            g.appendChild(cnt);
+          }
+          if (reviewed) {
+            const bx = -r * 0.82;
+            const by = -r * 0.82;
+            g.appendChild(svgEl('circle', {
+              cx: bx, cy: by, r: 9,
+              fill: '#fde68a', stroke: '#78350f', 'stroke-width': '1.6'
+            }));
+            const rc = svgEl('text', { x: bx, y: by, class: 'node-count', fill: '#070b16' });
+            rc.textContent = `${n.reviews.length}`;
+            g.appendChild(rc);
+          }
+
+          const w = wheelMap.get(n.wheelId);
+          const dx = n.x - w.cx;
+          const dy = n.y - w.cy;
+          const dist = Math.hypot(dx, dy) || 1;
+          const offset = r + 18;
+          const lx = (dx / dist) * offset * 0.45;
+          const ly = dy >= 0 ? (r + 19) : -(r + 12);
+
+          const label = svgEl('text', {
+            class: 'node-label',
+            x: lx.toFixed(1),
+            y: ly.toFixed(1),
+            fill: reviewed ? n.bright : undefined
+          });
+          label.textContent = n.title;
+          g.appendChild(label);
+
+          g.addEventListener('mouseenter', (ev) => {
+            state.hoveredId = n.id;
+            showTooltip(n, ev);
+            updateVisuals();
+          });
+          g.addEventListener('mousemove', (ev) => moveTooltip(ev));
+          g.addEventListener('mouseleave', () => {
+            if (state.hoveredId === n.id) state.hoveredId = null;
+            hideTooltip();
+            updateVisuals();
+          });
+          g.addEventListener('click', (ev) => {
+            if (didDrag) return;
+            ev.stopPropagation();
+            state.selectedWheelId = null;
+            state.selectedId = n.id;
+            openDrawer(n);
+            updateVisuals();
+          });
+          g.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              state.selectedWheelId = null;
+              state.selectedId = n.id;
+              openDrawer(n);
+              updateVisuals();
+            }
+          });
+
+          nodeLayer.appendChild(g);
+          nodeEls.set(n.id, g);
+        });
+      }
+
+      // 5. 플로팅 툴팁
+      function showTooltip(n, ev) {
+        const sys = SYSTEMS[n.systemId];
+        const tier = TIERS[n.tier] || TIERS.rec;
+        const stateText = n.reviews.length > 0
+          ? `복기 통과 ${n.reviews.length}번 · 노트 ${n.count}개`
+          : (n.count > 0 ? `노트 ${n.count}개 · 복기 아직` : '아직');
+        tooltip.style.borderColor = `${n.color}99`;
+        tooltip.innerHTML = `
+          <div class="tt-head">
+            <span class="tt-title" style="color:${n.bright}">${escapeHtml(n.title)}</span>
+            <span class="tier-chip" style="--tier-color:${tier.ring}">${escapeHtml(tier.label)}</span>
+          </div>
+          <div class="tt-ko">${escapeHtml(sys.title)} · ${escapeHtml(n.wheelTitle)} · ${escapeHtml(n.ko)}</div>
+          <div class="tt-desc">${escapeHtml(stateText)}${n.sub.length ? ` · 세부 칸 ${n.sub.length}개` : ''}</div>
+          <div class="tt-hint" style="color:${n.color}">클릭하면 노트 · 복기 기록 · 로드맵 세부 칸</div>
+        `;
+        moveTooltip(ev);
+        tooltip.classList.add('visible');
+      }
+
+      function moveTooltip(ev) {
+        const pad = 16;
+        let x = ev.clientX + 18;
+        let y = ev.clientY + 18;
+        if (x + 285 > window.innerWidth) x = ev.clientX - 290;
+        if (y + 150 > window.innerHeight) y = ev.clientY - 140;
+        tooltip.style.left = `${Math.max(pad, x)}px`;
+        tooltip.style.top = `${Math.max(pad, y)}px`;
+      }
+
+      function hideTooltip() {
+        tooltip.classList.remove('visible');
+      }
+
+      // 6. 우측 학습 노트 드로어
+      function openDrawer(n) {
+        const sys = SYSTEMS[n.systemId];
+        const tier = TIERS[n.tier] || TIERS.rec;
+        const passed = Math.min(n.reviews.length, REVIEW_FULL);
+        const stars = '★'.repeat(passed) + '☆'.repeat(REVIEW_FULL - passed);
+        const stateName = n.reviews.length > 0
+          ? `복기 통과 ${n.reviews.length}번`
+          : (n.count > 0 ? '노트 있음 · 복기 아직' : '아직 안 함');
+
+        drawer.style.borderColor = `${n.color}88`;
+
+        let bodyHtml = '';
+
+        // 로드맵 세부 칸
+        if (n.sub.length > 0) {
+          bodyHtml += `
+            <div class="sec-lbl">로드맵 세부 칸 (${n.sub.length})</div>
+            <div class="link-chips">
+              ${n.sub.map(([name, t]) => `<span class="tier-chip" style="--tier-color:${(TIERS[t] || TIERS.rec).ring}"
+                title="${escapeHtml((TIERS[t] || TIERS.rec).label)}">${escapeHtml(name)}</span>`).join('')}
+            </div>
+          `;
+        }
+
+        // 복기 기록
+        if (n.reviews.length > 0) {
+          bodyHtml += `
+            <div class="sec-lbl">복기 통과 기록 (${n.reviews.length})</div>
+            ${n.reviews.map((rv) => `
+              <div class="review-row"><span class="review-date">${escapeHtml(rv.date)}</span>${escapeHtml(rv.what)}</div>
+            `).join('')}
+          `;
+        }
+
+        if (n.notes.length > 0) {
+          bodyHtml += `
+            <div class="sec-lbl">연결된 내 학습 노트 (${n.notes.length}개)</div>
+            ${n.notes.map((item) => `
+              <a class="note-card" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">
+                <div class="note-top">
+                  <span class="note-title">${escapeHtml(item.title)}</span>
+                  <span class="note-open" style="color:${n.color}">열기 ↗</span>
+                </div>
+                <div class="note-sum">${escapeHtml(item.summary)}</div>
+              </a>
+            `).join('')}
+          `;
+        } else {
+          bodyHtml += `
+            <div class="empty-box">
+              아직 이 별에 붙은 노트가 없다.<br><br>
+              노트를 쓰면 <code>STUDY_NOTES['${escapeHtml(n.id)}']</code>에 노트 키를 넣는다 → 테두리만 켜진다.<br>
+              복기에서 노트 없이 설명해 통과하면 <code>REVIEWS['${escapeHtml(n.id)}']</code>에 날짜를 넣는다 → 통과할 때마다 밝아지고, ${REVIEW_FULL}번이면 가장 밝다.
+            </div>
+          `;
+        }
+
+        const crossIds = Array.from(crossMap.get(n.id) || []);
+        if (crossIds.length > 0) {
+          bodyHtml += `
+            <div class="sec-lbl" style="margin-top:4px;">내 노트로 이어진 다른 별 (${crossIds.length})</div>
+            <div class="link-chips">
+              ${crossIds.map((cid) => {
+                const target = nodeMap.get(cid);
+                return `<button type="button" class="link-chip" data-jump="${target.id}">
+                  <i class="leg-dot" style="background:${target.color}; margin-right:2px;"></i>${escapeHtml(target.title)}
+                </button>`;
+              }).join('')}
+            </div>
+          `;
+        }
+
+        drawer.innerHTML = `
+          <div class="drawer-head" style="background:linear-gradient(180deg, ${n.color}22, rgba(8,12,24,0));">
+            <div class="drawer-top">
+              <span class="drawer-sector" style="color:${n.color}">${escapeHtml(sys.title)} · ${escapeHtml(n.wheelTitle)}</span>
+              <button type="button" class="drawer-close" id="btn-close-drawer">닫기 ✕</button>
+            </div>
+            <div class="drawer-title">${escapeHtml(n.title)}</div>
+            <div class="drawer-ko">${escapeHtml(n.ko)}</div>
+            <div class="drawer-desc">
+              <span class="tier-chip" style="--tier-color:${tier.ring}">${escapeHtml(tier.label)}</span>
+              <span class="drawer-tier-en">${escapeHtml(tier.en)}</span>
+            </div>
+            <div class="drawer-mag">
+              <span>${escapeHtml(stateName)}</span>
+              <span style="color:${passed > 0 ? '#fde68a' : '#64748b'}; letter-spacing:2px;" title="복기 통과 ${n.reviews.length} / ${REVIEW_FULL}">${stars}</span>
+            </div>
+          </div>
+          <div class="drawer-body">${bodyHtml}</div>
+        `;
+        drawer.classList.add('open');
+
+        document.getElementById('btn-close-drawer').addEventListener('click', () => {
+          state.selectedId = null;
+          drawer.classList.remove('open');
+          updateVisuals();
+        });
+
+        drawer.querySelectorAll('[data-jump]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = nodeMap.get(btn.dataset.jump);
+            if (!target) return;
+            state.selectedId = target.id;
+            openDrawer(target);
+            updateVisuals();
+          });
+        });
+      }
+
+      // 7. 시각 상태 업데이트
+      function updateVisuals() {
+        const focusId = state.selectedId || state.hoveredId;
+        const focusWheel = state.selectedWheelId;
+        const focusSys = state.activeSystem;
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtering = focusSys !== 'all' || state.litOnly || state.activeTier !== 'all' || Boolean(q);
+
+        const matched = new Set();
+        allNodes.forEach((n) => {
+          const sysOk = focusSys === 'all' || n.systemId === focusSys;
+          const litOk = !state.litOnly || n.lit;
+          // 칸 필터: 별 자체의 칸이거나, 세부 칸 중에 그 색이 있으면 보인다
+          const tierOk = state.activeTier === 'all' ||
+            n.tier === state.activeTier ||
+            n.sub.some(([, t]) => t === state.activeTier);
+          const qOk = !q ||
+            n.title.toLowerCase().includes(q) ||
+            n.ko.toLowerCase().includes(q) ||
+            n.wheelTitle.toLowerCase().includes(q) ||
+            n.sub.some(([name]) => name.toLowerCase().includes(q)) ||
+            n.notes.some((item) => item.title.toLowerCase().includes(q) || item.summary.toLowerCase().includes(q));
+          if (sysOk && litOk && tierOk && qOk) matched.add(n.id);
+        });
+
+        const connectedToFocus = new Set();
+        if (focusId) {
+          connectedToFocus.add(focusId);
+          edgeRecords.forEach((rec) => {
+            if (rec.kind === 'intra' || rec.kind === 'cross') {
+              if (rec.from === focusId) connectedToFocus.add(rec.to);
+              if (rec.to === focusId) connectedToFocus.add(rec.from);
+            }
+          });
+        }
+
+        nodeEls.forEach((el, id) => {
+          const n = nodeMap.get(id);
+          el.classList.toggle('selected', id === state.selectedId);
+          let dim = false;
+          if (focusId) dim = !connectedToFocus.has(id);
+          else if (focusWheel) dim = n.wheelId !== focusWheel;
+          else if (filtering) dim = !matched.has(id);
+          el.classList.toggle('dimmed', dim);
+        });
+
+        masteryEls.forEach((el, wid) => {
+          const w = wheelMap.get(wid);
+          let dim = false;
+          if (focusId) dim = nodeMap.get(focusId).wheelId !== wid;
+          else if (focusWheel) dim = wid !== focusWheel;
+          else if (focusSys !== 'all') dim = w.system !== focusSys;
+          el.classList.toggle('dimmed', dim);
+        });
+
+        hubEls.forEach((el, sid) => {
+          let dim = false;
+          if (focusSys !== 'all') dim = sid !== focusSys;
+          el.classList.toggle('dimmed', dim);
+        });
+
+        edgeRecords.forEach((rec) => {
+          rec.el.classList.remove('focused', 'dimmed');
+          if (focusId) {
+            const isTouching = rec.from === focusId || rec.to === focusId;
+            if (isTouching) rec.el.classList.add('focused');
+            else if (rec.kind === 'backbone' && rec.wheelId === nodeMap.get(focusId).wheelId) rec.el.classList.add('focused');
+            else rec.el.classList.add('dimmed');
+          } else if (focusWheel) {
+            if (rec.wheelId === focusWheel) rec.el.classList.add('focused');
+            else rec.el.classList.add('dimmed');
+          } else if (filtering) {
+            if (rec.kind === 'backbone') {
+              const ok = focusSys === 'all' || rec.systemId === focusSys;
+              if (!ok) rec.el.classList.add('dimmed');
+            } else {
+              const ok = matched.has(rec.from) && matched.has(rec.to);
+              if (!ok) rec.el.classList.add('dimmed');
+            }
+          }
+        });
+      }
+
+      // 8. 팬 & 줌
+      function applyTransform() {
+        viewport.setAttribute('transform', `translate(${state.tx.toFixed(1)}, ${state.ty.toFixed(1)}) scale(${state.scale.toFixed(3)})`);
+      }
+
+      function zoomBy(factor, cx = -100, cy = -20) {
+        const nextScale = Math.min(3.4, Math.max(0.42, state.scale * factor));
+        const ratio = nextScale / state.scale;
+        state.tx = cx - (cx - state.tx) * ratio;
+        state.ty = cy - (cy - state.ty) * ratio;
+        state.scale = nextScale;
+        applyTransform();
+      }
+
+      function resetView() {
+        state.tx = 0;
+        state.ty = 0;
+        state.scale = 1;
+        state.activeSystem = 'all';
+        state.searchQuery = '';
+        state.litOnly = false;
+        state.activeTier = 'all';
+        tierFiltersEl.querySelectorAll('.tier-pill').forEach((p) => p.classList.toggle('active', p.dataset.tier === 'all'));
+        state.selectedId = null;
+        state.selectedWheelId = null;
+        searchInput.value = '';
+        btnLitOnly.classList.remove('active');
+        systemFiltersEl.querySelectorAll('.sys-pill').forEach((p) => {
+          p.classList.toggle('active', p.dataset.sys === 'all');
+        });
+        drawer.classList.remove('open');
+        applyTransform();
+        updateVisuals();
+      }
+
+      let isDragging = false;
+      let didDrag = false;
+      let dragStartX = 0, dragStartY = 0, startTx = 0, startTy = 0;
+
+      function clientToSvg(clientX, clientY) {
+        const rect = stage.getBoundingClientRect();
+        const vbW = 3040, vbH = 2060;
+        const sc = Math.min(rect.width / vbW, rect.height / vbH);
+        const ox = (rect.width - vbW * sc) / 2;
+        const oy = (rect.height - vbH * sc) / 2;
+        return {
+          x: (clientX - rect.left - ox) / sc - 1620,
+          y: (clientY - rect.top - oy) / sc - 1060
+        };
+      }
+
+      stage.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0) return;
+        isDragging = true;
+        didDrag = false;
+        dragStartX = ev.clientX;
+        dragStartY = ev.clientY;
+        startTx = state.tx;
+        startTy = state.ty;
+        stage.classList.add('dragging');
+      });
+
+      window.addEventListener('pointermove', (ev) => {
+        if (!isDragging) return;
+        const dx = ev.clientX - dragStartX;
+        const dy = ev.clientY - dragStartY;
+        if (Math.hypot(dx, dy) > 5) didDrag = true;
+        if (!didDrag) return;
+        const rect = stage.getBoundingClientRect();
+        const factor = Math.max(3040 / rect.width, 2060 / rect.height);
+        state.tx = startTx + dx * factor;
+        state.ty = startTy + dy * factor;
+        applyTransform();
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!isDragging) return;
+        isDragging = false;
+        stage.classList.remove('dragging');
+        setTimeout(() => { didDrag = false; }, 0);
+      });
+
+      stage.addEventListener('click', (ev) => {
+        if (ev.target === stage && !didDrag) {
+          state.selectedId = null;
+          state.selectedWheelId = null;
+          drawer.classList.remove('open');
+          updateVisuals();
+        }
+      });
+
+      stage.addEventListener('wheel', (ev) => {
+        ev.preventDefault();
+        const pt = clientToSvg(ev.clientX, ev.clientY);
+        zoomBy(ev.deltaY < 0 ? 1.14 : 0.88, pt.x, pt.y);
+      }, { passive: false });
+
+      searchInput.addEventListener('input', () => {
+        state.searchQuery = searchInput.value;
+        updateVisuals();
+      });
+
+      btnLitOnly.addEventListener('click', () => {
+        state.litOnly = !state.litOnly;
+        btnLitOnly.classList.toggle('active', state.litOnly);
+        updateVisuals();
+      });
+
+      btnZoomIn.addEventListener('click', () => zoomBy(1.22));
+      btnZoomOut.addEventListener('click', () => zoomBy(0.82));
+      btnReset.addEventListener('click', resetView);
+
+      // 9. 밤하늘 별빛 배경
+      function initStarfield() {
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let w = 0, h = 0, bgStars = [];
+
+        function resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          w = window.innerWidth;
+          h = window.innerHeight;
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          const count = Math.min(280, Math.floor((w * h) / 4800));
+          bgStars = Array.from({ length: count }, () => ({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.3 + 0.3,
+            base: Math.random() * 0.42 + 0.12,
+            amp: Math.random() * 0.32 + 0.08,
+            speed: Math.random() * 0.0018 + 0.0005,
+            phase: Math.random() * Math.PI * 2
+          }));
+        }
+
+        function draw(t) {
+          ctx.clearRect(0, 0, w, h);
+          for (let i = 0; i < bgStars.length; i++) {
+            const s = bgStars[i];
+            const alpha = s.base + Math.sin(t * s.speed + s.phase) * s.amp;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(226, 232, 240, ${Math.max(0.04, alpha).toFixed(3)})`;
+            ctx.fill();
+          }
+          requestAnimationFrame(draw);
+        }
+
+        resize();
+        window.addEventListener('resize', resize);
+        requestAnimationFrame(draw);
+      }
+
+      initStarfield();
+      buildSystemFilters();
+      buildOrnaments();
+      buildEdges();
+      buildMasteries();
+      buildNodes();
+      applyTransform();
+      updateVisuals();
+    })();
+  </script>
+</body>
+</html>
