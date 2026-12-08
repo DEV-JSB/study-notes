@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: intro → two worlds → how C# runs (IL, Mono JIT, runtime, IL2CPP, editor) → try-it 1 (run modes) → calls both ways → shell + body → who cleans → try-it 2 (lifecycle) → summary */
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
+  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a;
+  --cs:#6a55c9; --cpp:#c2562a;
+  --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
+  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --cs:#a596f0; --cpp:#f08a5d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
+  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --cs:#a596f0; --cpp:#f08a5d; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+h1{font-size:30px;font-weight:600;margin:0;line-height:1.4;text-wrap:balance}
+h2{font-size:24px;font-weight:700;margin:0;padding-top:20px;border-top:2px solid var(--line);line-height:1.45;text-wrap:balance}
+.card h2{font-size:19px;font-weight:600;padding-top:0;border-top:0}
+h3{font-size:17px;font-weight:600;color:var(--fg);margin:10px 0 0;padding-left:10px;border-left:3px solid var(--info);line-height:1.5;text-wrap:balance}
+.card h3{border-left:0;padding-left:0}
+h3 code{font-size:.9em}
+p{margin:0;max-width:68ch}
+a{color:var(--info)}
+section{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.lead{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.src{font-size:12px;color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:13px}
+code{font-family:var(--mono);font-size:.92em}
+:not(pre)>code{overflow-wrap:anywhere}
+pre{font-family:var(--mono);font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;line-height:1.6}
+.bad{color:var(--bad)} .ok{color:var(--ok)} .mut{color:var(--muted)}
+ul,ol{margin:0;padding-left:20px}
+blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);background:var(--panel);border-radius:0 8px 8px 0}
+
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font:13px var(--mono);padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.pill:hover{border-color:var(--muted)}
+.pill[aria-pressed="true"]{background:var(--info);border-color:var(--info);color:#fff}
+.pill:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.rowhead{font-size:14px;color:var(--muted);margin-top:4px}
+.log{font:13.5px/1.75 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere;min-height:3.5em}
+
+/* try-it 1: run modes */
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.step{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;min-width:0}
+.step .k{font-size:12px;color:var(--muted)}
+.step .v{font:13.5px var(--mono);overflow-wrap:anywhere}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{font:12.5px var(--mono);padding:2px 10px;border-radius:999px;border:1px solid var(--line)}
+.badge.on{border-color:var(--ok);color:var(--ok)}
+.badge.off{border-color:var(--bad);color:var(--bad)}
+@media (max-width:520px){.flow{grid-template-columns:1fr}}
+
+/* try-it 2: shell and body */
+.world{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.world.cs{border-color:var(--cs)}
+.world.cpp{border-color:var(--cpp)}
+.world .wt{font-size:13px;font-weight:500}
+.world.cs .wt{color:var(--cs)}
+.world.cpp .wt{color:var(--cpp)}
+.objs{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.obj{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 10px;font:13px var(--mono);min-width:0;transition:opacity .3s}
+.obj.gone{opacity:.35;text-decoration:line-through}
+.obj.pending{border-style:dashed}
+.state{font-size:15px;font-weight:500}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">Unity · 엔진 구조 · 2026-12-08</span>
+  <h1>Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계, 그리고 C# 코드가 실행되기까지</h1>
+  <p class="lead">"Unity 오브젝트에는 <code>?.</code>를 쓰지 않는다"는 컨벤션의 이유를 파다가 바닥에서 만난 구조를 정리한 노트. 한 줄 결론: <b>Unity 오브젝트 하나는 C# 세계의 껍데기와 C++ 세계의 본체, 두 개로 나뉘어 있다. 껍데기는 런타임의 GC가, 본체는 엔진의 Destroy가 따로 치운다. 그래서 한쪽만 남는 상태가 생긴다.</b></p>
+  <p class="src">글 버전 <a href="two-worlds.md">two-worlds.md</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/09.UnityNull">unity-study / 09.UnityNull</a></p>
+</header>
+
+<section>
+  <h2>발단</h2>
+  <p>나만의 C# 컨벤션 중에 "Unity 오브젝트에는 <code>?.</code>를 쓰지 않는다"가 있다. 이유를 물으면 "Unity의 null은 null이 아니라서"까지만 말할 수 있었다. 오늘 그 이유를 빈손으로 꺼내 보니 이렇게 설명했다.</p>
+  <blockquote>Destroy를 하면 완전히 Destroy가 된 게 아니다. 사라지려면 GC Collect가 되어야 하기 때문에, MonoBehaviour를 상속받은 오브젝트는 null 체크를 안심해서는 안 된다.</blockquote>
+  <p>게임 장면으로 옮기면 이렇다. 적이 죽어서 <code>Destroy(enemy.gameObject)</code>를 불렀다. 다음 프레임에 다른 스크립트가 <code>enemy?.TakeDamage(10)</code>을 부른다. <code>?.</code>가 걸러 줄 거라 믿었지만 <code>TakeDamage</code>는 불렸고, 죽은 적의 체력이 깎였고, <code>transform</code>을 만지는 줄에서 <code>MissingReferenceException</code>이 났다.</p>
+  <p>왜 그런지 파 내려가 보니 null 이야기보다 아래에 <b>Unity가 두 언어, 두 세계로 나뉘어 돈다</b>는 구조가 있었다. 그리고 설명하다 보니 "C# 코드는 어떻게 실행되나"(IL, JIT, Mono, IL2CPP)도 흐릿했다. 이 노트는 그 바닥을 정리한다. <code>?.</code>와 <code>==</code>가 왜 다르게 답하는지는 이 구조 위에서 Unity null 노트로 이어진다.</p>
+</section>
+
+<section>
+  <h2>1. 두 세계 — 엔진은 C++, 스크립트는 C#</h2>
+  <p>Unity 엔진 자체는 C++로 만들어져 있고, 우리는 C#으로 스크립트를 짠다 (공식 문서). 둘은 사는 곳도, 치우는 사람도 다르다.</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>C# 세계 (managed)</th><th>C++ 세계 (native)</th></tr>
+    <tr><td>무엇이 사나</td><td>우리 스크립트. <code>NullTestEnemy</code>의 <code>_hp</code> 같은 필드</td><td>엔진. Transform, 렌더러, 물리, 콜라이더</td></tr>
+    <tr><td>메모리</td><td>관리 힙 (managed heap)</td><td>네이티브 메모리</td></tr>
+    <tr><td>누가 치우나</td><td>런타임의 GC. 아무 변수도 가리키지 않을 때만</td><td>엔진. <code>Destroy</code>를 부르거나 씬을 내릴 때</td></tr>
+  </table></div>
+  <p>"managed(관리되는)"라는 이름은 <b>런타임이 메모리를 관리해 주는 세계</b>라는 뜻이다. 런타임이 뭔지는 2절에서 본다.</p>
+</section>
+
+<section>
+  <h2>2. C# 코드는 어떻게 실행되나 — IL, 그리고 Mono와 IL2CPP</h2>
+  <p>처음 설명에서 "JIT 같은 걸로 연결되어서 Update가 돌아간다"고 했다. 단계를 하나씩 나눠 보니 JIT는 "C# 코드를 실행하는 방법"이었고, 두 세계를 잇는 것과는 다른 이야기였다 (연결은 3절).</p>
+
+  <h3>C# → IL</h3>
+  <p>C#은 기계어로 바로 가지 않고, 먼저 <b>IL</b>(Intermediate Language, 중간 언어)로 컴파일된다. 스크립트를 저장하면 에디터가 컴파일해서 <code>Library/ScriptAssemblies/Assembly-CSharp.dll</code>에 담는다 (공식 문서).</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>C++</th><th>C#</th></tr>
+    <tr><td>컴파일 결과</td><td>그 CPU 전용 기계어. Windows용과 ARM 폰용을 따로 컴파일</td><td>IL. CPU를 아직 정하지 않은 기계어 바로 전 단계</td></tr>
+    <tr><td>기계어가 되는 때</td><td>컴파일할 때</td><td>IL을 실행할 때(Mono) 또는 빌드할 때(IL2CPP)</td></tr>
+  </table></div>
+  <p><code>NullTestEnemy.TakeDamage</code>의 <code>_hp -= damage;</code> 한 줄은 IL로 대략 이렇게 바뀐다 (Release 빌드 기준).</p>
+<pre><code>ldarg.0                              // this 를 쌓는다
+ldarg.0                              // this 를 한 번 더 쌓는다
+ldfld   int32 NullTestEnemy::_hp     // this._hp 값을 꺼낸다
+ldarg.1                              // damage 를 쌓는다
+sub                                  // 뺀다
+stfld   int32 NullTestEnemy::_hp     // 결과를 this._hp 에 넣는다</code></pre>
+  <p>C# 한 줄이 "꺼내고, 빼고, 넣는" 작은 단계로 쪼개진다. <a href="race-condition.html">경쟁 상태 노트</a>의 "<code>_count++</code> 한 줄은 세 단계다"와 같은 모양이다.</p>
+
+  <h3>IL → 기계어 (Mono): 메서드가 처음 불리는 순간 그 메서드만</h3>
+  <p>Mono는 <b>JIT</b>(Just-In-Time) 방식이다. 프로그램 전체를 한 번에 바꾸지 않고, <b>메서드가 처음 불리는 순간 그 메서드 하나만</b> 기계어로 바꾼 뒤, 바꾼 결과를 저장해 두고 다음부터는 그대로 쓴다 (공식 문서). 에디터에서 Play를 한 번 하면 이런 순서다.</p>
+  <div class="tbl"><table>
+    <tr><th>순서</th><th>일어나는 일</th><th>기계어 변환</th></tr>
+    <tr><td>1</td><td>스크립트를 저장한다</td><td>C# → IL 컴파일만. 기계어는 아직 없다</td></tr>
+    <tr><td>2</td><td>Play를 누른다</td><td>아직 없다</td></tr>
+    <tr><td>3</td><td>엔진이 <code>Start</code>를 처음 부른다</td><td>이 순간 <code>Start</code> 하나만 기계어로 바꾸고 실행</td></tr>
+    <tr><td>4</td><td>첫 프레임에 <code>Update</code>를 부른다</td><td>이 순간 <code>Update</code> 하나만 바꾸고 실행</td></tr>
+    <tr><td>5</td><td>두 번째 프레임부터의 <code>Update</code></td><td>변환 없음. 4번에서 바꿔 둔 것을 그대로 실행</td></tr>
+    <tr><td>6</td><td>적이 처음 맞아서 <code>TakeDamage</code>가 처음 불린다</td><td>이 순간 <code>TakeDamage</code> 하나만 바꾸고 실행</td></tr>
+    <tr><td>7</td><td>끝까지 한 번도 안 불린 메서드</td><td>끝까지 안 바꾼다</td></tr>
+  </table></div>
+  <p>스크립트를 고쳐 다시 컴파일하면 저장해 둔 기계어도 버려지고 처음부터 다시 바꾼다.</p>
+
+  <h3>런타임 — JIT는 기계에 들어 있지 않다</h3>
+  <p>"그럼 어느 기계에나 JIT가 있나?"를 물어보니 답은 아니다였다. JIT는 CPU나 OS가 아니라 <b>런타임(runtime)</b>의 일부다. 런타임은 우리 C# 코드가 돌아가도록 옆에서 같이 실행되는 프로그램이고, Unity에서는 Mono가 그 런타임이다 (공식 문서).</p>
+  <div class="tbl"><table>
+    <tr><th>Mono 런타임이 하는 일</th><th>이 노트에서 본 것</th></tr>
+    <tr><td>DLL(IL)을 읽어 들인다</td><td><code>Assembly-CSharp.dll</code></td></tr>
+    <tr><td>JIT: 처음 불리는 메서드를 기계어로 바꾼다</td><td><code>Start</code>, 첫 <code>Update</code>, 첫 <code>TakeDamage</code></td></tr>
+    <tr><td>GC: 관리 힙을 청소한다</td><td>1절 표의 "누가 치우나"에서 C# 세계 칸</td></tr>
+  </table></div>
+  <p>그래서 Mono로 빌드한 게임은 <b>런타임을 게임 폴더에 같이 넣어서</b> 배포한다. Windows 빌드라면 <code>MonoBleedingEdge</code> 폴더가 런타임이고, 우리 IL은 <code>게임이름_Data/Managed/Assembly-CSharp.dll</code>에 들어간다 (Mono로 빌드한 Windows 게임 폴더 구성).</p>
+
+  <h3>IL → 기계어 (IL2CPP): 빌드할 때 전부 미리</h3>
+  <p>IL2CPP는 <b>빌드할 때</b> IL을 C++ 코드로 바꾸고, 그 C++을 플랫폼의 C++ 컴파일러로 기계어까지 만든다 (공식 문서). 게임이 도는 중에는 변환 단계가 없다.</p>
+  <ul>
+    <li>IL2CPP 빌드에도 작은 런타임이 같이 들어간다. <b>JIT는 없고 GC는 있다.</b> 그래서 IL2CPP로 빌드해도 C# 세계(GC가 치우는 곳)와 C++ 세계(<code>Destroy</code>로 지우는 곳)의 구분은 그대로 남는다. 처음에 "Mono의 세계"라고 불렀는데, Mono가 아예 없는 IL2CPP 빌드에서도 남는 구분이라 "C# 세계"가 맞는 이름이다</li>
+    <li>iOS는 앱이 실행 중에 기계어를 새로 만들어 실행하는 것을 금지한다. JIT가 하는 일이 바로 그것이라 iOS는 IL2CPP로만 빌드된다 (공식 문서)</li>
+  </ul>
+
+  <h3>에디터는 설정과 상관없이 항상 Mono JIT</h3>
+  <p>Project Settings → Player → Other Settings → <b>Scripting Backend</b> 설정은 <b>빌드한 게임에만</b> 적용된다. 에디터에서 Play 할 때는 이 설정을 IL2CPP로 바꿔도 Mono JIT로 돈다 (공식 문서).</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>① C# → IL</th><th>② IL → 기계어</th><th>JIT</th><th>GC</th></tr>
+    <tr><td>에디터 (Play 포함)</td><td>스크립트를 저장할 때</td><td>Mono JIT. 메서드가 처음 불릴 때 한 번</td><td class="ok">있음</td><td class="ok">있음</td></tr>
+    <tr><td>Mono로 빌드한 게임</td><td>빌드할 때</td><td>Mono JIT. 게임 중 메서드가 처음 불릴 때 한 번</td><td class="ok">있음 (게임 폴더에 런타임 동봉)</td><td class="ok">있음</td></tr>
+    <tr><td>IL2CPP로 빌드한 게임</td><td>빌드할 때</td><td>빌드할 때 IL → C++ → 기계어로 전부</td><td class="bad">없음</td><td class="ok">있음</td></tr>
+  </table></div>
+  <p>그래서 IL2CPP 플랫폼으로 내는 게임은 에디터에서 멀쩡해도 빌드해서 따로 돌려 봐야 한다. 에디터에서는 IL2CPP로 돌려 볼 방법이 없다.</p>
+</section>
+
+<section class="card" aria-labelledby="try1">
+  <h2 id="try1">직접 눌러 보기 — 메서드를 부를 때 기계어는 언제 생기나</h2>
+  <p>실행 방식을 고르고 "다음 호출"을 누르면, 엔진이 메서드를 하나씩 부를 때 기계어 변환이 일어나는지 나온다.</p>
+  <p id="noJs" class="bad">이 칸은 스크립트로 그립니다. 그림이 나오지 않으면 파일을 브라우저에서 직접 열어 주세요.</p>
+  <div class="pills" id="modePills" role="group" aria-label="실행 방식 고르기"></div>
+  <div class="flow" id="modeFlow"></div>
+  <div class="badges" id="modeBadges"></div>
+  <div class="pills">
+    <button type="button" class="pill" id="callBtn">다음 호출</button>
+    <button type="button" class="pill" id="callResetBtn">처음으로</button>
+  </div>
+  <div class="log" id="callLog" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2>3. 두 세계는 서로를 어떻게 부르나 — 양쪽 방향</h2>
+  <p>JIT는 C# 코드를 "돌 수 있게" 만들 뿐이다. 두 세계가 서로를 부르는 다리는 따로 있고, 방향이 둘이다 (공식 문서).</p>
+  <div class="tbl"><table>
+    <tr><th>방향</th><th>예</th><th>무슨 일이 일어나나</th></tr>
+    <tr><td>C# → C++</td><td><code>transform.position</code>을 읽는다</td><td>C# 쪽 속성은 C++ 엔진 함수로 넘어가게 선언돼 있다. 값은 C++ 세계의 Transform에 있다</td></tr>
+    <tr><td>C++ → C#</td><td>매 프레임 <code>Update</code>가 불린다</td><td>엔진이 자기 프레임 순서에 맞춰 C# 세계의 <code>Update</code>를 부른다</td></tr>
+  </table></div>
+  <p>C# → C++ 방향은 Unity가 공개한 C# 쪽 소스 <a href="https://github.com/Unity-Technologies/UnityCsReference">UnityCsReference</a>에서 볼 수 있다. <code>Transform</code>의 <code>position</code> 같은 속성은 본문이 C#에 없고, C++ 엔진 함수와 이어지도록 선언만 돼 있다.</p>
+</section>
+
+<section>
+  <h2>4. Unity 오브젝트 하나 = 껍데기 + 본체</h2>
+  <p><code>GameObject</code>, <code>MonoBehaviour</code>처럼 <code>UnityEngine.Object</code>를 상속하는 것은 <b>두 세계에 하나씩, 둘로</b> 존재한다.</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>C# 껍데기</th><th>C++ 본체</th></tr>
+    <tr><td>사는 곳</td><td>관리 힙</td><td>네이티브 메모리</td></tr>
+    <tr><td>들고 있는 것</td><td>우리 필드(<code>_hp</code>) + <b>본체의 주소(<code>m_CachedPtr</code>)</b></td><td>Transform, 렌더러 같은 엔진 데이터</td></tr>
+    <tr><td>우리 변수 <code>enemy</code>가 가리키는 것</td><td>이것</td><td>직접 가리키지 않는다. 껍데기가 들고 있는 주소로 찾아간다</td></tr>
+  </table></div>
+  <p><code>m_CachedPtr</code>는 <code>UnityEngine.Object</code>의 필드로, UnityCsReference에서 볼 수 있다. <code>transform</code>처럼 본체가 필요한 기능은 이 주소를 따라 C++ 세계로 간다.</p>
+
+  <h3>누가 만드나 — 엔진에게 부탁해야 본체가 생긴다</h3>
+  <div class="tbl"><table>
+    <tr><th>만드는 코드</th><th>C# 껍데기</th><th>C++ 본체</th><th>이유</th></tr>
+    <tr><td><code>new GameObject("Enemy")</code></td><td>생김</td><td>생김</td><td><code>GameObject</code>의 생성자가 안에서 엔진에게 "본체 하나 만들어 줘"라고 부탁한다</td></tr>
+    <tr><td><code>enemyObject.AddComponent&lt;NullTestEnemy&gt;()</code></td><td>생김</td><td>생김</td><td><code>AddComponent</code>가 엔진에게 부탁한다</td></tr>
+    <tr><td><code>new NullTestEnemy()</code></td><td>생김</td><td class="bad">안 생김</td><td><code>new</code>는 순수 C# 문법이라 엔진이 모른다</td></tr>
+  </table></div>
+  <p><code>new GameObject()</code>도 <code>new</code>인데 본체가 생기는 걸 보면, 차이는 <code>new</code>가 아니라 <b>생성자 안에서 엔진에게 부탁하느냐</b>다. MonoBehaviour를 <code>new</code>로 만들면 Unity는 Console에 "MonoBehaviour는 <code>new</code>로 만들 수 없고 <code>AddComponent()</code>로만 붙일 수 있다"는 경고를 띄운다 (엔진 경고 메시지). 이렇게 만든 객체는 처음부터 껍데기만 있다.</p>
+</section>
+
+<section>
+  <h2>5. 누가 치우나 — 따로 치우니까 한쪽만 남는다</h2>
+  <p>1절 표대로 껍데기는 GC가, 본체는 <code>Destroy</code>가 치운다. 치우는 쪽이 다르니 <b>한쪽만 남는 상태</b>가 생긴다.</p>
+  <div class="tbl"><table>
+    <tr><th>상태</th><th>C# 껍데기</th><th>C++ 본체</th><th>어떻게 생기나</th></tr>
+    <tr><td>정상</td><td>있음</td><td>있음</td><td><code>AddComponent</code>로 만든 직후</td></tr>
+    <tr><td>Destroy 뒤</td><td><b>있음</b></td><td>지워짐</td><td><code>Destroy</code>는 본체만 지운다. 껍데기는 <code>enemy</code> 변수가 붙잡고 있다</td></tr>
+    <tr><td>처음부터</td><td>있음</td><td><b>없음</b></td><td><code>new NullTestEnemy()</code></td></tr>
+    <tr><td>둘 다 없음</td><td>없음</td><td>지워짐</td><td><code>Destroy</code> 뒤에 <code>enemy = null</code>로 놓아주고, GC가 돈 뒤</td></tr>
+  </table></div>
+  <p>09 실습에서 Destroy 뒤 상태를 값으로 찍어 봤다. 적을 만들고, <code>Destroy(enemy.gameObject)</code>를 부르고, 같은 프레임과 다음 프레임에 <code>enemy?.TakeDamage(10)</code>을 불렀다. <code>TakeDamage</code>는 아래 세 줄이다.</p>
+<pre><code>_hp -= damage;                                    // 껍데기의 필드
+Debug.Log($"[NullTestEnemy] 남은 체력 {_hp}");      // 껍데기의 필드
+transform.position += Vector3.up * 0.1f;          // 본체에게 물어봐야 하는 값</code></pre>
+  <div class="tbl"><table>
+    <tr><th>시점</th><th>C# 껍데기</th><th>C++ 본체</th><th><code>_hp</code> 줄</th><th><code>transform</code> 줄</th></tr>
+    <tr><td>Destroy 바로 뒤 (같은 프레임)</td><td>있음</td><td>아직 있음</td><td>성공</td><td>성공</td></tr>
+    <tr><td>다음 프레임</td><td>있음</td><td>지워짐</td><td class="bad"><b>성공</b> (체력 60 → 50)</td><td class="bad"><code>MissingReferenceException</code></td></tr>
+  </table></div>
+  <ul>
+    <li>같은 프레임에는 본체가 아직 살아 있었다. <code>Destroy</code>는 본체를 그 프레임 끝에 지운다 (공식 문서)</li>
+    <li>다음 프레임에는 껍데기만 남았다. 껍데기의 필드를 만지는 <code>_hp</code> 줄은 <b>에러 없이 성공했고</b>, 본체로 가야 하는 <code>transform</code> 줄만 예외가 났다. 실습 전에 세운 가설("<code>_hp</code> 줄은 괜찮고 <code>transform</code> 줄은 터진다")과 같았다</li>
+    <li>에러 없이 성공한 쪽이 더 위험하다. 죽은 적의 체력이 깎이고, 사망 처리가 한 번 더 돌면 보상이 두 번 나갈 수 있다</li>
+  </ul>
+  <p>발단의 처음 설명 "사라지려면 GC Collect가 되어야 한다"는 반만 맞았다. GC는 <b>아무 변수도 가리키지 않는</b> 껍데기만 치운다. <code>enemy</code> 필드가 껍데기를 붙잡고 있으면 GC가 몇 번 돌아도 껍데기는 남는다.</p>
+  <p>이 "껍데기만 남은" 상태를 Unity가 <code>==</code>로 어떻게 다루는지, 그리고 <code>?.</code>가 왜 그걸 못 거르는지는 Unity null 노트에서 다룬다.</p>
+</section>
+
+<section class="card" aria-labelledby="try2">
+  <h2 id="try2">직접 눌러 보기 — 껍데기와 본체가 생기고 사라지기</h2>
+  <p>버튼을 순서대로 눌러 보면 <code>enemy</code> 변수, C# 껍데기, C++ 본체가 각각 어떻게 되는지 나온다. 순서를 바꿔 눌러 봐도 된다 (예: <code>Destroy</code> 전에 GC 누르기).</p>
+  <div class="pills" role="group" aria-label="만들기">
+    <button type="button" class="pill" data-act="add">AddComponent로 만들기</button>
+    <button type="button" class="pill" data-act="new">new NullTestEnemy()</button>
+  </div>
+  <div class="pills" role="group" aria-label="치우기">
+    <button type="button" class="pill" data-act="destroy">Destroy(enemy.gameObject)</button>
+    <button type="button" class="pill" data-act="frame">프레임 끝</button>
+    <button type="button" class="pill" data-act="release">enemy = null</button>
+    <button type="button" class="pill" data-act="gc">GC 돌리기</button>
+  </div>
+  <div class="world cs">
+    <div class="wt">C# 세계 (managed) — GC가 치운다</div>
+    <div class="objs"><div class="obj" id="varBox"></div><div class="obj" id="shellBox"></div></div>
+  </div>
+  <div class="world cpp">
+    <div class="wt">C++ 세계 (native) — Destroy가 지운다</div>
+    <div class="objs"><div class="obj" id="bodyBox"></div></div>
+  </div>
+  <div class="state" id="lifeState" aria-live="polite"></div>
+  <div class="log" id="lifeLog"></div>
+</section>
+
+<section>
+  <h2>정리 — 면접에서 이렇게 답한다</h2>
+  <p>처음 설명은 이랬다.</p>
+  <blockquote>유니티는 기본적으로 C++ 코드로 만들어진 엔진이고, 사용자가 C#으로 스크립트를 짜는 방식이다. 이 둘이 유기적으로 어떻게 동작하냐면, 컴파일하고 실행 단계에서 JIT(필요할 때마다 부분적으로만 제때제때 기계어로 변환)를 통해 로직이 서로 돌아갈 수 있게 한다. 그렇기 때문에 사실상 본체는 C++ 쪽에 있다고 보면 되고, 그걸 인지하는 게 중요하다.</blockquote>
+  <p>맞은 곳은 엔진과 스크립트의 언어, JIT의 정의, 본체가 C++ 쪽에 있다는 것이었다. 빈 곳은 두 군데였다. JIT(실행)와 두 세계의 호출 다리(연결)를 섞었고, "인지하는 게 중요하다"에서 멈춰 <b>무엇이 생기는지</b>를 말하지 못했다. 채워서 다시 쓰면 이렇다.</p>
+  <blockquote>Unity는 C++로 만든 엔진이고, 사용자는 C#으로 스크립트를 짭니다. C# 스크립트는 IL로 컴파일되고, 에디터와 Mono 빌드에서는 JIT가 메서드가 처음 불릴 때 기계어로 바꿉니다. IL2CPP 빌드에서는 빌드할 때 C++을 거쳐 미리 바꾸고요. 두 세계는 양방향으로 서로를 부릅니다. 엔진은 매 프레임 C#의 Update를 부르고, C#은 transform.position 같은 API로 엔진 기능을 부릅니다. 그리고 GameObject나 MonoBehaviour 같은 Unity 오브젝트는 C# 껍데기와 C++ 본체 두 개로 나뉘어 있고, 껍데기는 GC가, 본체는 Destroy가 치웁니다. 그래서 Destroy 뒤에도 껍데기만 남는 상태가 생깁니다.</blockquote>
+  <ol>
+    <li>Unity 엔진은 C++, 스크립트는 C#. 두 세계는 메모리도 치우는 쪽도 다르다</li>
+    <li>C#은 IL로 컴파일된다. Mono는 메서드가 처음 불릴 때 JIT로, IL2CPP는 빌드할 때 C++을 거쳐 기계어가 된다</li>
+    <li>JIT와 GC는 런타임의 일이다. Mono 빌드는 런타임을 같이 넣어 가고, IL2CPP 빌드에는 JIT가 없다</li>
+    <li>에디터는 Scripting Backend 설정과 상관없이 항상 Mono JIT로 돈다</li>
+    <li>두 세계는 양쪽으로 서로를 부른다. C# → C++ (<code>transform.position</code>), C++ → C# (<code>Update</code>)</li>
+    <li>Unity 오브젝트 하나 = C# 껍데기 + C++ 본체. 본체는 엔진에게 부탁해야 생긴다</li>
+    <li>껍데기는 GC, 본체는 <code>Destroy</code>가 따로 치운다. 그래서 껍데기만 남는 상태가 생긴다</li>
+  </ol>
+</section>
+
+<section>
+  <h2>더 보기</h2>
+  <ul>
+    <li><a href="race-condition.html">같은 변수를 두 스레드가 더하면 값이 사라진다</a> — C# 한 줄이 여러 단계로 쪼개지는 다른 예 (<code>_count++</code>)</li>
+    <li><a href="https://github.com/Unity-Technologies/UnityCsReference">UnityCsReference</a> — Unity가 공개한 C# 쪽 소스. <code>UnityEngine.Object</code>의 <code>m_CachedPtr</code>, <code>Transform</code>의 엔진 함수 선언</li>
+    <li>Unity 매뉴얼 — Scripting backends, Mono overview, IL2CPP overview 문서</li>
+  </ul>
+</section>
+</main>
+
+<script>
+(function(){
+  document.getElementById('noJs').hidden = true;
+
+  /* try-it 1: run modes */
+  const MODES = [
+    { name:'에디터', compile:'스크립트를 저장할 때', run:'Mono JIT: 메서드가 처음 불릴 때 그 메서드만', jit:true },
+    { name:'Mono 빌드', compile:'빌드할 때', run:'Mono JIT: 게임 중 메서드가 처음 불릴 때 그 메서드만', jit:true },
+    { name:'IL2CPP 빌드', compile:'빌드할 때', run:'빌드할 때 IL → C++ → 기계어로 전부', jit:false }
+  ];
+  const CALLS = ['Start','Update','Update','Update','TakeDamage','TakeDamage','Update'];
+  let modeIndex = 0, callIndex = 0, converted = new Set(), logLines = [];
+
+  const modePills = document.getElementById('modePills');
+  MODES.forEach((mode, index) => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'pill'; button.textContent = mode.name;
+    button.addEventListener('click', () => { modeIndex = index; resetCalls(); });
+    modePills.appendChild(button);
+  });
+
+  function renderMode(){
+    const mode = MODES[modeIndex];
+    [...modePills.children].forEach((button, index) => button.setAttribute('aria-pressed', index === modeIndex ? 'true' : 'false'));
+    document.getElementById('modeFlow').innerHTML =
+      `<div class="step"><div class="k">C# 소스</div><div class="v">NullTestEnemy.cs</div></div>` +
+      `<div class="step"><div class="k">① C# → IL (${mode.compile})</div><div class="v">Assembly-CSharp.dll</div></div>` +
+      `<div class="step"><div class="k">② IL → 기계어</div><div class="v">${mode.run}</div></div>`;
+    document.getElementById('modeBadges').innerHTML =
+      `<span class="badge ${mode.jit ? 'on' : 'off'}">JIT ${mode.jit ? '있음' : '없음'}</span>` +
+      `<span class="badge on">GC 있음</span>`;
+  }
+
+  function renderCalls(){
+    const log = document.getElementById('callLog');
+    log.innerHTML = logLines.length ? logLines.join('<br>') : '<span class="mut">"다음 호출"을 누르면 엔진이 메서드를 하나씩 부른다.</span>';
+    document.getElementById('callBtn').disabled = callIndex >= CALLS.length;
+  }
+
+  function resetCalls(){
+    callIndex = 0; converted = new Set();
+    logLines = [];
+    if (MODES[modeIndex].jit === false) {
+      logLines.push('<span class="mut">빌드할 때 Start, Update, TakeDamage 전부 기계어로 바꿔 둠</span>');
+    }
+    renderMode(); renderCalls();
+  }
+
+  document.getElementById('callBtn').addEventListener('click', () => {
+    if (callIndex >= CALLS.length) return;
+    const methodName = CALLS[callIndex];
+    const mode = MODES[modeIndex];
+    let line;
+    if (!mode.jit) {
+      line = `${callIndex + 1}. ${methodName}() → 변환 없음. 빌드 때 만든 기계어 실행`;
+    } else if (!converted.has(methodName)) {
+      converted.add(methodName);
+      line = `${callIndex + 1}. ${methodName}() → <b class="ok">처음 불림: 지금 IL을 기계어로 바꾸고 실행</b>`;
+    } else {
+      line = `${callIndex + 1}. ${methodName}() → 변환 없음. 바꿔 둔 기계어 그대로 실행`;
+    }
+    logLines.push(line);
+    callIndex++;
+    renderCalls();
+  });
+  document.getElementById('callResetBtn').addEventListener('click', resetCalls);
+  resetCalls();
+
+  /* try-it 2: shell and body */
+  let life = { variable:false, shell:false, body:'none' };
+  let lifeMessage = '';
+
+  function lifeStateName(){
+    if (!life.shell) return '아무것도 없음';
+    if (life.body === 'alive') return '정상 — 껍데기 있음, 본체 있음';
+    if (life.body === 'pending') return '정상 (이번 프레임 끝에 본체를 지울 예정)';
+    if (life.body === 'gone') return '껍데기만 남음 — Destroy 뒤';
+    return '껍데기만 있음 — 처음부터 본체 없음';
+  }
+
+  function renderLife(){
+    const varBox = document.getElementById('varBox');
+    varBox.textContent = life.variable ? 'enemy 변수 → 껍데기를 가리킴' : 'enemy 변수 = null (아무것도 안 가리킴)';
+    const shellBox = document.getElementById('shellBox');
+    shellBox.textContent = life.shell
+      ? `C# 껍데기 (_hp, m_CachedPtr = ${life.body === 'alive' || life.body === 'pending' ? '본체 주소' : '0'})`
+      : 'C# 껍데기 없음';
+    shellBox.className = 'obj' + (life.shell ? '' : ' gone');
+    const bodyBox = document.getElementById('bodyBox');
+    const bodyText = { none:'C++ 본체 없음', alive:'C++ 본체 (Transform, 렌더러)', pending:'C++ 본체 — 프레임 끝에 지울 예정', gone:'C++ 본체 지워짐' };
+    bodyBox.textContent = bodyText[life.body];
+    bodyBox.className = 'obj' + (life.body === 'none' || life.body === 'gone' ? ' gone' : '') + (life.body === 'pending' ? ' pending' : '');
+    document.getElementById('lifeState').textContent = '상태: ' + lifeStateName();
+    document.getElementById('lifeLog').innerHTML = lifeMessage || '<span class="mut">만들기 버튼부터 눌러 보세요.</span>';
+  }
+
+  const ACTIONS = {
+    add(){
+      life = { variable:true, shell:true, body:'alive' };
+      lifeMessage = 'new GameObject + AddComponent: 엔진에게 부탁해서 껍데기와 본체가 둘 다 생겼다.';
+    },
+    new(){
+      life = { variable:true, shell:true, body:'none' };
+      lifeMessage = 'new 는 순수 C# 문법이라 껍데기만 생겼다. Unity 는 Console 에 "MonoBehaviour 는 new 로 만들 수 없다"는 경고를 띄운다.';
+    },
+    destroy(){
+      if (!life.shell || !life.variable) { lifeMessage = '<span class="bad">enemy 변수가 아무것도 안 가리켜서 Destroy 를 부를 대상이 없다.</span>'; return; }
+      if (life.body === 'none') { lifeMessage = '<span class="bad">지울 본체가 처음부터 없다.</span>'; return; }
+      if (life.body !== 'alive') { lifeMessage = '본체는 이미 지웠거나 지울 예정이다.'; return; }
+      life.body = 'pending';
+      lifeMessage = 'Destroy 는 본체를 바로 지우지 않고, 이번 프레임 끝에 지운다. 이 프레임 안에서는 본체가 아직 살아 있다.';
+    },
+    frame(){
+      if (life.body === 'pending') {
+        life.body = 'gone';
+        lifeMessage = '프레임 끝: 본체가 지워졌다. 껍데기는 enemy 변수가 붙잡고 있어서 그대로 남는다. 이 상태에서 _hp 는 만져지고 transform 은 MissingReferenceException.';
+      } else {
+        lifeMessage = '프레임이 넘어갔다. 지울 예정인 본체가 없어서 바뀐 것은 없다.';
+      }
+    },
+    release(){
+      if (!life.variable) { lifeMessage = '이미 놓아줬다.'; return; }
+      life.variable = false;
+      lifeMessage = 'enemy = null: 변수가 껍데기를 놓아줬다. 이제 아무도 껍데기를 가리키지 않는다. 아직 GC 가 돌기 전이라 껍데기는 메모리에 있다.';
+    },
+    gc(){
+      if (!life.shell) { lifeMessage = 'GC 가 돌았다. 치울 껍데기가 없다.'; return; }
+      if (life.variable) { lifeMessage = '<span class="bad">GC 가 돌았지만 enemy 변수가 껍데기를 붙잡고 있어서 못 치웠다.</span> 몇 번을 돌려도 같다.'; return; }
+      life.shell = false;
+      if (life.body === 'alive' || life.body === 'pending') {
+        lifeMessage = 'GC 가 껍데기를 치웠다. 본체는 GC 가 모르는 C++ 세계에 있어서 그대로 남는다 (씬에는 오브젝트가 계속 보인다).';
+      } else {
+        lifeMessage = 'GC 가 아무도 안 가리키는 껍데기를 치웠다.';
+      }
+    }
+  };
+
+  document.querySelectorAll('[data-act]').forEach(button => {
+    button.addEventListener('click', () => { ACTIONS[button.dataset.act](); renderLife(); });
+  });
+  renderLife();
+})();
+</script>
+<script src="../assets/code-tips.js?v=3"></script>
+<script>
+CodeTips({
+  "NullTestEnemy": "09 실습용 적. MonoBehaviour 를 상속하고, TakeDamage 안에서 _hp 와 transform 을 만진다",
+  "TakeDamage": "실습용 적의 피해 메서드. _hp 줄(껍데기) 과 transform 줄(본체) 이 섞여 있다",
+  "_hp": "NullTestEnemy 의 체력 필드. C# 껍데기 안에 있어서 본체가 지워져도 만져진다",
+  "m_CachedPtr": "UnityEngine.Object 의 필드. C# 껍데기가 들고 있는 C++ 본체의 주소",
+  "Assembly-CSharp.dll": "우리 스크립트를 컴파일한 IL 이 담기는 파일",
+  "MissingReferenceException": "본체가 지워진 Unity 오브젝트의 본체 기능(transform 등)을 쓰려 할 때 Unity 가 던지는 예외",
+  "AddComponent": "GameObject 에 컴포넌트를 붙이는 메서드. 엔진에게 부탁해서 껍데기와 본체를 둘 다 만든다"
+});
+</script>
+</body>
+</html>
