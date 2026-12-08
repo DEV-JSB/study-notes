@@ -99,7 +99,7 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
 
 <section>
   <h2 id="s1">1. 두 세계 — 엔진은 C++, 스크립트는 C#</h2>
-  <p>Unity 엔진 자체는 C++로 만들어져 있고, 우리는 C#으로 스크립트를 짠다 (엔진 표준. Unity가 공개한 C# 소스에서도 <code>Transform</code> class가 C++ 헤더 <code>Runtime/Transform/Transform.h</code>와 이어져 있는 게 보인다. 아래 <a href="#s3">3. 두 세계는 서로를 어떻게 부르나</a>). 둘은 사는 곳도, 치우는 사람도 다르다.</p>
+  <p>Unity 엔진 자체는 C++로 만들어져 있고, 우리는 C#으로 스크립트를 짠다 (엔진 표준. Unity가 공개한 C# 소스에서도 <code>Transform</code> class가 C++ 헤더 <code>Runtime/Transform/Transform.h</code>와 이어져 있는 게 보인다. 아래 <a href="#s3">3. 플레이 중 두 세계는 어떻게 같이 돌아가나</a>). 둘은 사는 곳도, 치우는 사람도 다르다.</p>
   <div class="tbl"><table>
     <tr><th></th><th>C# 세계 (managed)</th><th>C++ 세계 (native)</th></tr>
     <tr><td>무엇이 사나</td><td>우리 스크립트. <code>NullTestEnemy</code>의 <code>_hp</code> 같은 필드</td><td>엔진. Transform, 렌더러, 물리, 콜라이더</td></tr>
@@ -111,7 +111,7 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
 
 <section>
   <h2 id="s2">2. C# 코드는 어떻게 실행되나 — IL, 그리고 Mono와 IL2CPP</h2>
-  <p>처음 설명에서 "JIT 같은 걸로 연결되어서 Update가 돌아간다"고 했다. 단계를 하나씩 나눠 보니 JIT는 "C# 코드를 실행하는 방법"이었고, 두 세계를 잇는 것과는 다른 이야기였다 (연결은 <a href="#s3">3. 두 세계는 서로를 어떻게 부르나</a>).</p>
+  <p>이 절은 우리가 짠 C# 코드가 CPU에서 돌기까지를 본다. C# 코드와 C++ 엔진이 플레이 중에 서로 부르는 일은 이것과 다른 이야기라서 <a href="#s3">3. 플레이 중 두 세계는 어떻게 같이 돌아가나</a>에서 따로 본다.</p>
 
   <h3>C# → IL</h3>
   <p>C#은 기계어로 바로 가지 않고, 먼저 <b>IL</b>(Intermediate Language, 중간 언어)로 컴파일된다. 스크립트를 저장하면 에디터가 컴파일한다. Editor 폴더 밖의 스크립트는 <code>Assembly-CSharp</code>라는 미리 정해진 어셈블리로 묶이고 (<a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/script-compilation/assembly-definition-files/script-compile-order-folders">Unity 문서: Predefined assemblies reference</a>), 결과 파일은 이 프로젝트의 <code>Library/ScriptAssemblies/Assembly-CSharp.dll</code>에 있는 걸 직접 확인했다.</p>
@@ -196,13 +196,32 @@ stfld   int32 NullTestEnemy::_hp     // 결과를 this._hp 에 넣는다</code><
 </section>
 
 <section>
-  <h2 id="s3">3. 두 세계는 서로를 어떻게 부르나 — 양쪽 방향</h2>
-  <p>JIT는 C# 코드를 "돌 수 있게" 만들 뿐이다. 두 세계가 서로를 부르는 다리는 따로 있고, 방향이 둘이다 (엔진 표준).</p>
+  <h2 id="s3">3. 플레이 중 두 세계는 어떻게 같이 돌아가나 — 서로 부른다</h2>
+  <p>처음 설명에서 "JIT 같은 걸로 연결되어서 Update가 돌아간다"고 했다. 단계를 나눠 보니 JIT와 연결은 다른 일이었다.</p>
   <div class="tbl"><table>
-    <tr><th>방향</th><th>예</th><th>무슨 일이 일어나나</th></tr>
-    <tr><td>C# → C++</td><td><code>transform.position</code>을 읽는다</td><td>C# 쪽 속성은 C++ 엔진 함수로 넘어가게 선언돼 있다. 값은 C++ 세계의 Transform에 있다</td></tr>
-    <tr><td>C++ → C#</td><td>매 프레임 <code>Update</code>가 불린다</td><td>엔진이 자기 프레임 순서에 맞춰 C# 세계의 <code>Update</code>를 부른다</td></tr>
+    <tr><th>일</th><th>무엇을 하나</th><th>언제 일어나나</th></tr>
+    <tr><td>JIT (Mono) · AOT (IL2CPP)</td><td>C# 코드를 CPU가 실행할 수 있는 기계어로 만든다. <b>준비</b></td><td>Mono: 메서드마다 처음 불릴 때 한 번 / IL2CPP: 빌드할 때</td></tr>
+    <tr><td>서로 부르기</td><td>엔진(C++)이 C# 함수를 부르고, C#이 엔진 함수를 부른다. <b>실제로 게임이 움직이는 일</b></td><td>플레이 내내 매 프레임</td></tr>
   </table></div>
+  <p>플레이 중에 두 세계는 이렇게 같이 돈다 (엔진 표준).</p>
+  <ul>
+    <li><b>엔진(C++)이 매 프레임 <code>Update</code>를 부른다.</b> 엔진은 한 프레임을 돌다가 스크립트 차례가 오면, 씬에 있는 MonoBehaviour마다 <code>Update</code>를 부른다. 우리가 <code>Update</code>를 직접 부르는 일은 없다</li>
+    <li><b>C#은 <code>extern</code>으로 선언된 엔진 함수를 부른다.</b> <code>Update</code> 안에서 <code>transform.position</code>을 읽거나 쓰면, C#에는 본문이 없고 C++ 엔진 함수로 넘어간다. 위치 값이 C++ 세계의 Transform에 있기 때문이다</li>
+  </ul>
+  <p>적이 매 프레임 위로 조금씩 올라가는 코드 한 줄로 보면 이렇다.</p>
+<pre><code>void Update()
+{
+    transform.position += Vector3.up * 0.1f;
+}</code></pre>
+  <div class="tbl"><table>
+    <tr><th>순서</th><th>일어나는 일</th><th>누가 누구를 부르나</th></tr>
+    <tr><td>1</td><td>엔진이 프레임을 돌다가 적의 <code>Update</code>를 부른다</td><td>C++ → C#</td></tr>
+    <tr><td>2</td><td><code>transform.position</code>을 읽는다. 엔진이 지금 위치를 돌려준다</td><td>C# → C++</td></tr>
+    <tr><td>3</td><td>C#에서 <code>Vector3.up * 0.1f</code>를 더한다</td><td>C# 안에서만</td></tr>
+    <tr><td>4</td><td>더한 값을 <code>transform.position</code>에 쓴다. 엔진이 Transform의 위치를 바꾼다</td><td>C# → C++</td></tr>
+    <tr><td>5</td><td><code>Update</code>가 끝나면 엔진으로 돌아가고, 엔진이 바뀐 위치로 화면을 그린다</td><td>돌아간다 (C#에서 엔진으로)</td></tr>
+  </table></div>
+  <p>이 표 어디에도 JIT는 없다. Mono라면 1번에서 <code>Update</code>가 처음 불릴 때 한 번 기계어로 바뀌고, 다음 프레임부터는 바꿔 둔 기계어를 그대로 부른다. IL2CPP 빌드에는 JIT가 아예 없는데도 이 표는 똑같다. 정리하면 <b>준비는 JIT·AOT가 하고, 게임을 움직이는 건 두 세계가 서로 부르는 일</b>이다.</p>
   <p>C# → C++ 방향은 Unity가 공개한 C# 쪽 소스(UnityCsReference)에서 볼 수 있다. Unity 6000.0의 <a href="https://github.com/Unity-Technologies/UnityCsReference/blob/6000.0/Runtime/Transform/ScriptBindings/Transform.bindings.cs">Transform.bindings.cs</a>에서 <code>position</code>은 이렇게 선언돼 있다.</p>
 <pre><code>[NativeHeader("Runtime/Transform/Transform.h")]   // class 위에 붙은 표시: C++ 헤더와 이어진다
 // ...
@@ -300,13 +319,13 @@ transform.position += Vector3.up * 0.1f;          // 본체에게 물어봐야 �
   <p>처음 설명은 이랬다.</p>
   <blockquote>유니티는 기본적으로 C++ 코드로 만들어진 엔진이고, 사용자가 C#으로 스크립트를 짜는 방식이다. 이 둘이 유기적으로 어떻게 동작하냐면, 컴파일하고 실행 단계에서 JIT(필요할 때마다 부분적으로만 제때제때 기계어로 변환)를 통해 로직이 서로 돌아갈 수 있게 한다. 그렇기 때문에 사실상 본체는 C++ 쪽에 있다고 보면 되고, 그걸 인지하는 게 중요하다.</blockquote>
   <p>맞은 곳은 엔진과 스크립트의 언어, JIT의 정의, 본체가 C++ 쪽에 있다는 것이었다. 빈 곳은 두 군데였다. JIT(실행)와 두 세계의 호출 다리(연결)를 섞었고, "인지하는 게 중요하다"에서 멈춰 <b>무엇이 생기는지</b>를 말하지 못했다. 채워서 다시 쓰면 이렇다.</p>
-  <blockquote>Unity는 C++로 만든 엔진이고, 사용자는 C#으로 스크립트를 짭니다. C# 스크립트는 IL로 컴파일되고, 에디터와 Mono 빌드에서는 JIT가 메서드가 처음 불릴 때 기계어로 바꿉니다. IL2CPP 빌드에서는 빌드할 때 C++을 거쳐 미리 바꾸고요. 두 세계는 양방향으로 서로를 부릅니다. 엔진은 매 프레임 C#의 Update를 부르고, C#은 transform.position 같은 API로 엔진 기능을 부릅니다. 그리고 GameObject나 MonoBehaviour 같은 Unity 오브젝트는 C# 껍데기와 C++ 본체 두 개로 나뉘어 있고, 껍데기는 GC가, 본체는 Destroy가 치웁니다. 그래서 Destroy 뒤에도 껍데기만 남는 상태가 생깁니다.</blockquote>
+  <blockquote>Unity는 C++로 만든 엔진이고, 사용자는 C#으로 스크립트를 짭니다. C# 스크립트는 IL로 컴파일되고, 에디터와 Mono 빌드에서는 JIT가 메서드가 처음 불릴 때 기계어로 바꿉니다. IL2CPP 빌드에서는 빌드할 때 C++을 거쳐 미리 바꾸고요. JIT는 실행 준비일 뿐이고, 플레이 중에는 두 세계가 서로를 부르며 돌아갑니다. 엔진(C++)이 매 프레임 Update를 부르고, C#은 extern으로 선언된 엔진 함수(transform.position 같은)를 부릅니다. 그리고 GameObject나 MonoBehaviour 같은 Unity 오브젝트는 C# 껍데기와 C++ 본체 두 개로 나뉘어 있고, 껍데기는 GC가, 본체는 Destroy가 치웁니다. 그래서 Destroy 뒤에도 껍데기만 남는 상태가 생깁니다.</blockquote>
   <ol>
     <li>Unity 엔진은 C++, 스크립트는 C#. 두 세계는 메모리도 치우는 쪽도 다르다</li>
     <li>C#은 IL로 컴파일된다. IL을 기계어로 바꾸는 방식은 둘이다. JIT(Mono)는 게임 중에 메서드 하나씩, 처음 불리는 순간 바꾸고, AOT(IL2CPP)는 빌드할 때 C++을 거쳐 전부 미리 바꾼다</li>
     <li>JIT와 GC는 런타임의 일이다. Mono 빌드는 런타임을 같이 넣어 가고, IL2CPP 빌드에는 JIT가 없다</li>
     <li>에디터는 Scripting Backend 설정과 상관없이 항상 Mono JIT로 돈다</li>
-    <li>두 세계는 양쪽으로 서로를 부른다. C# → C++ (<code>transform.position</code>), C++ → C# (<code>Update</code>)</li>
+    <li>플레이 중에는 두 세계가 서로 부르며 돈다. 엔진(C++)이 매 프레임 <code>Update</code>를 부르고, C#은 <code>extern</code>으로 선언된 엔진 함수(<code>transform.position</code>)를 부른다. JIT는 이 연결이 아니라 실행 준비다</li>
     <li>Unity 오브젝트 하나 = C# 껍데기 + C++ 본체. 본체는 엔진에게 부탁해야 생긴다</li>
     <li>껍데기는 GC, 본체는 <code>Destroy</code>가 따로 치운다. 그래서 껍데기만 남는 상태가 생긴다</li>
   </ol>
