@@ -7,7 +7,7 @@
 <title>Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* layout: intro → two worlds → how C# runs (IL, Mono JIT, runtime, IL2CPP, editor) → try-it 1 (run modes) → calls both ways → shell + body → who cleans → try-it 2 (lifecycle) → summary */
+/* layout: intro → two worlds → calls both ways during play → shell + body → who cleans → try-it 2 (lifecycle) → summary */
 :root{
   --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
   --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a;
@@ -55,17 +55,6 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
 .rowhead{font-size:14px;color:var(--muted);margin-top:4px}
 .log{font:13.5px/1.75 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere;min-height:3.5em}
 
-/* try-it 1: run modes */
-.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.step{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;min-width:0}
-.step .k{font-size:12px;color:var(--muted)}
-.step .v{font:13.5px var(--mono);overflow-wrap:anywhere}
-.badges{display:flex;flex-wrap:wrap;gap:6px}
-.badge{font:12.5px var(--mono);padding:2px 10px;border-radius:999px;border:1px solid var(--line)}
-.badge.on{border-color:var(--ok);color:var(--ok)}
-.badge.off{border-color:var(--bad);color:var(--bad)}
-@media (max-width:520px){.flow{grid-template-columns:1fr}}
-
 /* try-it 2: shell and body */
 .world{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .world.cs{border-color:var(--cs)}
@@ -84,9 +73,9 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
 <main>
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">Unity · 엔진 구조 · 2026-12-08</span>
-  <h1>Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계, 그리고 C# 코드가 실행되기까지</h1>
+  <h1>Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</h1>
   <p class="lead">"Unity 오브젝트에는 <code>?.</code>를 쓰지 않는다"는 컨벤션의 이유를 파다가 바닥에서 만난 구조를 정리한 노트. 한 줄 결론: <b>Unity 오브젝트 하나는 C# 세계의 껍데기와 C++ 세계의 본체, 두 개로 나뉘어 있다. 껍데기는 런타임의 GC가, 본체는 엔진의 Destroy가 따로 치운다. 그래서 한쪽만 남는 상태가 생긴다.</b></p>
-  <p class="src">글 버전 <a href="two-worlds.md">two-worlds.md</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/09.UnityNull">unity-study / 09.UnityNull</a></p>
+  <p class="src">글 버전 <a href="two-worlds.md">two-worlds.md</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/09.UnityNull">unity-study / 09.UnityNull</a> · C# 코드가 IL과 JIT를 거쳐 실행되는 이야기는 따로 나눴다: <a href="csharp-execution.html">C# 코드가 실행되기까지 — 컴파일은 두 번, JIT와 AOT</a></p>
 </header>
 
 <section>
@@ -94,113 +83,28 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
   <p>나만의 C# 컨벤션 중에 "Unity 오브젝트에는 <code>?.</code>를 쓰지 않는다"가 있다. 이유를 물으면 "Unity의 null은 null이 아니라서"까지만 말할 수 있었다. 오늘 그 이유를 빈손으로 꺼내 보니 이렇게 설명했다.</p>
   <blockquote>Destroy를 하면 완전히 Destroy가 된 게 아니다. 사라지려면 GC Collect가 되어야 하기 때문에, MonoBehaviour를 상속받은 오브젝트는 null 체크를 안심해서는 안 된다.</blockquote>
   <p>게임 장면으로 옮기면 이렇다. 적이 죽어서 <code>Destroy(enemy.gameObject)</code>를 불렀다. 다음 프레임에 다른 스크립트가 <code>enemy?.TakeDamage(10)</code>을 부른다. <code>?.</code>가 걸러 줄 거라 믿었지만 <code>TakeDamage</code>는 불렸고, 죽은 적의 체력이 깎였고, <code>transform</code>을 만지는 줄에서 <code>MissingReferenceException</code>이 났다.</p>
-  <p>왜 그런지 파 내려가 보니 null 이야기보다 아래에 <b>Unity가 두 언어, 두 세계로 나뉘어 돈다</b>는 구조가 있었다. 그리고 설명하다 보니 "C# 코드는 어떻게 실행되나"(IL, JIT, Mono, IL2CPP)도 흐릿했다. 이 노트는 그 바닥을 정리한다. <code>?.</code>와 <code>==</code>가 왜 다르게 답하는지는 이 구조 위에서 Unity null 노트로 이어진다.</p>
+  <p>왜 그런지 파 내려가 보니 null 이야기보다 아래에 <b>Unity가 두 언어, 두 세계로 나뉘어 돈다</b>는 구조가 있었다. 이 노트는 그 바닥을 정리한다. <code>?.</code>와 <code>==</code>가 왜 다르게 답하는지는 이 구조 위에서 Unity null 노트로 이어진다.</p>
 </section>
 
 <section>
   <h2 id="s1">1. 두 세계 — 엔진은 C++, 스크립트는 C#</h2>
-  <p>Unity 엔진 자체는 C++로 만들어져 있고, 우리는 C#으로 스크립트를 짠다 (엔진 표준. Unity가 공개한 C# 소스에서도 <code>Transform</code> class가 C++ 헤더 <code>Runtime/Transform/Transform.h</code>와 이어져 있는 게 보인다. 아래 <a href="#s3">3. 플레이 중 두 세계는 어떻게 같이 돌아가나</a>). 둘은 사는 곳도, 치우는 사람도 다르다.</p>
+  <p>Unity 엔진 자체는 C++로 만들어져 있고, 우리는 C#으로 스크립트를 짠다 (엔진 표준. Unity가 공개한 C# 소스에서도 <code>Transform</code> class가 C++ 헤더 <code>Runtime/Transform/Transform.h</code>와 이어져 있는 게 보인다. 아래 <a href="#s2">2. 플레이 중 두 세계는 어떻게 같이 돌아가나</a>). 둘은 사는 곳도, 치우는 사람도 다르다.</p>
   <div class="tbl"><table>
     <tr><th></th><th>C# 세계 (managed)</th><th>C++ 세계 (native)</th></tr>
     <tr><td>무엇이 사나</td><td>우리 스크립트. <code>NullTestEnemy</code>의 <code>_hp</code> 같은 필드</td><td>엔진. Transform, 렌더러, 물리, 콜라이더</td></tr>
     <tr><td>메모리</td><td>관리 힙 (managed heap)</td><td>네이티브 메모리</td></tr>
     <tr><td>누가 치우나</td><td>런타임의 GC. 아무 변수도 가리키지 않을 때만</td><td>엔진. <code>Destroy</code>를 부르거나 씬을 내릴 때</td></tr>
   </table></div>
-  <p>"managed(관리되는)"라는 이름은 <b>런타임이 메모리를 관리해 주는 세계</b>라는 뜻이다. 런타임이 뭔지는 <a href="#runtime">2절의 "런타임 — JIT는 기계에 들어 있지 않다"</a>에서 본다.</p>
+  <p>"managed(관리되는)"라는 이름은 <b>런타임이 메모리를 관리해 주는 세계</b>라는 뜻이다. 런타임은 우리 C# 코드가 돌아가도록 옆에서 같이 실행되는 프로그램이고, 에디터에서는 Mono가 그 런타임이다. 자세한 건 <a href="csharp-execution.html#s6">C# 코드가 실행되기까지</a>의 "6. 런타임"에 있다.</p>
+  <p>처음에는 이 세계를 "Mono의 세계"라고 불렀다. 그런데 Mono가 아예 없는 IL2CPP 빌드에도 GC는 있어서 이 구분이 그대로 남는다. 그래서 "C# 세계"가 맞는 이름이다.</p>
 </section>
 
 <section>
-  <h2 id="s2">2. C# 코드는 어떻게 실행되나 — IL, 그리고 Mono와 IL2CPP</h2>
-  <p>이 절은 우리가 짠 C# 코드가 CPU에서 돌기까지를 본다. C# 코드와 C++ 엔진이 플레이 중에 서로 부르는 일은 이것과 다른 이야기라서 <a href="#s3">3. 플레이 중 두 세계는 어떻게 같이 돌아가나</a>에서 따로 본다.</p>
-
-  <h3>C# → IL</h3>
-  <p>C#은 기계어로 바로 가지 않고, 먼저 <b>IL</b>(Intermediate Language, 중간 언어)로 컴파일된다. 스크립트를 저장하면 에디터가 컴파일한다. Editor 폴더 밖의 스크립트는 <code>Assembly-CSharp</code>라는 미리 정해진 어셈블리로 묶이고 (<a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/script-compilation/assembly-definition-files/script-compile-order-folders">Unity 문서: Predefined assemblies reference</a>), 결과 파일은 이 프로젝트의 <code>Library/ScriptAssemblies/Assembly-CSharp.dll</code>에 있는 걸 직접 확인했다.</p>
-  <div class="tbl"><table>
-    <tr><th></th><th>C++</th><th>C#</th></tr>
-    <tr><td>컴파일 결과</td><td>그 CPU 전용 기계어. Windows용과 ARM 폰용을 따로 컴파일</td><td>IL. CPU를 아직 정하지 않은 기계어 바로 전 단계</td></tr>
-    <tr><td>기계어가 되는 때</td><td>컴파일할 때</td><td>IL을 실행할 때(Mono) 또는 빌드할 때(IL2CPP)</td></tr>
-  </table></div>
-  <p><code>NullTestEnemy.TakeDamage</code>의 <code>_hp -= damage;</code> 한 줄은 IL로 대략 이렇게 바뀐다 (Release 빌드 기준).</p>
-<pre><code>ldarg.0                              // this 를 쌓는다
-ldarg.0                              // this 를 한 번 더 쌓는다
-ldfld   int32 NullTestEnemy::_hp     // this._hp 값을 꺼낸다
-ldarg.1                              // damage 를 쌓는다
-sub                                  // 뺀다
-stfld   int32 NullTestEnemy::_hp     // 결과를 this._hp 에 넣는다</code></pre>
-  <p>C# 한 줄이 "꺼내고, 빼고, 넣는" 작은 단계로 쪼개진다. <a href="race-condition.html">경쟁 상태 노트</a>의 "<code>_count++</code> 한 줄은 세 단계다"와 같은 모양이다.</p>
-
-  <h3>IL → 기계어: 두 방식, JIT(Mono)와 AOT(IL2CPP)</h3>
-  <p>IL을 기계어로 바꾸는 방식은 두 가지이고, 이름이 짝을 이룬다. <b>JIT</b>(Just-In-Time)는 "딱 필요한 때", <b>AOT</b>(Ahead-Of-Time)는 "미리"라는 뜻이다. Mono가 JIT, IL2CPP가 AOT다 (<a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/mono">Unity 문서: Mono</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/il2cpp">Unity 문서: IL2CPP</a>).</p>
-  <div class="tbl"><table>
-    <tr><th></th><th>JIT — Mono</th><th>AOT — IL2CPP</th></tr>
-    <tr><td>언제 바꾸나</td><td>게임이 도는 중</td><td>빌드할 때</td></tr>
-    <tr><td>한 번에 얼마나 바꾸나</td><td>메서드 하나씩. 그 메서드가 처음 불리는 순간</td><td>프로그램 전체를 한꺼번에</td></tr>
-    <tr><td>거치는 길</td><td>IL → 기계어</td><td>IL → C++ 코드 → 플랫폼의 C++ 컴파일러 → 기계어</td></tr>
-    <tr><td>게임과 같이 배포되는 것</td><td>IL(DLL) + Mono 런타임 (JIT 포함)</td><td>기계어 + 작은 런타임 (JIT 없음)</td></tr>
-    <tr><td>게임 중 변환 비용</td><td>메서드가 처음 불릴 때마다 있다</td><td>없다</td></tr>
-    <tr><td>빌드 시간</td><td>짧다</td><td>길다. Unity 문서도 IL2CPP 빌드가 Mono보다 상당히 길 수 있다고 적는다</td></tr>
-    <tr><td>JIT를 지원하지 않는 플랫폼 (iOS 등)</td><td class="bad">쓸 수 없다</td><td class="ok">쓸 수 있다. 이런 플랫폼에서는 필수</td></tr>
-  </table></div>
-  <ul>
-    <li>IL2CPP는 처음부터 iOS처럼 Mono와 JIT를 지원하지 않는 플랫폼을 위해 만들어졌다 (<a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/il2cpp/il2cpp-introduction">Unity 문서: IL2CPP 소개</a>. 빌드 시간 이야기도 이 문서에 있다)</li>
-    <li>두 방식 모두 런타임에 <b>GC는 있다.</b> 그래서 IL2CPP로 빌드해도 C# 세계(GC가 치우는 곳)와 C++ 세계(<code>Destroy</code>로 지우는 곳)의 구분은 그대로 남는다. 처음에 "Mono의 세계"라고 불렀는데, Mono가 아예 없는 IL2CPP 빌드에서도 남는 구분이라 "C# 세계"가 맞는 이름이다</li>
-  </ul>
-
-  <h3>JIT를 한 칸씩 — 에디터에서 Play를 한 번 하면</h3>
-  <p>JIT의 "메서드 하나씩, 처음 불리는 순간"이 실제로 어떤 순서인지 따라가 보면 이렇다. 바꾼 기계어는 저장해 두고 다음 호출부터 그대로 쓴다 (.NET 런타임의 JIT 표준 동작. Unity 문서는 "Mono는 JIT로 C# 코드를 바꾼다"까지만 적는다).</p>
-  <div class="tbl"><table>
-    <tr><th>순서</th><th>일어나는 일</th><th>기계어 변환</th></tr>
-    <tr><td>1</td><td>스크립트를 저장한다</td><td>C# → IL 컴파일만. 기계어는 아직 없다</td></tr>
-    <tr><td>2</td><td>Play를 누른다</td><td>아직 없다</td></tr>
-    <tr><td>3</td><td>엔진이 <code>Start</code>를 처음 부른다</td><td>이 순간 <code>Start</code> 하나만 기계어로 바꾸고 실행</td></tr>
-    <tr><td>4</td><td>첫 프레임에 <code>Update</code>를 부른다</td><td>이 순간 <code>Update</code> 하나만 바꾸고 실행</td></tr>
-    <tr><td>5</td><td>두 번째 프레임부터의 <code>Update</code></td><td>변환 없음. 첫 프레임에 바꿔 둔 <code>Update</code> 기계어를 그대로 실행</td></tr>
-    <tr><td>6</td><td>적이 처음 맞아서 <code>TakeDamage</code>가 처음 불린다</td><td>이 순간 <code>TakeDamage</code> 하나만 바꾸고 실행</td></tr>
-    <tr><td>7</td><td>끝까지 한 번도 안 불린 메서드</td><td>끝까지 안 바꾼다</td></tr>
-  </table></div>
-  <p>스크립트를 고쳐 다시 컴파일하면 저장해 둔 기계어도 버려지고 처음부터 다시 바꾼다.</p>
-
-  <h3 id="runtime">런타임 — JIT는 기계에 들어 있지 않다</h3>
-  <p>"그럼 어느 기계에나 JIT가 있나?"를 물어보니 답은 아니다였다. JIT는 CPU나 OS가 아니라 <b>런타임(runtime)</b>의 일부다. 런타임은 우리 C# 코드가 돌아가도록 옆에서 같이 실행되는 프로그램이고, Unity에서는 Mono가 그 런타임이고, 에디터 안에도 들어 있고 Mono로 빌드한 게임에도 들어간다 (<a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/mono">Unity 문서: Mono</a>).</p>
-  <div class="tbl"><table>
-    <tr><th>Mono 런타임이 하는 일</th><th>이 노트에서 본 것</th></tr>
-    <tr><td>DLL(IL)을 읽어 들인다</td><td><code>Assembly-CSharp.dll</code></td></tr>
-    <tr><td>JIT: 처음 불리는 메서드를 기계어로 바꾼다</td><td><code>Start</code>, 첫 <code>Update</code>, 첫 <code>TakeDamage</code></td></tr>
-    <tr><td>GC: 관리 힙을 청소한다</td><td>C# 껍데기를 치우는 쪽. 아무 변수도 가리키지 않는 껍데기만 치운다 (<a href="#s1">1. 두 세계</a> 표의 "누가 치우나" 줄)</td></tr>
-  </table></div>
-  <p>그래서 Mono로 빌드한 게임은 <b>런타임을 게임 폴더에 같이 넣어서</b> 배포한다. Windows 빌드라면 <code>MonoBleedingEdge</code> 폴더가 런타임이고, 우리 IL은 <code>게임이름_Data/Managed/Assembly-CSharp.dll</code>에 들어간다 (커뮤니티 표준).</p>
-
-  <h3>에디터는 설정과 상관없이 항상 Mono JIT</h3>
-  <p>Edit → Project Settings → Player → Other Settings → Configuration의 <b>Scripting Backend</b> 설정은 <b>빌드한 게임에만</b> 적용된다. 에디터에서 Play 할 때는 이 설정을 IL2CPP로 바꿔도 Mono JIT로 돈다. Unity 문서는 "에디터가 Mono를 품고 있다"까지 적고 (<a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/mono">Unity 문서: Mono</a>), "설정과 상관없다"는 문장은 문서에 직접 없다. 이 부분은 커뮤니티 표준이다.</p>
-  <div class="tbl"><table>
-    <tr><th></th><th>① C# → IL</th><th>② IL → 기계어</th><th>JIT</th><th>GC</th></tr>
-    <tr><td>에디터 (Play 포함)</td><td>스크립트를 저장할 때</td><td>Mono JIT. 메서드가 처음 불릴 때 한 번</td><td class="ok">있음</td><td class="ok">있음</td></tr>
-    <tr><td>Mono로 빌드한 게임</td><td>빌드할 때</td><td>Mono JIT. 게임 중 메서드가 처음 불릴 때 한 번</td><td class="ok">있음 (게임 폴더에 런타임 동봉)</td><td class="ok">있음</td></tr>
-    <tr><td>IL2CPP로 빌드한 게임</td><td>빌드할 때</td><td>빌드할 때 IL → C++ → 기계어로 전부</td><td class="bad">없음</td><td class="ok">있음</td></tr>
-  </table></div>
-  <p>그래서 IL2CPP 플랫폼으로 내는 게임은 에디터에서 멀쩡해도 빌드해서 따로 돌려 봐야 한다. 에디터에서는 IL2CPP로 돌려 볼 방법이 없다.</p>
-</section>
-
-<section class="card" aria-labelledby="try1">
-  <h2 id="try1">직접 눌러 보기 — 메서드를 부를 때 기계어는 언제 생기나</h2>
-  <p>실행 방식을 고르고 "다음 호출"을 누르면, 엔진이 메서드를 하나씩 부를 때 기계어 변환이 일어나는지 나온다.</p>
-  <p id="noJs" class="bad">이 칸은 스크립트로 그립니다. 그림이 나오지 않으면 파일을 브라우저에서 직접 열어 주세요.</p>
-  <div class="pills" id="modePills" role="group" aria-label="실행 방식 고르기"></div>
-  <div class="flow" id="modeFlow"></div>
-  <div class="badges" id="modeBadges"></div>
-  <div class="pills">
-    <button type="button" class="pill" id="callBtn">다음 호출</button>
-    <button type="button" class="pill" id="callResetBtn">처음으로</button>
-  </div>
-  <div class="log" id="callLog" aria-live="polite"></div>
-</section>
-
-<section>
-  <h2 id="s3">3. 플레이 중 두 세계는 어떻게 같이 돌아가나 — 서로 부른다</h2>
+  <h2 id="s2">2. 플레이 중 두 세계는 어떻게 같이 돌아가나 — 서로 부른다</h2>
   <p>처음 설명에서 "JIT 같은 걸로 연결되어서 Update가 돌아간다"고 했다. 단계를 나눠 보니 JIT와 연결은 다른 일이었다.</p>
   <div class="tbl"><table>
     <tr><th>일</th><th>무엇을 하나</th><th>언제 일어나나</th></tr>
-    <tr><td>JIT (Mono) · AOT (IL2CPP)</td><td>C# 코드를 CPU가 실행할 수 있는 기계어로 만든다. <b>준비</b></td><td>Mono: 메서드마다 처음 불릴 때 한 번 / IL2CPP: 빌드할 때</td></tr>
+    <tr><td>JIT (Mono) · AOT (IL2CPP)</td><td>C# 코드를 CPU가 실행할 수 있는 기계어로 만든다. <b>준비</b> (<a href="csharp-execution.html">C# 코드가 실행되기까지</a>)</td><td>Mono: 함수마다 처음 실행될 때 한 번 / IL2CPP: 빌드할 때</td></tr>
     <tr><td>서로 부르기</td><td>엔진(C++)이 C# 함수를 부르고, C#이 엔진 함수를 부른다. <b>실제로 게임이 움직이는 일</b></td><td>플레이 내내 매 프레임</td></tr>
   </table></div>
   <p>플레이 중에 두 세계는 이렇게 같이 돈다 (엔진 표준).</p>
@@ -221,7 +125,7 @@ stfld   int32 NullTestEnemy::_hp     // 결과를 this._hp 에 넣는다</code><
     <tr><td>4</td><td>더한 값을 <code>transform.position</code>에 쓴다. 엔진이 Transform의 위치를 바꾼다</td><td>C# → C++</td></tr>
     <tr><td>5</td><td><code>Update</code>가 끝나면 엔진으로 돌아가고, 엔진이 바뀐 위치로 화면을 그린다</td><td>돌아간다 (C#에서 엔진으로)</td></tr>
   </table></div>
-  <p>이 표 어디에도 JIT는 없다. Mono라면 1번에서 <code>Update</code>가 처음 불릴 때 한 번 기계어로 바뀌고, 다음 프레임부터는 바꿔 둔 기계어를 그대로 부른다. IL2CPP 빌드에는 JIT가 아예 없는데도 이 표는 똑같다. 정리하면 <b>준비는 JIT·AOT가 하고, 게임을 움직이는 건 두 세계가 서로 부르는 일</b>이다.</p>
+  <p><code>Update</code>를 부르고 위치를 읽고 쓰는 이 다섯 단계 어디에도 JIT는 없다. Mono라면 1번에서 <code>Update</code>가 처음 불릴 때 한 번 기계어로 바뀌고, 다음 프레임부터는 바꿔 둔 기계어를 그대로 부른다. IL2CPP 빌드에는 JIT가 아예 없는데도 다섯 단계는 똑같다. 정리하면 <b>준비는 JIT·AOT가 하고, 게임을 움직이는 건 두 세계가 서로 부르는 일</b>이다.</p>
   <p>C# → C++ 방향은 Unity가 공개한 C# 쪽 소스(UnityCsReference)에서 볼 수 있다. Unity 6000.0의 <a href="https://github.com/Unity-Technologies/UnityCsReference/blob/6000.0/Runtime/Transform/ScriptBindings/Transform.bindings.cs">Transform.bindings.cs</a>에서 <code>position</code>은 이렇게 선언돼 있다.</p>
 <pre><code>[NativeHeader("Runtime/Transform/Transform.h")]   // class 위에 붙은 표시: C++ 헤더와 이어진다
 // ...
@@ -230,7 +134,7 @@ public extern Vector3 position { get; set; }      // extern: 본문이 C#에 없
 </section>
 
 <section>
-  <h2>4. Unity 오브젝트 하나 = 껍데기 + 본체</h2>
+  <h2 id="s3">3. Unity 오브젝트 하나 = 껍데기 + 본체</h2>
   <p><code>GameObject</code>, <code>MonoBehaviour</code>처럼 <code>UnityEngine.Object</code>를 상속하는 것은 <b>두 세계에 하나씩, 둘로</b> 존재한다.</p>
   <div class="tbl"><table>
     <tr><th></th><th>C# 껍데기</th><th>C++ 본체</th></tr>
@@ -262,7 +166,7 @@ public extern Vector3 position { get; set; }      // extern: 본문이 C#에 없
 </section>
 
 <section>
-  <h2>5. 누가 치우나 — 따로 치우니까 한쪽만 남는다</h2>
+  <h2 id="s4">4. 누가 치우나 — 따로 치우니까 한쪽만 남는다</h2>
   <p><a href="#s1">1. 두 세계</a>에서 본 대로, C# 껍데기는 런타임의 GC가 치우고(아무 변수도 가리키지 않을 때만), C++ 본체는 엔진이 <code>Destroy</code>로 지운다. 치우는 쪽이 다르니 <b>한쪽만 남는 상태</b>가 생긴다.</p>
   <div class="tbl"><table>
     <tr><th>상태</th><th>C# 껍데기</th><th>C++ 본체</th><th>어떻게 생기나</th></tr>
@@ -318,98 +222,29 @@ transform.position += Vector3.up * 0.1f;          // 본체에게 물어봐야 �
   <h2>정리</h2>
   <p>처음 설명은 이랬다.</p>
   <blockquote>유니티는 기본적으로 C++ 코드로 만들어진 엔진이고, 사용자가 C#으로 스크립트를 짜는 방식이다. 이 둘이 유기적으로 어떻게 동작하냐면, 컴파일하고 실행 단계에서 JIT(필요할 때마다 부분적으로만 제때제때 기계어로 변환)를 통해 로직이 서로 돌아갈 수 있게 한다. 그렇기 때문에 사실상 본체는 C++ 쪽에 있다고 보면 되고, 그걸 인지하는 게 중요하다.</blockquote>
-  <p>맞은 곳은 엔진과 스크립트의 언어, JIT의 정의, 본체가 C++ 쪽에 있다는 것이었다. 빈 곳은 두 군데였다. JIT(실행)와 두 세계의 호출 다리(연결)를 섞었고, "인지하는 게 중요하다"에서 멈춰 <b>무엇이 생기는지</b>를 말하지 못했다. 채워서 다시 쓰면 이렇다.</p>
-  <blockquote>Unity는 C++로 만든 엔진이고, 사용자는 C#으로 스크립트를 짭니다. C# 스크립트는 IL로 컴파일되고, 에디터와 Mono 빌드에서는 JIT가 메서드가 처음 불릴 때 기계어로 바꿉니다. IL2CPP 빌드에서는 빌드할 때 C++을 거쳐 미리 바꾸고요. JIT는 실행 준비일 뿐이고, 플레이 중에는 두 세계가 서로를 부르며 돌아갑니다. 엔진(C++)이 매 프레임 Update를 부르고, C#은 extern으로 선언된 엔진 함수(transform.position 같은)를 부릅니다. 그리고 GameObject나 MonoBehaviour 같은 Unity 오브젝트는 C# 껍데기와 C++ 본체 두 개로 나뉘어 있고, 껍데기는 GC가, 본체는 Destroy가 치웁니다. 그래서 Destroy 뒤에도 껍데기만 남는 상태가 생깁니다.</blockquote>
+  <p>맞은 곳은 엔진과 스크립트의 언어, JIT의 정의, 본체가 C++ 쪽에 있다는 것이었다. 빈 곳은 두 군데였다. JIT(실행 준비)와 두 세계의 호출 다리(연결)를 섞었고, "인지하는 게 중요하다"에서 멈춰 <b>무엇이 생기는지</b>를 말하지 못했다. 채워서 다시 쓰면 이렇다.</p>
+  <blockquote>Unity는 C++로 만든 엔진이고, 사용자는 C#으로 스크립트를 짭니다. C# 코드는 IL로 컴파일된 뒤 JIT나 AOT로 기계어가 되는데, 이건 실행 준비일 뿐이고 플레이 중에는 두 세계가 서로를 부르며 돌아갑니다. 엔진(C++)이 매 프레임 Update를 부르고, C#은 extern으로 선언된 엔진 함수(transform.position 같은)를 부릅니다. 그리고 GameObject나 MonoBehaviour 같은 Unity 오브젝트는 C# 껍데기와 C++ 본체 두 개로 나뉘어 있고, 껍데기는 GC가, 본체는 Destroy가 치웁니다. 그래서 Destroy 뒤에도 껍데기만 남는 상태가 생깁니다.</blockquote>
   <ol>
     <li>Unity 엔진은 C++, 스크립트는 C#. 두 세계는 메모리도 치우는 쪽도 다르다</li>
-    <li>C#은 IL로 컴파일된다. IL을 기계어로 바꾸는 방식은 둘이다. JIT(Mono)는 게임 중에 메서드 하나씩, 처음 불리는 순간 바꾸고, AOT(IL2CPP)는 빌드할 때 C++을 거쳐 전부 미리 바꾼다</li>
-    <li>JIT와 GC는 런타임의 일이다. Mono 빌드는 런타임을 같이 넣어 가고, IL2CPP 빌드에는 JIT가 없다</li>
-    <li>에디터는 Scripting Backend 설정과 상관없이 항상 Mono JIT로 돈다</li>
-    <li>플레이 중에는 두 세계가 서로 부르며 돈다. 엔진(C++)이 매 프레임 <code>Update</code>를 부르고, C#은 <code>extern</code>으로 선언된 엔진 함수(<code>transform.position</code>)를 부른다. JIT는 이 연결이 아니라 실행 준비다</li>
+    <li>플레이 중에는 두 세계가 서로 부르며 돈다. 엔진(C++)이 매 프레임 <code>Update</code>를 부르고, C#은 <code>extern</code>으로 선언된 엔진 함수(<code>transform.position</code>)를 부른다. JIT는 이 연결이 아니라 실행 준비다 (<a href="csharp-execution.html">C# 코드가 실행되기까지</a>)</li>
     <li>Unity 오브젝트 하나 = C# 껍데기 + C++ 본체. 본체는 엔진에게 부탁해야 생긴다</li>
-    <li>껍데기는 GC, 본체는 <code>Destroy</code>가 따로 치운다. 그래서 껍데기만 남는 상태가 생긴다</li>
+    <li>껍데기는 GC, 본체는 <code>Destroy</code>가 따로 치운다. <code>Destroy</code>는 현재 Update 루프가 끝난 뒤 본체만 지우고, 껍데기는 가리키는 변수가 있는 한 GC도 못 치운다. 그래서 껍데기만 남는 상태가 생긴다</li>
   </ol>
 </section>
 
 <section>
   <h2>더 보기</h2>
   <ul>
-    <li><a href="race-condition.html">같은 변수를 두 스레드가 더하면 값이 사라진다</a> — C# 한 줄이 여러 단계로 쪼개지는 다른 예 (<code>_count++</code>)</li>
+    <li><a href="csharp-execution.html">C# 코드가 실행되기까지 — 컴파일은 두 번, JIT와 AOT</a> — C# → IL → 기계어, JIT와 AOT, 저장하면 기계어를 전부 버리는 이유, 에디터는 항상 Mono JIT</li>
     <li><a href="https://debonair-legend-0a9.notion.site/Transform-d14c77b4916747958090cc7972a88077">Transform (예전에 정리한 노트, Notion)</a> — 이 노트에서 C++ 본체와 이어진 예로 든 <code>Transform</code>을 따로 정리했던 것</li>
     <li><a href="https://github.com/Unity-Technologies/UnityCsReference/tree/6000.0">UnityCsReference 6000.0</a> — Unity가 공개한 C# 쪽 소스. 이 노트에서 본 파일: <code>UnityEngineObject.bindings.cs</code>(<code>m_CachedPtr</code>, <code>IsNativeObjectAlive</code>), <code>Transform.bindings.cs</code>(<code>extern position</code>), <code>GameObject.bindings.cs</code>(<code>Internal_CreateGameObject</code>)</li>
-    <li>Unity 문서 (6000.0): <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends">Scripting backends</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/mono">Mono</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/il2cpp/il2cpp-introduction">IL2CPP 소개</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/object/destroy">Object.Destroy</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/script-compilation/assembly-definition-files/script-compile-order-folders">Predefined assemblies reference</a></li>
+    <li>Unity 문서 (6000.0): <a href="https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/object/destroy">Object.Destroy</a></li>
   </ul>
 </section>
 </main>
 
 <script>
 (function(){
-  document.getElementById('noJs').hidden = true;
-
-  /* try-it 1: run modes */
-  const MODES = [
-    { name:'에디터', compile:'스크립트를 저장할 때', run:'Mono JIT: 메서드가 처음 불릴 때 그 메서드만', jit:true },
-    { name:'Mono 빌드', compile:'빌드할 때', run:'Mono JIT: 게임 중 메서드가 처음 불릴 때 그 메서드만', jit:true },
-    { name:'IL2CPP 빌드', compile:'빌드할 때', run:'빌드할 때 IL → C++ → 기계어로 전부', jit:false }
-  ];
-  const CALLS = ['Start','Update','Update','Update','TakeDamage','TakeDamage','Update'];
-  let modeIndex = 0, callIndex = 0, converted = new Set(), logLines = [];
-
-  const modePills = document.getElementById('modePills');
-  MODES.forEach((mode, index) => {
-    const button = document.createElement('button');
-    button.type = 'button'; button.className = 'pill'; button.textContent = mode.name;
-    button.addEventListener('click', () => { modeIndex = index; resetCalls(); });
-    modePills.appendChild(button);
-  });
-
-  function renderMode(){
-    const mode = MODES[modeIndex];
-    [...modePills.children].forEach((button, index) => button.setAttribute('aria-pressed', index === modeIndex ? 'true' : 'false'));
-    document.getElementById('modeFlow').innerHTML =
-      `<div class="step"><div class="k">C# 소스</div><div class="v">NullTestEnemy.cs</div></div>` +
-      `<div class="step"><div class="k">① C# → IL (${mode.compile})</div><div class="v">Assembly-CSharp.dll</div></div>` +
-      `<div class="step"><div class="k">② IL → 기계어</div><div class="v">${mode.run}</div></div>`;
-    document.getElementById('modeBadges').innerHTML =
-      `<span class="badge ${mode.jit ? 'on' : 'off'}">JIT ${mode.jit ? '있음' : '없음'}</span>` +
-      `<span class="badge on">GC 있음</span>`;
-  }
-
-  function renderCalls(){
-    const log = document.getElementById('callLog');
-    log.innerHTML = logLines.length ? logLines.join('<br>') : '<span class="mut">"다음 호출"을 누르면 엔진이 메서드를 하나씩 부른다.</span>';
-    document.getElementById('callBtn').disabled = callIndex >= CALLS.length;
-  }
-
-  function resetCalls(){
-    callIndex = 0; converted = new Set();
-    logLines = [];
-    if (MODES[modeIndex].jit === false) {
-      logLines.push('<span class="mut">빌드할 때 Start, Update, TakeDamage 전부 기계어로 바꿔 둠</span>');
-    }
-    renderMode(); renderCalls();
-  }
-
-  document.getElementById('callBtn').addEventListener('click', () => {
-    if (callIndex >= CALLS.length) return;
-    const methodName = CALLS[callIndex];
-    const mode = MODES[modeIndex];
-    let line;
-    if (!mode.jit) {
-      line = `${callIndex + 1}. ${methodName}() → 변환 없음. 빌드 때 만든 기계어 실행`;
-    } else if (!converted.has(methodName)) {
-      converted.add(methodName);
-      line = `${callIndex + 1}. ${methodName}() → <b class="ok">처음 불림: 지금 IL을 기계어로 바꾸고 실행</b>`;
-    } else {
-      line = `${callIndex + 1}. ${methodName}() → 변환 없음. 바꿔 둔 기계어 그대로 실행`;
-    }
-    logLines.push(line);
-    callIndex++;
-    renderCalls();
-  });
-  document.getElementById('callResetBtn').addEventListener('click', resetCalls);
-  resetCalls();
-
   /* try-it 2: shell and body */
   let life = { variable:false, shell:false, body:'none' };
   let lifeMessage = '';
@@ -492,7 +327,6 @@ CodeTips({
   "TakeDamage": "실습용 적의 피해 메서드. _hp 줄(껍데기) 과 transform 줄(본체) 이 섞여 있다",
   "_hp": "NullTestEnemy 의 체력 필드. C# 껍데기 안에 있어서 본체가 지워져도 만져진다",
   "m_CachedPtr": "UnityEngine.Object 의 필드. C# 껍데기가 들고 있는 C++ 본체의 주소",
-  "Assembly-CSharp.dll": "우리 스크립트를 컴파일한 IL 이 담기는 파일",
   "MissingReferenceException": "본체가 지워진 Unity 오브젝트의 본체 기능(transform 등)을 쓰려 할 때 Unity 가 던지는 예외",
   "AddComponent": "GameObject 에 컴포넌트를 붙이는 메서드. 엔진에게 부탁해서 껍데기와 본체를 둘 다 만든다"
 });

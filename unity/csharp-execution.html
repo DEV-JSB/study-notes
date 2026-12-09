@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>C# 코드가 실행되기까지 — 컴파일은 두 번, JIT와 AOT</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: intro → two compiles → try-it (edit · save · play loop) → C# to IL → IL to machine code → JIT first call → save throws away → runtime → editor → summary */
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
+  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a;
+  --cs:#6a55c9; --il:#2f6fd0; --mc:#178a66;
+  --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
+  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --cs:#a596f0; --il:#6aa3f0; --mc:#4cc79c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
+  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --cs:#a596f0; --il:#6aa3f0; --mc:#4cc79c; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+h1{font-size:30px;font-weight:600;margin:0;line-height:1.4;text-wrap:balance}
+h2{font-size:24px;font-weight:700;margin:0;padding-top:20px;border-top:2px solid var(--line);line-height:1.45;text-wrap:balance}
+.card h2{font-size:19px;font-weight:600;padding-top:0;border-top:0}
+h3{font-size:17px;font-weight:600;color:var(--fg);margin:10px 0 0;padding-left:10px;border-left:3px solid var(--info);line-height:1.5;text-wrap:balance}
+h3 code{font-size:.9em}
+p{margin:0;max-width:68ch}
+a{color:var(--info)}
+section{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.lead{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.src{font-size:12px;color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:13px}
+code{font-family:var(--mono);font-size:.92em}
+:not(pre)>code{overflow-wrap:anywhere}
+pre{font-family:var(--mono);font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;line-height:1.6}
+.bad{color:var(--bad)} .ok{color:var(--ok)} .mut{color:var(--muted)}
+ul,ol{margin:0;padding-left:20px}
+blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);background:var(--panel);border-radius:0 8px 8px 0}
+
+.pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{font:13px var(--mono);padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.pill:hover:not(:disabled){border-color:var(--muted)}
+.pill:disabled{opacity:.4;cursor:not-allowed}
+.pill.primary{border-color:var(--info);color:var(--info)}
+.pill:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.grp{font-size:12px;color:var(--muted);margin-right:2px}
+.log{font:13.5px/1.75 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere;min-height:5.5em}
+
+/* try-it: edit · save · play loop */
+.phase{font-size:15px;font-weight:500;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.phase.edit{border-color:var(--il)}
+.phase.play{border-color:var(--mc)}
+.stages{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:stretch}
+.stage{border:1.5px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--bg)}
+.stage.cs{border-color:var(--cs)} .stage.il{border-color:var(--il)} .stage.mc{border-color:var(--mc)}
+.stage .st{font-size:13px;font-weight:500}
+.stage.cs .st{color:var(--cs)} .stage.il .st{color:var(--il)} .stage.mc .st{color:var(--mc)}
+.stage .sd{font-size:11.5px;color:var(--muted);line-height:1.5}
+.chip{font:12.5px var(--mono);border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--panel);overflow-wrap:anywhere;transition:background-color .6s}
+.chip.none{color:var(--muted);border-style:dashed;background:transparent}
+.chip.dirty{border-color:var(--warn)}
+.chip .tag{font-size:11px;color:var(--warn);margin-left:4px}
+.chip.flash{background:color-mix(in srgb, var(--info) 22%, var(--panel))}
+.arrow{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11.5px;color:var(--muted);text-align:center;min-width:52px;line-height:1.35}
+.arrow .ar{font-size:20px;line-height:1}
+.arrow.on{color:var(--info);font-weight:500}
+@media (max-width:620px){
+  .stages{grid-template-columns:1fr}
+  .arrow{flex-direction:row;gap:6px;min-width:0}
+  .arrow .ar{transform:rotate(90deg)}
+}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">Unity · C# 실행 · 2026-12-09</span>
+  <h1>C# 코드가 실행되기까지 — 컴파일은 두 번, JIT와 AOT</h1>
+  <p class="lead">두 세계 노트를 복기하다가 흐릿했던 "실행" 쪽만 따로 정리한 노트. 한 줄 결론: <b>C# 코드는 두 번 컴파일된다. 저장할 때 C# → IL(같은 DLL에 든 스크립트 전부), 실행할 때 IL → 기계어. 에디터의 JIT는 함수가 처음 실행될 때 그 함수만 바꾸고 저장해 둔다. 코드를 고쳐 저장하면 바꿔 둔 기계어는 고치는 게 아니라 전부 버리고, 다시 처음부터다.</b></p>
+  <p class="src">글 버전 <a href="csharp-execution.md">csharp-execution.md</a> · 앞 노트 <a href="two-worlds.html">Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</a> (이 노트는 원래 그 노트의 한 절이었다)</p>
+</header>
+
+<section>
+  <h2>발단</h2>
+  <p><a href="two-worlds.html">두 세계 노트</a>를 쓴 다음 날, 노트를 덮고 복기했다. "에디터에서 Play를 누르면 <code>Update</code> 안의 코드가 실행되기까지 무슨 일이 일어나냐"는 질문에 이렇게 답했다.</p>
+  <blockquote>Play를 누르면 C#으로 작성된 코드들이 기계어 코드로 변환되어서, 에디터에서는 JIT 방식으로 컴파일되어 기계어로 변환되어 실행됩니다.</blockquote>
+  <p>JIT가 언제, 얼마만큼 바꾸냐고 다시 묻자 이렇게 답했다.</p>
+  <blockquote>실행을 할 때 JIT는 새로운 메서드 또는 수정된 메서드가 있을 때 부분적으로 바꿉니다.</blockquote>
+  <p>복기가 끝나고 질문이 꼬리를 물었다. "컴파일을 실행 중에 한다고?", "<code>Init()</code>을 수정했으면 JIT로 바꿔 둔 기계어도 수정해야 하는 거 아님?", "코드를 조금만 수정해도 저장하면 모든 코드가 처음 올라오는 거임?"</p>
+  <p>게임 장면으로 옮기면 이렇다. 적 스크립트의 <code>Init()</code> 한 줄을 고치고 저장한 뒤 Play를 누른다. 고친 내용은 어디서, 언제 기계어가 되나? 예전에 만들어 둔 <code>Init</code> 기계어는 고쳐지나, 버려지나?</p>
+</section>
+
+<section>
+  <h2 id="s1">1. 컴파일은 두 번 — 저장할 때, 실행할 때</h2>
+  <p>"컴파일"이라는 말이 두 번 나와서 헷갈렸다. 둘은 하는 일도, 일어나는 때도 다르다.</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>언제</th><th>무엇을 무엇으로</th><th>누가</th></tr>
+    <tr><td>첫 번째 컴파일</td><td>스크립트를 <b>저장할 때</b> (Play 전)</td><td>C# → IL</td><td>에디터 안의 C# 컴파일러</td></tr>
+    <tr><td>두 번째 컴파일</td><td><b>Play 중</b>, 그 함수가 처음 실행되려는 순간</td><td>IL → 기계어</td><td>JIT (Mono 런타임 안에 있음)</td></tr>
+  </table></div>
+  <p>보통 "컴파일"이라고 하면 첫 번째 컴파일(C# → IL)을 떠올린다. 저장하면 에디터 오른쪽 아래가 빙글 도는 그것이고, 문법 오류가 있으면 여기서 Console에 빨간 에러가 뜬다. 두 번째 컴파일(IL → 기계어)이 JIT다. 이름부터 Just-In-Time, "딱 그때 맞춰서"라는 뜻이다.</p>
+  <p>스크립트를 짜는 동안은 <b>C#과 IL 사이</b>만 오간다. 고치고, 저장하고, 또 고치고, 또 저장한다. 기계어는 <b>Play를 누른 뒤에야</b>, 그것도 실행되는 함수만 하나씩 생긴다. 아래 그림에서 직접 돌려 볼 수 있다.</p>
+</section>
+
+<section class="card" aria-labelledby="try1">
+  <h2 id="try1">직접 눌러 보기 — 고치기 · 저장은 C#과 IL 사이, Play부터 기계어</h2>
+  <p>적 스크립트에 함수가 넷 있다. <code>Init</code>(시작할 때), <code>Update</code>(매 프레임), <code>TakeDamage</code>(맞을 때), <code>Die</code>(죽을 때). 추천 순서: <b>Play → 다음 실행 여러 번 → Play 끄기 → Init 고치기 → 저장 → Play → 다음 실행</b>. 그다음엔 Init을 고치고 <b>저장 없이</b> Play도 눌러 보세요. 칸 옆 화살표가 지금 어느 컴파일이 일어났는지 보여 준다.</p>
+  <p id="noJs" class="bad">이 칸은 스크립트로 그립니다. 그림이 나오지 않으면 파일을 브라우저에서 직접 열어 주세요.</p>
+  <div class="phase" id="phase" aria-live="polite"></div>
+  <div class="stages">
+    <div class="stage cs">
+      <div class="st">C# 소스 (.cs)</div>
+      <div class="sd">우리가 고치는 곳</div>
+      <div id="colCs"></div>
+    </div>
+    <div class="arrow" id="arrowSave"><span class="ar">→</span>첫 번째 컴파일<br>저장할 때</div>
+    <div class="stage il">
+      <div class="st" id="ilTitle">IL (Assembly-CSharp.dll)</div>
+      <div class="sd">저장할 때 DLL째 새로 만든다</div>
+      <div id="colIl"></div>
+    </div>
+    <div class="arrow" id="arrowJit"><span class="ar">→</span>두 번째 컴파일<br>처음 실행 때 (JIT)</div>
+    <div class="stage mc">
+      <div class="st">기계어 (메모리)</div>
+      <div class="sd">Play 중, 처음 실행될 때 하나씩</div>
+      <div id="colMc"></div>
+    </div>
+  </div>
+  <div class="pills">
+    <span class="grp">편집</span>
+    <button type="button" class="pill" id="editBtn">Init 고치기</button>
+    <button type="button" class="pill" id="saveBtn">저장</button>
+  </div>
+  <div class="pills">
+    <span class="grp">플레이</span>
+    <button type="button" class="pill primary" id="playBtn">Play</button>
+    <button type="button" class="pill" id="callBtn">다음 실행</button>
+    <button type="button" class="pill" id="stopBtn">Play 끄기</button>
+    <button type="button" class="pill" id="resetBtn">처음으로</button>
+  </div>
+  <div class="log" id="loopLog" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2 id="s2">2. 첫 번째 컴파일 — C# → IL</h2>
+  <p>C#은 기계어로 바로 가지 않고, 먼저 <b>IL</b>(Intermediate Language, 중간 언어)로 컴파일된다.</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>C++</th><th>C#</th></tr>
+    <tr><td>컴파일 결과</td><td>그 CPU 전용 기계어. Windows용과 ARM 폰용을 따로 컴파일</td><td>IL. CPU를 아직 정하지 않은 기계어 바로 전 단계</td></tr>
+    <tr><td>기계어가 되는 때</td><td>컴파일할 때</td><td>IL을 실행할 때(Mono) 또는 빌드할 때(IL2CPP)</td></tr>
+  </table></div>
+  <p>IL은 <b>DLL</b> 파일에 담긴다. 어느 스크립트가 어느 DLL에 들어가는지는 폴더 위치로 미리 정해져 있다 (<a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/script-compilation/assembly-definition-files/script-compile-order-folders">Unity 문서: Predefined assemblies reference</a>).</p>
+  <div class="tbl"><table>
+    <tr><th>스크립트 위치</th><th>들어가는 DLL</th></tr>
+    <tr><td>일반 폴더 (대부분의 게임 스크립트)</td><td><code>Assembly-CSharp.dll</code></td></tr>
+    <tr><td><code>Editor</code>라는 이름의 폴더 안</td><td><code>Assembly-CSharp-Editor.dll</code></td></tr>
+    <tr><td><code>Plugins</code> 같은 특수 폴더 안</td><td><code>Assembly-CSharp-firstpass.dll</code></td></tr>
+    <tr><td>어셈블리 정의 파일(<code>.asmdef</code>)이 있는 폴더 안</td><td>그 asmdef 이름의 DLL (따로)</td></tr>
+    <tr><td>Package Manager로 받은 패키지</td><td>패키지마다 자기 DLL (따로)</td></tr>
+  </table></div>
+  <p>이 프로젝트(unity-study)를 2026-12-09에 직접 세어 봤다. <code>Assets</code> 안의 <code>.cs</code> 파일은 63개, asmdef 파일은 0개, <code>Library/ScriptAssemblies</code>의 DLL은 <code>Assembly-CSharp.dll</code>과 <code>Assembly-CSharp-Editor.dll</code> 두 개였다. 01장부터 09장까지 Editor 폴더 밖의 스크립트는 전부 <code>Assembly-CSharp.dll</code> 한 파일에 들어 있다.</p>
+</section>
+
+<section>
+  <h2 id="s3">3. 두 번째 컴파일 — IL → 기계어, JIT와 AOT</h2>
+  <p>IL을 기계어로 바꾸는 방식은 두 가지이고, 이름이 짝을 이룬다. <b>JIT</b>(Just-In-Time)는 "딱 필요한 때", <b>AOT</b>(Ahead-Of-Time)는 "미리"라는 뜻이다. Mono가 JIT, IL2CPP가 AOT다 (<a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/mono">Unity 문서: Mono</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/il2cpp">Unity 문서: IL2CPP</a>).</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>JIT — Mono</th><th>AOT — IL2CPP</th></tr>
+    <tr><td>언제 바꾸나</td><td>게임이 도는 중</td><td>빌드할 때</td></tr>
+    <tr><td>한 번에 얼마나 바꾸나</td><td>함수 하나씩. 그 함수가 처음 실행되려는 순간</td><td>프로그램 전체를 한꺼번에</td></tr>
+    <tr><td>거치는 길</td><td>IL → 기계어</td><td>IL → C++ 코드 → 플랫폼의 C++ 컴파일러 → 기계어</td></tr>
+    <tr><td>게임과 같이 배포되는 것</td><td>IL(DLL) + Mono 런타임 (JIT 포함)</td><td>기계어 + 작은 런타임 (JIT 없음)</td></tr>
+    <tr><td>게임 중 변환 비용</td><td>함수가 처음 실행될 때마다 잠깐 있다</td><td>없다. 이미 다 기계어</td></tr>
+    <tr><td>저장 · 빌드할 때 기다리는 시간</td><td>짧다. 첫 번째 컴파일(C# → IL)만 하면 끝</td><td>길다. Unity 문서도 IL2CPP 빌드가 Mono보다 상당히 길 수 있다고 적는다</td></tr>
+    <tr><td>JIT를 지원하지 않는 플랫폼 (iOS 등)</td><td class="bad">쓸 수 없다</td><td class="ok">쓸 수 있다. 이런 플랫폼에서는 필수</td></tr>
+  </table></div>
+  <ul>
+    <li>첫 번째 컴파일(C# → IL)은 어느 방식이든 항상 전부 한다. JIT냐 AOT냐는 <b>두 번째 컴파일(IL → 기계어)을 언제 하느냐</b>의 차이다. 그래서 "저장할 때 전부 컴파일하니까 그게 AOT 아니냐"는 아니다. 저장할 때는 기계어가 한 줄도 만들어지지 않는다</li>
+    <li>IL2CPP는 처음부터 iOS처럼 Mono와 JIT를 지원하지 않는 플랫폼을 위해 만들어졌다 (<a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/il2cpp/il2cpp-introduction">Unity 문서: IL2CPP 소개</a>. 빌드 시간 이야기도 이 문서에 있다)</li>
+    <li>에디터는 저장하고 Play를 누르는 일을 하루에 수백 번 반복한다. 그때마다 C++ 컴파일까지 기다리면 일을 못 하니, 기다림이 짧은 JIT가 맞는다 (커뮤니티 표준. Unity 문서가 이 이유를 직접 적지는 않는다)</li>
+    <li>두 방식 모두 런타임에 <b>GC는 있다.</b> 그래서 IL2CPP로 빌드해도 <a href="two-worlds.html">두 세계 노트</a>의 C# 세계(GC가 치우는 곳)와 C++ 세계(<code>Destroy</code>로 지우는 곳) 구분은 그대로 남는다</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="s4">4. JIT의 "처음 실행될 때" — 함수마다 한 번</h2>
+  <p>"부른다"는 그 함수를 실행시킨다는 뜻이다 (호출, call). "처음 불릴 때"는 <b>Play 한 번 하는 동안, 그 함수가 처음으로 실행되려는 순간</b>이다.</p>
+<pre><code>public class Enemy : MonoBehaviour
+{
+    void Start()  { ... }                       // 시작할 때 한 번
+    void Update() { ... }                       // 매 프레임
+    public void TakeDamage(int damage) { ... }  // 맞았을 때만
+    public void Die() { ... }                   // 죽을 때만
+}</code></pre>
+  <p>Play를 누르면 JIT는 이 네 개를 미리 바꿔 두지 않는다. <b>실행 차례가 온 함수만</b> 그 순간에 바꾼다.</p>
+  <div class="tbl"><table>
+    <tr><th>순간</th><th>실행되려는 함수</th><th>JIT가 하는 일</th></tr>
+    <tr><td>Play 누름</td><td>아직 없음</td><td>아무것도 안 바꿈. 네 개 다 IL 상태</td></tr>
+    <tr><td>게임 시작</td><td><code>Start</code></td><td>처음이다 → <b><code>Start</code>만</b> 기계어로 바꾸고 실행</td></tr>
+    <tr><td>1프레임</td><td><code>Update</code></td><td>처음이다 → <b><code>Update</code>만</b> 바꾸고 실행</td></tr>
+    <tr><td>2프레임 ~ 999프레임</td><td><code>Update</code></td><td>1프레임에 바꿔 둔 기계어를 그대로 실행 (바꾸지 않음)</td></tr>
+    <tr><td>3초에 총알에 맞음</td><td><code>TakeDamage</code></td><td>처음이다 → <b><code>TakeDamage</code>만</b> 바꾸고 실행</td></tr>
+    <tr><td>또 맞음</td><td><code>TakeDamage</code></td><td>그대로 실행</td></tr>
+    <tr><td>끝까지 안 죽음</td><td><code>Die</code>는 한 번도 실행 안 됨</td><td><code>Die</code>는 <b>끝까지 기계어로 안 바뀜</b></td></tr>
+  </table></div>
+  <p>바꾼 기계어는 저장해 두고 다음 실행부터 그대로 쓴다 (.NET 런타임의 JIT 표준 동작. Unity 문서는 "Mono는 JIT로 C# 코드를 바꾼다"까지만 적는다). 그래서 <code>Update</code>가 1000번 실행돼도 기계어로 바꾸는 건 맨 처음 한 번뿐이다.</p>
+  <p>같은 적을 AOT로 빌드하면 이렇다.</p>
+  <div class="tbl"><table>
+    <tr><th></th><th><code>Start</code> · <code>Update</code> · <code>TakeDamage</code></th><th>한 번도 안 불린 <code>Die</code></th></tr>
+    <tr><td>JIT (Mono, 에디터)</td><td>각자 처음 실행되는 순간에 바꿈</td><td>안 바꿈</td></tr>
+    <tr><td>AOT (IL2CPP)</td><td>빌드할 때 이미 다 바꿔 둠</td><td>이것도 빌드할 때 이미 바꿔 둠</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2 id="s5">5. 코드를 고쳐 저장하면 — 기계어는 고치지 않고 전부 버린다</h2>
+  <p>발단의 질문 "<code>Init()</code>을 수정했으면 기계어도 수정해야 하는 거 아님?"의 답이다. 기계어를 고치지 않는다. <b>통째로 버리고, 다시 "처음"부터 한다.</b></p>
+  <div class="tbl"><table>
+    <tr><th>순서</th><th>일어나는 일</th><th><code>Init</code>의 상태</th></tr>
+    <tr><td>1</td><td><code>Init</code>을 새로 쓰고 저장 → C# → IL 컴파일</td><td>IL: 새 <code>Init</code> / 기계어: 없음</td></tr>
+    <tr><td>2</td><td>Play, <code>Init</code>이 처음 실행되려 함 → JIT</td><td>기계어: 버전 1</td></tr>
+    <tr><td>3</td><td>Play를 끄고 <code>Init</code>을 수정해서 저장 → C# → IL <b>다시</b> 컴파일</td><td>IL: 수정된 <code>Init</code></td></tr>
+    <tr><td>4</td><td>에디터가 예전 DLL을 내리고 새 DLL을 올림 (도메인 리로드, domain reload)</td><td><b>예전 기계어는 같이 버려짐</b> → 기계어: 없음</td></tr>
+    <tr><td>5</td><td>Play, <code>Init</code>이 실행되려 함 → 새로 올린 DLL에서는 이게 <b>처음</b>이다 → JIT</td><td>기계어: 버전 2 (수정된 내용)</td></tr>
+  </table></div>
+  <ul>
+    <li>수정이 반영되는 곳은 <b>IL</b>이다. 저장할 때 IL이 새로 만들어진다</li>
+    <li>"처음"의 기준은 "그 함수가 생긴 뒤 처음"이 아니라 <b>"지금 올라와 있는 DLL에서 처음"</b>이다. 저장할 때마다 DLL이 새로 올라오니까 "처음"도 새로 시작된다</li>
+    <li>저장하면 다시 컴파일하고 스크립트를 다시 불러오는 건 엔진 표준이다. 그때 JIT 기계어도 같이 버려지는 건 Mono 런타임의 동작이다 (커뮤니티 표준. Unity 문서에 이 문장이 직접 있지는 않다)</li>
+    <li>기본 설정에서는 <b>Play에 들어갈 때도</b> 스크립트를 다시 불러온다 (엔진 표준. 설정으로 끌 수 있다). 그래서 코드를 안 고쳤어도 Play를 누를 때마다 JIT는 처음부터 다시 한다</li>
+  </ul>
+
+  <h3>한 줄만 고쳐도 같은 DLL 전부</h3>
+  <p>"DLL이 올라온다"(load)는 에디터가 그 파일을 메모리로 불러와 실행할 수 있게 만든다는 뜻이다. DLL 안에서 함수 하나만 골라 바꿔 끼우지 않고, <b>파일째 새로 만들고 통째로 다시 불러온다</b> (엔진 표준). 그래서 09의 <code>NullTestEnemy.cs</code>에서 한 줄만 고쳐도 이렇게 된다.</p>
+  <div class="tbl"><table>
+    <tr><th>순서</th><th>일어나는 일</th><th>범위</th></tr>
+    <tr><td>1</td><td>C# → IL 컴파일</td><td><code>NullTestEnemy.cs</code>만이 아니라 <code>Assembly-CSharp.dll</code>에 들어가는 스크립트 전부 (이 프로젝트라면 01~09장)</td></tr>
+    <tr><td>2</td><td>예전 DLL을 내리고 새 DLL을 올림</td><td>스크립트 전부</td></tr>
+    <tr><td>3</td><td>예전에 JIT로 만든 기계어</td><td><b>전부 버려짐</b> → 전부 "기계어 없음" 상태</td></tr>
+    <tr><td>4</td><td>다음 Play</td><td>그중 <b>그 판에서 실행되는 함수만</b>, 처음 실행될 때 다시 기계어로</td></tr>
+  </table></div>
+  <p>4번에서 "싹 다 다시 번역"되지는 않는다. 09 실습 씬에서 Play하면 <code>UnityNullChecker</code>와 <code>NullTestEnemy</code>의 함수만 다시 번역되고, 그 씬에서 한 번도 실행되지 않는 01~08장 스크립트는 IL 상태 그대로 남는다.</p>
+  <p>프로젝트가 커질수록 저장할 때 기다리는 시간이 길어지는 이유가 1번이다. 고친 건 한 줄인데 기다리는 건 같은 DLL 전체의 컴파일이다. 그래서 큰 프로젝트는 <b>어셈블리 정의 파일(Assembly Definition, <code>.asmdef</code>)</b>로 스크립트를 여러 DLL로 나눠, 고친 쪽 DLL(과 그걸 쓰는 DLL)만 다시 컴파일되게 한다 (공식 문서/엔진 표준). 개인 · 작은 프로젝트는 거의 나누지 않고, 스크립트가 많은 프로젝트일수록 나눈다 (커뮤니티 표준).</p>
+</section>
+
+<section>
+  <h2 id="s6">6. 런타임 — JIT는 기계에 들어 있지 않다</h2>
+  <p>"그럼 어느 기계에나 JIT가 있나?"를 물어보니 답은 아니다였다. JIT는 CPU나 OS가 아니라 <b>런타임(runtime)</b>의 일부다. 런타임은 우리 C# 코드가 돌아가도록 옆에서 같이 실행되는 프로그램이고, Unity에서는 Mono가 그 런타임이다. 에디터 안에도 들어 있고 Mono로 빌드한 게임에도 들어간다 (<a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/mono">Unity 문서: Mono</a>).</p>
+  <div class="tbl"><table>
+    <tr><th>Mono 런타임이 하는 일</th><th>이 노트에서 본 것</th></tr>
+    <tr><td>DLL(IL)을 읽어 들인다</td><td><code>Assembly-CSharp.dll</code>. 저장하면 새 DLL로 다시 읽는다</td></tr>
+    <tr><td>JIT: 처음 실행되는 함수를 기계어로 바꾼다</td><td><code>Start</code>, 첫 <code>Update</code>, 첫 <code>TakeDamage</code></td></tr>
+    <tr><td>GC: 관리 힙을 청소한다</td><td>C# 껍데기를 치우는 쪽 (<a href="two-worlds.html">두 세계 노트</a>)</td></tr>
+  </table></div>
+  <p>그래서 Mono로 빌드한 게임은 <b>런타임을 게임 폴더에 같이 넣어서</b> 배포한다. Windows 빌드라면 <code>MonoBleedingEdge</code> 폴더가 런타임이고, 우리 IL은 <code>게임이름_Data/Managed/Assembly-CSharp.dll</code>에 들어간다 (커뮤니티 표준).</p>
+</section>
+
+<section>
+  <h2 id="s7">7. 에디터는 설정과 상관없이 항상 Mono JIT</h2>
+  <p>Edit → Project Settings → Player → Other Settings → Configuration의 <b>Scripting Backend</b> 설정은 <b>빌드한 게임에만</b> 적용된다. 에디터에서 Play 할 때는 이 설정을 IL2CPP로 바꿔도 Mono JIT로 돈다. Unity 문서는 "에디터가 Mono를 품고 있다"까지 적고 (<a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/mono">Unity 문서: Mono</a>), "설정과 상관없다"는 문장은 문서에 직접 없다. 이 부분은 커뮤니티 표준이다.</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>첫 번째 컴파일 (C# → IL)</th><th>두 번째 컴파일 (IL → 기계어)</th><th>JIT</th><th>GC</th></tr>
+    <tr><td>에디터 (Play 포함)</td><td>스크립트를 저장할 때</td><td>Mono JIT. 함수가 처음 실행될 때 한 번</td><td class="ok">있음</td><td class="ok">있음</td></tr>
+    <tr><td>Mono로 빌드한 게임</td><td>빌드할 때</td><td>Mono JIT. 게임 중 함수가 처음 실행될 때 한 번</td><td class="ok">있음 (게임 폴더에 런타임 동봉)</td><td class="ok">있음</td></tr>
+    <tr><td>IL2CPP로 빌드한 게임</td><td>빌드할 때</td><td>빌드할 때 IL → C++ → 기계어로 전부</td><td class="bad">없음</td><td class="ok">있음</td></tr>
+  </table></div>
+  <p>그래서 IL2CPP 플랫폼으로 내는 게임은 에디터에서 멀쩡해도 빌드해서 따로 돌려 봐야 한다. 에디터에서 잘 되던 것이 IL2CPP로 빌드한 뒤에만 터지는 버그가 생길 수 있다.</p>
+</section>
+
+<section>
+  <h2>정리</h2>
+  <p>복기 뒤 꼬리 질문을 따라 내려온 다음, 스스로 이렇게 정리했다.</p>
+  <blockquote>C# 코드를 수정하고 저장하면 컴파일이 IL 코드로 변환함. 이때 코드를 조금만 수정해도 같은 DLL 파일에 있는 스크립트들은 다 "새로 불리는 메서드" 상태가 됨. 그러고 실행하면 JIT 방식으로 사실상 그럼 싹 다 기계어로 다시 번역되는 거 아님?</blockquote>
+  <p>앞의 두 문장은 맞았다. "새로 불리는 메서드 상태"에 이름을 붙이면 <b>"아직 기계어가 없는 상태"</b>다. 마지막 문장만 다듬으면 이렇다.</p>
+  <blockquote>저장하면 같은 DLL의 함수가 <b>전부</b> 기계어 없는 상태로 돌아가고, 실행하면 그중 <b>실행되는 함수만</b> 처음 실행될 때 다시 기계어로 바뀐다.</blockquote>
+  <ol>
+    <li>C# 코드는 두 번 컴파일된다. 첫 번째 컴파일은 저장할 때 C# → IL, 두 번째 컴파일은 실행할 때 IL → 기계어</li>
+    <li>첫 번째 컴파일(C# → IL)은 어느 방식이든 같은 DLL에 든 스크립트 전부를 한다. 기본은 게임 스크립트 전부가 <code>Assembly-CSharp.dll</code> 하나에 들어간다</li>
+    <li>두 번째 컴파일(IL → 기계어)을 언제 하느냐가 JIT와 AOT의 차이다. JIT(Mono)는 게임 중에 함수 하나씩, 처음 실행되려는 순간 바꾸고 저장해 둔다. AOT(IL2CPP)는 빌드할 때 C++을 거쳐 전부 미리 바꾼다</li>
+    <li>코드를 고쳐 저장하면 기계어는 고치지 않는다. DLL째 다시 올리면서 전부 버리고, 다음 실행 때 함수마다 다시 "처음"이다</li>
+    <li>JIT와 GC는 런타임(Mono)의 일이다. Mono 빌드는 런타임을 같이 넣어 가고, IL2CPP 빌드에는 JIT가 없다</li>
+    <li>에디터는 Scripting Backend 설정과 상관없이 항상 Mono JIT로 돈다. 그래서 IL2CPP 빌드는 따로 돌려 봐야 한다</li>
+  </ol>
+</section>
+
+<section>
+  <h2>더 보기</h2>
+  <ul>
+    <li><a href="two-worlds.html">Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</a> — 이렇게 실행 준비가 된 C# 코드가 플레이 중에 C++ 엔진과 서로 부르는 방식, 그리고 껍데기와 본체</li>
+    <li>Unity 문서 (6000.0): <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends">Scripting backends</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/mono">Mono</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/il2cpp">IL2CPP</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/il2cpp/il2cpp-introduction">IL2CPP 소개</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/script-compilation/assembly-definition-files/script-compile-order-folders">Predefined assemblies reference</a></li>
+  </ul>
+</section>
+</main>
+
+<script>
+(function(){
+  document.getElementById('noJs').hidden = true;
+
+  /* try-it: edit · save · play loop (editor, Mono JIT) */
+  const FUNCS = ['Init', 'Update', 'TakeDamage', 'Die'];
+  const CALL_ORDER = ['Init', 'Update', 'Update', 'TakeDamage', 'Update', 'TakeDamage', 'Update'];
+  const LOG_LIMIT = 9;
+
+  let sourceVersion, ilVersion, machineCode, dllBuild, isPlaying, callIndex, frameCount, lastArrow, flashCells, logLines;
+
+  function resetLoop(){
+    sourceVersion = { Init:1, Update:1, TakeDamage:1, Die:1 };
+    ilVersion = { Init:1, Update:1, TakeDamage:1, Die:1 };
+    machineCode = {};
+    dllBuild = 1;
+    isPlaying = false;
+    callIndex = 0;
+    frameCount = 0;
+    lastArrow = null;
+    flashCells = new Set();
+    logLines = ['<span class="mut">처음 상태: 저장해 둔 스크립트가 IL(빌드 #1)로 있고, 기계어는 아직 하나도 없다. Play를 눌러 보세요.</span>'];
+    renderLoop();
+  }
+
+  function isDirty(){
+    return FUNCS.some(functionName => sourceVersion[functionName] !== ilVersion[functionName]);
+  }
+
+  function pushLog(line){
+    logLines.push(line);
+    if (logLines.length > LOG_LIMIT) logLines.shift();
+  }
+
+  function chipHtml(cellKey, text, extraClass, tagText){
+    const classes = ['chip'];
+    if (extraClass) classes.push(extraClass);
+    if (flashCells.has(cellKey)) classes.push('flash');
+    const tag = tagText ? `<span class="tag">${tagText}</span>` : '';
+    return `<div class="${classes.join(' ')}">${text}${tag}</div>`;
+  }
+
+  function renderLoop(){
+    const phase = document.getElementById('phase');
+    if (isPlaying) {
+      phase.className = 'phase play';
+      phase.textContent = 'Play 중 — 함수가 처음 실행될 때마다 IL에서 기계어로 (JIT)';
+    } else {
+      phase.className = 'phase edit';
+      phase.textContent = '편집 중 — 고치고 저장하는 동안은 C#과 IL 사이만 오간다';
+    }
+
+    document.getElementById('colCs').innerHTML = FUNCS.map(functionName => {
+      const unsaved = sourceVersion[functionName] !== ilVersion[functionName];
+      return chipHtml('cs-' + functionName, `${functionName} v${sourceVersion[functionName]}`, unsaved ? 'dirty' : '', unsaved ? '저장 안 함' : '');
+    }).join('');
+
+    document.getElementById('ilTitle').textContent = `IL (Assembly-CSharp.dll · 빌드 #${dllBuild})`;
+    document.getElementById('colIl').innerHTML = FUNCS.map(functionName =>
+      chipHtml('il-' + functionName, `${functionName} v${ilVersion[functionName]}`, '', '')
+    ).join('');
+
+    document.getElementById('colMc').innerHTML = FUNCS.map(functionName => {
+      const compiled = machineCode[functionName];
+      if (!compiled) return chipHtml('mc-' + functionName, `${functionName} — 없음`, 'none', '');
+      return chipHtml('mc-' + functionName, `${functionName} v${compiled.version}`, '', '');
+    }).join('');
+
+    document.getElementById('arrowSave').className = 'arrow' + (lastArrow === 'save' ? ' on' : '');
+    document.getElementById('arrowJit').className = 'arrow' + (lastArrow === 'jit' ? ' on' : '');
+
+    document.getElementById('editBtn').disabled = isPlaying;
+    document.getElementById('saveBtn').disabled = isPlaying || !isDirty();
+    document.getElementById('playBtn').disabled = isPlaying;
+    document.getElementById('callBtn').disabled = !isPlaying;
+    document.getElementById('stopBtn').disabled = !isPlaying;
+
+    document.getElementById('loopLog').innerHTML = logLines.join('<br>');
+
+    if (flashCells.size) {
+      flashCells = new Set();
+      setTimeout(() => {
+        document.querySelectorAll('.chip.flash').forEach(chip => chip.classList.remove('flash'));
+      }, 700);
+    }
+  }
+
+  document.getElementById('editBtn').addEventListener('click', () => {
+    sourceVersion.Init++;
+    lastArrow = null;
+    flashCells.add('cs-Init');
+    pushLog(`Init 고침 → C#만 v${sourceVersion.Init}. IL과 기계어는 그대로. 아직 저장 안 해서 에디터는 모른다`);
+    renderLoop();
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    FUNCS.forEach(functionName => {
+      ilVersion[functionName] = sourceVersion[functionName];
+      flashCells.add('il-' + functionName);
+      if (machineCode[functionName]) flashCells.add('mc-' + functionName);
+    });
+    const hadMachineCode = Object.keys(machineCode).length > 0;
+    machineCode = {};
+    dllBuild++;
+    lastArrow = 'save';
+    pushLog(`<b>저장</b> → 첫 번째 컴파일(C# → IL). 고친 건 Init 하나인데 DLL째 다시 만듦 (빌드 #${dllBuild}). 네 함수 전부 다시 컴파일`);
+    pushLog(hadMachineCode
+      ? '　새 DLL을 올리면서 예전 기계어는 <b class="bad">전부 버림</b>. 고치는 게 아니다'
+      : '　기계어는 원래 없었으니 버릴 것도 없다');
+    renderLoop();
+  });
+
+  document.getElementById('playBtn').addEventListener('click', () => {
+    const hadMachineCode = Object.keys(machineCode).length > 0;
+    isPlaying = true;
+    callIndex = 0;
+    frameCount = 0;
+    machineCode = {};
+    lastArrow = null;
+    pushLog(`<b>Play</b> → IL(빌드 #${dllBuild})으로 시작. 기계어는 아직 하나도 없다`);
+    if (hadMachineCode) pushLog('　지난 Play의 기계어도 이어 쓰지 않는다. 기본 설정이면 Play에 들어갈 때 스크립트를 다시 불러오기 때문');
+    if (isDirty()) pushLog('　<span class="bad">저장 안 한 Init 고침은 IL에 없어서 이번 Play에 반영되지 않는다</span>');
+    renderLoop();
+  });
+
+  document.getElementById('callBtn').addEventListener('click', () => {
+    const functionName = callIndex < CALL_ORDER.length ? CALL_ORDER[callIndex] : 'Update';
+    callIndex++;
+    if (functionName === 'Update') frameCount++;
+    const when = functionName === 'Update' ? `${frameCount}프레임 ` : (functionName === 'Init' ? '시작 ' : '맞음 ');
+    if (!machineCode[functionName]) {
+      machineCode[functionName] = { version: ilVersion[functionName] };
+      flashCells.add('mc-' + functionName);
+      lastArrow = 'jit';
+      pushLog(`${when}${functionName}() → <b class="ok">처음 실행</b>: 두 번째 컴파일(IL → 기계어). IL(v${ilVersion[functionName]})을 기계어로 바꾸고 실행`);
+    } else {
+      lastArrow = null;
+      pushLog(`${when}${functionName}() → 바꿔 둔 기계어 그대로 실행 (변환 없음)`);
+    }
+    renderLoop();
+  });
+
+  document.getElementById('stopBtn').addEventListener('click', () => {
+    isPlaying = false;
+    lastArrow = null;
+    pushLog(`<b>Play 끔</b>. Die는 이번 판에 한 번도 실행되지 않아서 끝까지 기계어가 없었다`);
+    renderLoop();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', resetLoop);
+  resetLoop();
+})();
+</script>
+<script src="../assets/code-tips.js?v=3"></script>
+<script>
+CodeTips({
+  "NullTestEnemy": "09 실습용 적. MonoBehaviour 를 상속하고, TakeDamage 안에서 _hp 와 transform 을 만진다",
+  "TakeDamage": "적의 피해 메서드. 맞을 때만 실행되니 처음 맞는 순간에 JIT 가 기계어로 바꾼다",
+  "Assembly-CSharp.dll": "Editor 폴더 밖 스크립트를 컴파일한 IL 이 기본으로 담기는 파일. 저장할 때마다 파일째 새로 만든다",
+  "Assembly-CSharp-Editor.dll": "Editor 폴더 안 스크립트의 IL 이 담기는 파일",
+  ".asmdef": "어셈블리 정의 파일. 이 파일이 있는 폴더의 스크립트를 따로 된 DLL 로 컴파일한다",
+  "Die": "예시 적의 죽음 함수. 한 판 동안 한 번도 실행되지 않으면 JIT 가 끝까지 기계어로 바꾸지 않는다",
+  "Init": "발단의 예시 함수. 고쳐서 저장하면 IL 이 새로 만들어지고, 예전 기계어는 버려진다"
+});
+</script>
+</body>
+</html>
