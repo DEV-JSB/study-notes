@@ -83,7 +83,7 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
   <p>나만의 C# 컨벤션 중에 "Unity 오브젝트에는 <code>?.</code>를 쓰지 않는다"가 있다. 이유를 물으면 "Unity의 null은 null이 아니라서"까지만 말할 수 있었다. 오늘 그 이유를 빈손으로 꺼내 보니 이렇게 설명했다.</p>
   <blockquote>Destroy를 하면 완전히 Destroy가 된 게 아니다. 사라지려면 GC Collect가 되어야 하기 때문에, MonoBehaviour를 상속받은 오브젝트는 null 체크를 안심해서는 안 된다.</blockquote>
   <p>게임 장면으로 옮기면 이렇다. 적이 죽어서 <code>Destroy(enemy.gameObject)</code>를 불렀다. 다음 프레임에 다른 스크립트가 <code>enemy?.TakeDamage(10)</code>을 부른다. <code>?.</code>가 걸러 줄 거라 믿었지만 <code>TakeDamage</code>는 불렸고, 죽은 적의 체력이 깎였고, <code>transform</code>을 만지는 줄에서 <code>MissingReferenceException</code>이 났다.</p>
-  <p>왜 그런지 파 내려가 보니 null 이야기보다 아래에 <b>Unity가 두 언어, 두 세계로 나뉘어 돈다</b>는 구조가 있었다. 이 노트는 그 바닥을 정리한다. <code>?.</code>와 <code>==</code>가 왜 다르게 답하는지는 이 구조 위에서 Unity null 노트로 이어진다.</p>
+  <p>왜 그런지 파 내려가 보니 null 이야기보다 아래에 <b>Unity가 두 언어, 두 세계로 나뉘어 돈다</b>는 구조가 있었다. 이 노트는 그 바닥을 정리한다. <code>?.</code>와 <code>==</code>가 왜 다르게 답하는지는 이 구조 위에서 <a href="unity-null.html">Unity null 노트</a>로 이어진다.</p>
 </section>
 
 <section>
@@ -190,7 +190,7 @@ transform.position += Vector3.up * 0.1f;          // 본체에게 물어봐야 �
     <li>에러 없이 성공한 쪽이 더 위험하다. 죽은 적의 체력이 깎이고, 사망 처리가 한 번 더 돌면 보상이 두 번 나갈 수 있다</li>
   </ul>
   <p>발단의 처음 설명 "사라지려면 GC Collect가 되어야 한다"는 반만 맞았다. GC는 <b>아무 변수도 가리키지 않는</b> 껍데기만 치운다. <code>enemy</code> 필드가 껍데기를 붙잡고 있으면 GC가 몇 번 돌아도 껍데기는 남는다.</p>
-  <p>이 "껍데기만 남은" 상태를 Unity가 <code>==</code>로 어떻게 다루는지, 그리고 <code>?.</code>가 왜 그걸 못 거르는지는 Unity null 노트에서 다룬다.</p>
+  <p>이 "껍데기만 남은" 상태를 Unity가 <code>==</code>로 어떻게 다루는지, 그리고 <code>?.</code>가 왜 그걸 못 거르는지는 <a href="unity-null.html">Unity null 노트</a>에서 다룬다.</p>
 </section>
 
 <section class="card" aria-labelledby="try2">

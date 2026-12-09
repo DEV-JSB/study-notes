@@ -763,6 +763,7 @@
       'eca':             { title: '유니크 하나 = 표의 줄 하나 (ECA · SO 표)', summary: '사건 · 조건 · 효과로 쪼개고 SO 표에서 조립하기', url: SITE + 'unity/unique-mod-eca.html' },
       'two-worlds':      { title: 'Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계', summary: '플레이 중 두 세계는 서로 부른다, 오브젝트 하나 = C# 껍데기 + C++ 본체', url: SITE + 'unity/two-worlds.html' },
       'csharp-execution': { title: 'C# 코드가 실행되기까지 — 컴파일은 두 번, JIT와 AOT', summary: '저장할 때 C# → IL, 실행할 때 IL → 기계어(JIT는 함수가 처음 실행될 때), 저장하면 기계어 전부 버림', url: SITE + 'unity/csharp-execution.html' },
+      'unity-null':       { title: 'Unity null — ==는 본체를 묻고, ?. ?? is는 껍데기만 묻는다', summary: 'Unity가 바꾼 건 == != 뿐, ?. ?? is는 껍데기만 본다. 껍데기에 함수가 에러 없이 돌아 보상 두 번, 같은 프레임 != 통과, 인터페이스 변수', url: SITE + 'unity/unity-null.html' },
       'vocab':           { title: '영어 단어장', summary: '해석하다 막힌 표현만 모은 목록. 검색, 거르기, 뜻 가리고 시험하기', url: SITE + 'english/vocab.html' },
       'ocarina':         { title: '시간의 오카리나 리메이크 리뷰', summary: 'keep A from -ing를 반대로 읽은 실수, 분사구문·양보절', url: SITE + 'english/reading/2026-11-04-ocarina-remake.html' }
     };
@@ -777,8 +778,8 @@
       'angular-velocity': ['torque-skewer'],
       'force':            ['paper-drag', 'paper-aero-map', 'paper-influence'],
       'unreal':           ['unreal-pitfalls', 'projectf-log', 'paper-aero-map', 'paper-influence'],
-      'unity':            ['state-prop', 'observer', 'mediator', 'eca', 'two-worlds', 'csharp-execution'],
-      'csharp':           ['boxing', 'string-gc', 'bit-flag', 'ulong-key', 'compare-to', 'race-condition', 'float-precision', 'rounding-modulo', 'two-worlds', 'csharp-execution'],
+      'unity':            ['state-prop', 'observer', 'mediator', 'eca', 'two-worlds', 'csharp-execution', 'unity-null'],
+      'csharp':           ['boxing', 'string-gc', 'bit-flag', 'ulong-key', 'compare-to', 'race-condition', 'float-precision', 'rounding-modulo', 'two-worlds', 'csharp-execution', 'unity-null'],
       'cpp':              ['rounding-modulo'],
       'shader':           ['paper-bend'],
       // GAME SERVER
