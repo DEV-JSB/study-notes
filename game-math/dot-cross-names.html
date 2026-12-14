@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>내적·외적 이름 외우기 — 점은 숫자, 십자는 꼬챙이</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: one reading column; the one-line mnemonic first, then two side-by-side pictures (dot = one number, cross = a skewer), then lookup tables */
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
+  --fwd:#2f6fd0; --cos:#178a66; --sin:#d2552a; --plane:rgba(47,111,208,.12);
+  --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
+  --fwd:#6aa3f0; --cos:#4cc79c; --sin:#f08a5d; --plane:rgba(106,163,240,.16); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
+  --fwd:#6aa3f0; --cos:#4cc79c; --sin:#f08a5d; --plane:rgba(106,163,240,.16); color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1{font-size:28px;font-weight:500;margin:0;text-wrap:balance}
+h2{font-size:19px;font-weight:500;margin:0 0 8px;text-wrap:balance}
+p{margin:0;max-width:65ch}
+a{color:var(--cos)}
+.eyebrow{font-size:12px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.lead{color:var(--muted)}
+.def{border-left:3px solid var(--sin);padding:4px 0 4px 16px;font-size:18px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:640px){.pair{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.card h3{font-size:16px;font-weight:500;margin:0}
+.card .sym{font-family:var(--mono);font-size:22px}
+svg{width:100%;height:auto;display:block}
+.sub{font-size:14px;color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:13px}
+code{font-family:var(--mono);font-size:.92em}
+:not(pre)>code{overflow-wrap:anywhere}
+pre{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:0;overflow-x:auto;line-height:1.6}
+ul{margin:0;padding-left:20px}
+.c-cos{color:var(--cos)} .c-sin{color:var(--sin)}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">게임 수학 · 이름 외우기 · 2026-12-14</span>
+  <h1>내적·외적 이름 외우기 — 점은 숫자, 십자는 꼬챙이</h1>
+  <p class="lead">ProjectF 종이 5장(펄럭임)을 복기하다가 "cross가 내적, dot이 외적인가? 반댄가?"에서 멈췄습니다. 뜻은 알고 있는데 이름이 서로 바뀌어 나온 것이라, 이름만 붙잡는 노트를 따로 둡니다.</p>
+</header>
+
+<section>
+  <p class="def"><b class="c-cos">dot = 점(·) = 숫자 하나 = 내적</b><br><b class="c-sin">cross = 십자(×) = 꽂는 꼬챙이(화살표) = 외적</b></p>
+</section>
+
+<section aria-labelledby="s-pic">
+  <h2 id="s-pic">기호 모양 그대로</h2>
+  <div class="pair">
+    <div class="card">
+      <h3 class="c-cos"><span class="sym">A · B</span> &nbsp;dot · 내적</h3>
+      <svg viewBox="0 0 340 220" role="img" aria-label="화살표 A 위에 화살표 B의 그림자가 떨어지고, 그 그림자 길이가 숫자 하나로 나옴">
+        <defs><marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+        <line x1="50" y1="160" x2="223" y2="160" stroke="var(--cos)" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+        <line x1="223" y1="60" x2="223" y2="160" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 4"/>
+        <line x1="50" y1="160" x2="300" y2="160" stroke="var(--fwd)" stroke-width="2.5" marker-end="url(#ah1)"/>
+        <line x1="50" y1="160" x2="223" y2="60" stroke="var(--fg)" stroke-width="2.5" marker-end="url(#ah1)"/>
+        <circle cx="50" cy="160" r="4" fill="var(--fg)"/>
+        <text x="306" y="165" fill="var(--fwd)" font-size="14">A</text>
+        <text x="228" y="52" fill="var(--fg)" font-size="14">B</text>
+        <text x="136" y="184" fill="var(--cos)" font-size="13" text-anchor="middle">그림자 길이</text>
+        <text x="136" y="208" fill="var(--cos)" font-size="16" font-weight="500" text-anchor="middle">= 0.87 (숫자 하나)</text>
+      </svg>
+      <p class="sub">점 하나 = 숫자 하나. 결과에 방향이 없습니다.</p>
+    </div>
+    <div class="card">
+      <h3 class="c-sin"><span class="sym">A × B</span> &nbsp;cross · 외적</h3>
+      <svg viewBox="0 0 340 220" role="img" aria-label="화살표 A와 B가 놓인 판에 수직으로 꼬챙이 화살표가 꽂혀 있음">
+        <defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+        <line x1="150" y1="164" x2="150" y2="212" stroke="var(--sin)" stroke-width="3" stroke-dasharray="5 5" opacity=".6"/>
+        <polygon points="40,190 250,190 310,134 100,134" fill="var(--plane)" stroke="var(--line)" stroke-width="1"/>
+        <line x1="150" y1="164" x2="256" y2="164" stroke="var(--fwd)" stroke-width="2.5" marker-end="url(#ah2)"/>
+        <line x1="150" y1="164" x2="216" y2="140" stroke="var(--fg)" stroke-width="2.5" marker-end="url(#ah2)"/>
+        <line x1="150" y1="164" x2="150" y2="34" stroke="var(--sin)" stroke-width="3" marker-end="url(#ah2)"/>
+        <path d="M150 150 L162 150 L162 164" fill="none" stroke="var(--sin)" stroke-width="1"/>
+        <circle cx="150" cy="164" r="4" fill="var(--fg)"/>
+        <text x="262" y="169" fill="var(--fwd)" font-size="14">A</text>
+        <text x="222" y="138" fill="var(--fg)" font-size="14">B</text>
+        <text x="162" y="44" fill="var(--sin)" font-size="16" font-weight="500">꼬챙이 (화살표)</text>
+        <text x="162" y="64" fill="var(--sin)" font-size="13">A에도 직각, B에도 직각</text>
+      </svg>
+      <p class="sub">십자 = 꽂는 꼬챙이. 결과가 화살표라 방향이 있습니다.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="s-tbl">
+  <h2 id="s-tbl">표</h2>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>코드</th><th>이름</th><th>기호</th><th>결과</th><th>외우는 법</th></tr></thead>
+    <tbody>
+      <tr><td><code>dot</code></td><td><b class="c-cos">내적</b></td><td>A · B (점)</td><td><b>숫자 하나</b> (그림자 길이)</td><td>점 하나 = 숫자 하나</td></tr>
+      <tr><td><code>cross</code></td><td><b class="c-sin">외적</b></td><td>A × B (십자)</td><td><b>화살표</b> (두 화살표에 모두 직각인 축)</td><td>십자 = 꽂는 꼬챙이</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section aria-labelledby="s-what">
+  <h2 id="s-what">무엇을 알려 주나</h2>
+  <div class="tbl">
+  <table>
+    <thead><tr><th></th><th class="c-cos">내적 dot</th><th class="c-sin">외적 cross</th></tr></thead>
+    <tbody>
+      <tr><td>부호</td><td>+ 같은 쪽 / 0 직각 / − 반대쪽</td><td>(화살표라 방향으로 말함)</td></tr>
+      <tr><td>크기</td><td>그림자 길이 (둘 다 길이 1이면 −1~1)</td><td>얼마나 비스듬한가 (같은 줄이면 0, 직각이면 가장 김)</td></tr>
+      <tr><td>방향</td><td>없음 (숫자)</td><td><b>돌릴 축</b></td></tr>
+      <tr><td>순서를 바꾸면</td><td>같은 값</td><td><b>반대 방향</b></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section aria-labelledby="s-used">
+  <h2 id="s-used">이미 쓴 곳</h2>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>어디</th><th class="c-cos">내적</th><th class="c-sin">외적</th></tr></thead>
+    <tbody>
+      <tr><td><a href="radar-cone.html">GameMathLab 레이더</a></td><td>적이 내 앞 원뿔 안인가</td><td></td></tr>
+      <tr><td><a href="homing-turn.html">GameMathLab 유도 미사일</a></td><td>얼마나 돌아야 하나</td><td>어느 축으로 돌까</td></tr>
+      <tr><td><a href="../projectf/paper-drag.html">종이 공기저항 (4장)</a></td><td>미는 조각의 양 <code>dot(Vel, N)</code></td><td></td></tr>
+      <tr><td><a href="torque-skewer.html">종이 펄럭임 (5장)</a></td><td>어느 쪽으로, 얼마나 세게</td><td>어느 축으로</td></tr>
+      <tr><td><a href="../projectf/slope-settle.html">종이 바닥에 눕기 (8장)</a></td><td>faceSign — 앞면이냐 뒷면이냐</td><td>눕힐 축 <code>cross(N, flatN)</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section aria-labelledby="s-torque">
+  <h2 id="s-torque">같이 쓰면 — torque (5장)</h2>
+  <pre>float3 torque = dot(N, v) * cross(N, v) * FlipStrength;
+//              숫자        화살표        숫자</pre>
+  <p style="margin-top:10px">숫자 × 화살표 = 화살표. 외적이 준 축 화살표를 내적이 준 숫자만큼 늘이거나, 줄이거나, (음수면) 뒤집는다.</p>
+</section>
+
+<section aria-labelledby="s-names">
+  <h2 id="s-names">엔진·언어별 이름</h2>
+  <div class="tbl">
+  <table>
+    <thead><tr><th></th><th class="c-cos">내적</th><th class="c-sin">외적</th></tr></thead>
+    <tbody>
+      <tr><td>HLSL (Niagara)</td><td><code>dot(A, B)</code></td><td><code>cross(A, B)</code></td></tr>
+      <tr><td>UE C++</td><td><code>FVector::DotProduct(A, B)</code> 또는 <code>A | B</code></td><td><code>FVector::CrossProduct(A, B)</code> 또는 <code>A ^ B</code></td></tr>
+      <tr><td>Unity C#</td><td><code>Vector3.Dot(a, b)</code></td><td><code>Vector3.Cross(a, b)</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>더 보기</h2>
+  <ul>
+    <li><a href="dot-product.html">내적 (Dot Product)</a> — 그림자 길이로 이해하기</li>
+    <li><a href="cross-product.html">외적은 벡터 하나</a> — 방향은 회전축, 길이는 sin</li>
+    <li><a href="dot-cross.html">내적은 숫자, 외적은 화살표</a> — cos와 sin으로 보기</li>
+    <li><a href="torque-skewer.html">꼬챙이로 보는 torque</a> — 내적 × 외적을 3D로 돌려 보기</li>
+  </ul>
+</section>
+</main>
+
+<script src="../assets/code-tips.js?v=3"></script>
+<script>
+CodeTips({
+  "dot": "내적. 점(·) 하나 = 숫자 하나. 두 화살표가 같은 쪽을 보는 정도, 길이 1끼리면 그림자 길이",
+  "cross": "외적. 십자(×) = 꽂는 꼬챙이. 두 화살표 모두에 직각인 축 화살표",
+  "float3": "숫자 세 개짜리 화살표 (x, y, z). HLSL 이름. UE의 FVector, Unity의 Vector3",
+  "torque": "종이를 비트는 축 화살표. 외적이 축을 정하고, 내적이 세기와 앞뒤를 정함",
+  "N": "종이 법선. 종이 윗면이 가리키는 방향, 길이 1인 화살표",
+  "v": "종이 속도 화살표 (떨어지는 쪽)",
+  "Vel": "종이 속도 화살표",
+  "flatN": "종이가 누울 바닥의 법선 방향 화살표",
+  "FlipStrength": "비트는 세기 (INPUT). 크면 더 세게 펄럭임",
+  "FVector::DotProduct": "UE C++의 내적. 결과는 숫자(float) 하나",
+  "FVector::CrossProduct": "UE C++의 외적. 결과는 축 화살표(FVector)",
+  "Vector3.Dot": "Unity C#의 내적. 결과는 숫자(float) 하나",
+  "Vector3.Cross": "Unity C#의 외적. 결과는 축 화살표(Vector3)"
+});
+</script>
+</body>
+</html>
