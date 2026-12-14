@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>종이 구현 정리</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
+  --n:#6a5fd0; --vel:#6b7280; --vn:#2f6fd0; --vt:#c9821b; --out:#178a66; --warn:#d2552a; --paper:#b9b4a6;
+  --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
+  --n:#a59cf0; --vel:#a3a9b4; --vn:#6aa3f0; --vt:#f0b050; --out:#4cc79c; --warn:#f08a5d; --paper:#8a8578; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
+  --n:#a59cf0; --vel:#a3a9b4; --vn:#6aa3f0; --vt:#f0b050; --out:#4cc79c; --warn:#f08a5d; --paper:#8a8578; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding:32px 16px 56px}
+main{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:36px}
+h1{font-size:28px;font-weight:500;margin:0}
+h2{font-size:21px;font-weight:500;margin:0 0 6px}
+h3{font-size:16px;font-weight:500;margin:14px 0 6px}
+p{margin:0 0 8px;max-width:68ch}
+.eyebrow{font-size:12px;letter-spacing:.06em;color:var(--muted)}
+.lead{color:var(--muted)}
+.lab{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.ctrl{display:grid;grid-template-columns:170px 1fr 54px;gap:10px;align-items:center;font-size:14px;color:var(--muted)}
+@media (max-width:560px){.ctrl{grid-template-columns:1fr 54px}.ctrl label{grid-column:1/-1}}
+input[type=range]{width:100%;accent-color:var(--n)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.out{font-family:var(--mono);font-size:14px;line-height:1.9}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:13px;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--muted)}
+svg{width:100%;height:auto;display:block}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:13px}
+code{font-family:var(--mono);font-size:.92em}
+pre{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:6px 0;overflow-x:auto}
+.say{border-left:3px solid var(--out);padding:4px 0 4px 14px;color:var(--fg)}
+.say small{display:block;color:var(--muted)}
+.todo{border-left:3px solid var(--warn);padding:4px 0 4px 14px;color:var(--muted)}
+nav a{color:var(--vn)}
+section.ch{border-top:1px solid var(--line);padding-top:22px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <span class="eyebrow">ProjectF · 파레이돌리아 종이 연출 · 2026-12-02 정리</span>
+  <h1>종이 구현 정리 (0~5장)</h1>
+  <p class="lead">종이 한 장의 일생 순서대로. 0~4장은 작업자가 자기 말로 설명해서 통과한 내용이고, 5장은 아직 복기 전 미리 보기입니다. 글 버전 <a href="paper-guide.md">paper-guide.md</a>, 장별 원본 기록 <a href="paper-notebook.md">paper-notebook.md</a></p>
+</header>
+
+<section>
+  <div class="tbl"><table>
+    <thead><tr><th>장</th><th>이름</th><th>한 줄</th><th>어디</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>지도</td><td>시스템 안의 이미터 하나가 종이 150장을 찍어 내고 규칙을 적용</td><td>NS_PaperField</td></tr>
+      <tr><td>1</td><td>회전(Q)과 N</td><td>N = 처음 위를 종이 회전값만큼 돌린 것</td><td>PaperAero 맨 위</td></tr>
+      <tr><td>2</td><td>태어날 때</td><td>랜덤 방향 + 살짝 기울기 + 살짝 띄우기</td><td>PaperSpawnInit</td></tr>
+      <tr><td>3</td><td>떨어지기</td><td>중력 → 속도 → 위치</td><td>PaperSim</td></tr>
+      <tr><td>4</td><td>판 공기저항</td><td>나누기 → 따로 깎기 → 합치기</td><td>PaperAero</td></tr>
+      <tr><td>5</td><td>펄럭임 (미리 보기)</td><td>외적 = 축, 내적 = 방향과 세기, 관성으로 지나쳐서 왔다 갔다</td><td>PaperAero</td></tr>
+      <tr><td>6~11</td><td>다음</td><td>회전 쌓기, 바닥 찾기·착지, 바닥에 눕기, 발 반응, 휨, 왜 이 기술인가 + 한계</td><td></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="ch">
+  <h2>0장. 지도</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>층</th><th>뭐냐</th><th>우리 것</th><th>Unity로 치면</th></tr></thead>
+    <tbody>
+      <tr><td>시스템</td><td>레벨에 놓는 이펙트 하나</td><td><code>NS_PaperField</code></td><td>파티클들을 자식으로 가진 GameObject</td></tr>
+      <tr><td>이미터</td><td>파티클을 찍어 내는 틀 + 규칙</td><td><code>PaperEmitter</code> (CPU Sim)</td><td>Particle System 컴포넌트 하나</td></tr>
+      <tr><td>파티클</td><td>찍혀 나온 하나하나</td><td>종이 한 장 (150장)</td><td>입자 하나</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>이미터 안 단계</th><th>언제</th><th>들어 있는 것 (위 → 아래 순서)</th></tr></thead>
+    <tbody>
+      <tr><td>Particle Spawn</td><td>한 장이 태어날 때 한 번 (각 종이의 Start)</td><td>Initialize Particle, Shape Location, <b>PaperSpawnInit</b>, Set PaperBend·FloorN</td></tr>
+      <tr><td>Particle Update</td><td>한 장마다 매 프레임 (각 종이의 Update)</td><td>PaperInfluence ×2 → <b>PaperAero</b> → <b>PaperSim</b> → Dynamic Material Parameters</td></tr>
+      <tr><td>Render</td><td>그리기</td><td>Mesh Renderer (SM_Paper1 + M_Paper1)</td></tr>
+    </tbody>
+  </table></div>
+  <p>값은 파티클마다 <b>속성</b> 칸(<code>PARTICLES Position</code>, <code>Velocity</code>, <code>MeshOrientation</code>, <code>Landed</code> …)에 저장되고, 스크래치 모듈은 Map Get으로 꺼내 Custom HLSL로 계산한 뒤 Map Set으로 다시 넣습니다.</p>
+  <p class="say">"종이 이펙트는 종이 여러장을 세팅하고 컨트롤 하는 이미터 가 있습니다?"<small>작업자 · 아직 덧붙일 것: 맨 위 시스템, 태어날 때 한 번 / 매 프레임 구분</small></p>
+</section>
+
+<section class="ch">
+  <h2>1장. 종이의 회전(Q)과 바라보는 방향(N)</h2>
+  <pre>float3 up = float3(0, 0, 1);
+float3 t  = 2.0f * cross(Q.xyz, up);
+N = up + Q.w * t + cross(Q.xyz, t);</pre>
+  <div class="lab">
+    <svg id="w1" viewBox="0 0 680 260" role="img" aria-label="종이를 기울이면 종이에 꽂은 N이 같이 돈다"></svg>
+    <div class="ctrl"><label for="w1a">종이 회전 (Q)</label><input id="w1a" type="range" min="-180" max="180" value="30"><span class="num" id="w1ao"></span></div>
+    <p class="out" id="w1o"></p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>무엇</th><th>설명</th><th>층</th></tr></thead>
+    <tbody>
+      <tr><td><code>Q</code></td><td>종이 한 장의 회전값. 속성 <code>PARTICLES MeshOrientation</code> → Map Get → HLSL 입력 핀 <code>Q</code>. Mesh Renderer도 이 값으로 그림</td><td>1층</td></tr>
+      <tr><td><code>up</code></td><td>메시가 회전 없이 놓였을 때 앞면이 보는 방향 (SM_Paper1은 누운 모양이라 위)</td><td>1층</td></tr>
+      <tr><td><code>N</code></td><td>up을 Q만큼 돌린 것 = 종이가 바라보는 방향, 길이 1. Unity <code>transform.up</code></td><td>1층</td></tr>
+      <tr><td>아래 두 줄</td><td>UE 5.4 <code>FQuat::RotateVector</code>와 줄 단위로 같음 (Quat.h 1196줄). Niagara HLSL엔 RotateVector가 없어서 옮김</td><td>2층</td></tr>
+      <tr><td><code>2.0f</code>, <code>cross</code></td><td>쿼터니언은 절반 각도로 저장 → 2를 곱해 온전히 돌림. cross = 축 둘레로 돌릴 "옆 방향"</td><td>3층</td></tr>
+    </tbody>
+  </table></div>
+  <p>N은 공기저항(4장)의 기준선이고 펄럭임(5장)·눕기(8장)에도 씁니다. <b>중력과는 상관없습니다.</b></p>
+  <p class="say">"N 은 종이가 바라보고 있는 방향" · "Mesh 의 회전값을 받아서, 수식을 통해서 종이가 바라보고 있는 방향 N 을 구했다"<small>작업자 · Q. 메시가 앞면이 +X를 보도록 서 있으면? → "up 이 부분을 바꾸면 될듯! (1,0,0)" ✅</small></p>
+</section>
+
+<section class="ch">
+  <h2>2장. 태어날 때</h2>
+  <pre>float h = radians(YawDeg)  * 0.5f;
+float t = radians(TiltDeg) * 0.5f;
+float sy = sin(h);  float cy = cos(h);
+float sx = sin(t);  float cx = cos(t);
+OutQuat = float4(cy*sx, sy*sx, cx*sy, cx*cy);
+OutPos = InPos + float3(0,0,Lift);</pre>
+  <div class="tbl"><table>
+    <thead><tr><th>정하는 것</th><th>값</th><th>이유</th></tr></thead>
+    <tbody>
+      <tr><td>YawDeg</td><td>0~360° 랜덤</td><td>전부 같은 방향이면 기계로 찍은 듯 보임</td></tr>
+      <tr><td><b>TiltDeg</b></td><td>±25° 랜덤</td><td>자연스러움 + <b>완전히 평평하면 펄럭임(5장)도 옆 미끄러짐(4장)도 시작 안 됨</b></td></tr>
+      <tr><td>Lift</td><td>조금, 랜덤</td><td>같은 높이에 겹친 종이가 깜빡이는 것(Z-파이팅) 막기</td></tr>
+    </tbody>
+  </table></div>
+  <p><code>OutQuat</code> → <code>PARTICLES MeshOrientation</code> = 1장의 Q를 처음 만드는 곳. <code>* 0.5f</code>는 1장의 절반 각도 저장. sin·cos 네 개는 "Yaw + Tilt"를 쿼터니언 하나로 합치는 공식(3층).</p>
+  <p class="say">"랜덤한 각도 YawDeg 를 통해서 랜덤값으로 종이를 회전시키고, … 랜덤한 각으로 기울기를 준다"<small>작업자 · Q. TiltDeg가 0이면? → "평평하면 펄럭임을 볼 수 없기 때문에, Lift 를 통해서 종이들마다 높이 차이를 준다" ✅</small></p>
+</section>
+
+<section class="ch">
+  <h2>3장. 떨어지기 — 중력 → 속도 → 위치</h2>
+  <pre>OutPos = InPos;
+OutVel = InVel;
+OutVel.z = InVel.z - (Gravity * DeltaTime);   // 중력 → 속도 (아래로만)
+OutPos += OutVel * DeltaTime;                  // 속도 → 위치 (거리 = 속력 × 시간)</pre>
+  <div class="tbl"><table>
+    <thead><tr><th>방식</th><th>결과</th></tr></thead>
+    <tbody>
+      <tr><td>중력 → 속도 → 위치 (지금)</td><td>점점 빨라짐, 공기저항의 옆 미끄러짐·발차기도 위치에 반영됨</td></tr>
+      <tr><td>중력을 위치에 바로 빼기</td><td>일정한 속도로 수직으로만</td></tr>
+    </tbody>
+  </table></div>
+  <p><code>× DeltaTime</code>은 "1초에 이만큼"을 이번 프레임 시간만큼만 쓰기 위해서입니다. 모듈 순서는 PaperAero(공기저항으로 속도 깎기) → PaperSim(중력 더하고 이동).</p>
+  <p class="say">"중력이 떨어지는 힘이고, 그 힘을 기반으로 DeltaTime 을 통해 매 프레임 움직여야할 크기를 정해서 매 프레임 아래방향으로 내린다"<small>작업자 · Q. 중력을 위치에 바로 빼면? → "무조건 수직으로만 떨어지겠지!" ✅</small></p>
+</section>
+
+<section class="ch">
+  <h2>4장. 판 공기저항 — 나누기 → 따로 깎기 → 합치기</h2>
+  <pre>float3 vn = dot(Vel, N) * N;                              // 나누기: 뚫는 조각
+float3 vt = Vel - vn;                                     // 나누기: 미끄러지는 조각 (나머지)
+float keepN = max(0.0f, 1.0f - NormalDrag * DeltaTime);   // 따로 깎기: 뚫는 조각 87% 남김
+float keepT = max(0.0f, 1.0f - PlaneDrag  * DeltaTime);   // 따로 깎기: 미끄러지는 조각 99% 남김
+OutVel = vn * keepN + vt * keepT;                         // 합치기</pre>
+  <div class="lab">
+    <svg id="w4" viewBox="0 0 680 330" role="img" aria-label="속도를 뚫는 조각과 미끄러지는 조각으로 나누고 따로 깎아 합친 방향"></svg>
+    <div class="ctrl"><label for="w4a">종이 기울기</label><input id="w4a" type="range" min="0" max="90" value="45"><span class="num" id="w4ao"></span></div>
+    <div class="ctrl"><label for="w4n">뚫는 조각 남김 (keepN)</label><input id="w4n" type="range" min="0" max="1" step="0.01" value="0.87"><span class="num" id="w4no"></span></div>
+    <div class="ctrl"><label for="w4t">미끄러지는 조각 남김 (keepT)</label><input id="w4t" type="range" min="0" max="1" step="0.01" value="0.99"><span class="num" id="w4to"></span></div>
+    <div class="btns">
+      <button data-w4="0.5,0.5">같은 비율 (기본 Drag 모듈)</button>
+      <button data-w4="0.87,0.99">지금 코드 1프레임</button>
+      <button data-w4="0.02,0.79">0.5초 뒤쯤</button>
+    </div>
+    <p class="out" id="w4o"></p>
+  </div>
+  <h3>내적으로 vn 구하기 — 자와 목표</h3>
+  <p><code>dot(Vel, N)</code>은 길이 1인 <b>N을 자</b>로 놓고 <b>Vel(목표)</b>의 그림자 길이를 잰 것, 즉 Vel이 N 방향으로 <b>얼마만큼 가고 있나</b>입니다. 거기에 <code>× N</code>을 하면 그 길이만큼의 N 방향 화살표가 됩니다. Vel은 빠르기가 필요해서 일부러 normalize하지 않으므로 내적이 −1~1을 넘습니다. 자세히는 <a href="../game-math/dot-product.html">내적 노트의 12-02 보완</a>.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>깎는 방식</th><th>합친 방향 (45°, Vel = 6시)</th></tr></thead>
+    <tbody>
+      <tr><td>뚫는 조각(7시 반)만 많이 깎음 — 지금 코드</td><td>6시 → 5시 쪽 → 결국 4시 반 (종이를 따라 옆으로)</td></tr>
+      <tr><td><b>같은 비율로 깎음</b></td><td><b>6시 그대로</b> = 기본 Drag 모듈 = 쇠구슬처럼</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>그래서 Custom HLSL입니다.</b> 기본 Drag는 속도 전체에 숫자 하나를 곱해서 방향이 바뀌지 않습니다. 종이처럼 옆으로 미끄러지려면 방향별로 다르게 깎는 코드가 필요했습니다.</p>
+  <p class="say">"얼만큼 남길 것이냐를 통해서 … 더 역동적이거나, 잔잔한 움직임을 연출해낼수도 있는거다?" · "10보다 작고… 방향은 약간.. 8시방향?" · "4~5시 방향으로 틀겠다!" · "6시에서 5시로 살짝"<small>작업자 · Q. 같은 비율로 깎으면? → "6시 방향..!" ✅</small></p>
+</section>
+
+<section class="ch">
+  <h2>5장. 펄럭임 — 미리 보기</h2>
+  <p class="todo">아직 복기 전입니다. 다음 시간에 작업자 말로 설명하면 통과 기록을 붙입니다.</p>
+  <pre>float3 v = Vel * 0.01f;                                       // cm/s → m/s (숫자 크기 줄이기)
+float3 torque = dot(N, v) * cross(N, v) * FlipStrength;       // 회전 힘
+float keepSpin = max(0.0f, 1.0f - SpinDrag * DeltaTime);      // 회전 속도 남는 비율
+
+OutAngVel = (AngVel + torque * DeltaTime) * keepSpin * air + settle * Landed;</pre>
+  <div class="tbl"><table>
+    <thead><tr><th>부분</th><th>정하는 것</th><th>이미 아는 것</th></tr></thead>
+    <tbody>
+      <tr><td><code>cross(N, v)</code> 방향</td><td><b>어떤 축으로</b> 돌지 (N과 v에 모두 직각)</td><td>1장 cross, 미사일 회전축</td></tr>
+      <tr><td><code>cross(N, v)</code> 길이</td><td>얼마나 비스듬한가 (같은 줄이면 0)</td><td></td></tr>
+      <tr><td><code>dot(N, v)</code> 부호</td><td><b>어느 쪽으로</b> 돌지</td><td>내적 부호 = 앞/뒤</td></tr>
+      <tr><td><code>dot(N, v)</code> 크기</td><td>바람을 얼마나 정면으로 받나</td><td>4장 뚫는 양</td></tr>
+      <tr><td><code>AngVel + torque × dt</code></td><td>힘이 회전 <b>속도</b>에 쌓임 → 관성</td><td>3장 중력 → 속도</td></tr>
+      <tr><td><code>keepSpin</code></td><td>회전 속도를 조금씩 깎아 잦아들게</td><td>4장 keep</td></tr>
+    </tbody>
+  </table></div>
+  <div class="lab">
+    <svg id="w5" viewBox="0 0 680 300" role="img" aria-label="떨어지는 종이가 회전 힘과 관성으로 왔다 갔다 하는 모습과 각도 그래프"></svg>
+    <div class="ctrl"><label for="w5a">처음 기울기</label><input id="w5a" type="range" min="0" max="80" value="25"><span class="num" id="w5ao"></span></div>
+    <div class="ctrl"><label for="w5f">FlipStrength</label><input id="w5f" type="range" min="0" max="60" value="30"><span class="num" id="w5fo"></span></div>
+    <div class="ctrl"><label for="w5s">SpinDrag</label><input id="w5s" type="range" min="0" max="6" step="0.5" value="3"><span class="num" id="w5so"></span></div>
+    <div class="btns"><button id="w5go">놓기</button><button id="w5rs">처음으로</button></div>
+    <p class="out" id="w5o"></p>
+    <p style="font-size:13px;color:var(--muted)">단순화: 떨어지는 방향(v)을 아래로 고정하고 회전만 봅니다. 실제로는 4장의 옆 미끄러짐이 같이 일어납니다. 처음 기울기를 0으로 놓고 놓아 보세요. SpinDrag를 0~1로 낮추면 왔다 갔다(펄럭)가 더 잘 보입니다.</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>종이</th><th>dot(N, v)</th><th>cross 길이</th><th>회전 힘</th></tr></thead>
+    <tbody>
+      <tr><td>누워서 떨어짐</td><td>최대</td><td><b>0</b></td><td>0 — 안 돎</td></tr>
+      <tr><td>칼날처럼 섬</td><td><b>0</b></td><td>최대</td><td>0 — 안 돎</td></tr>
+      <tr><td>비스듬함</td><td>있음</td><td>있음</td><td>돎 (45° 근처가 가장 셈)</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>왜 "펄럭"이 되나</b>: 회전 힘은 N을 v와 −v 중 가까운 쪽으로 돌려 넓은 면으로 공기를 받게 합니다(<a href="../game-math/torque-skewer.html">꼬챙이 노트</a>). 그런데 힘이 회전 속도에 쌓이니 관성으로 지나치고, 지나치면 반대로 돌리는 힘이 생겨 왔다 갔다 합니다. keepSpin이 그걸 점점 잦아들게 합니다. <code>* air</code>라서 공중일 때만이고, 바닥에서는 <code>settle * Landed</code>가 대신합니다(8장).</p>
+</section>
+</main>
+
+<script>
+(function(){
+function arw(x1,y1,x2,y2,col,w){var a=Math.atan2(y2-y1,x2-x1),h=11,l=Math.hypot(x2-x1,y2-y1);var hd=l>8?'<polygon points="'+x2+','+y2+' '+(x2-h*Math.cos(a-0.45))+','+(y2-h*Math.sin(a-0.45))+' '+(x2-h*Math.cos(a+0.45))+','+(y2-h*Math.sin(a+0.45))+'" fill="'+col+'"/>':'';return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round"/>'+hd;}
+function tx(x,y,t,col,anc){return '<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="14" font-weight="500" text-anchor="'+(anc||'start')+'">'+t+'</text>';}
+function el(id){return document.getElementById(id);}
+
+/* 1장: 종이 회전 → N */
+var w1=el('w1'),w1a=el('w1a');
+function d1(){var deg=+w1a.value,r=deg*Math.PI/180,ox=340,oy=140,L=110;
+el('w1ao').textContent=deg+'°';
+var nx=Math.sin(r),ny=Math.cos(r),px=Math.cos(r),py=-Math.sin(r);
+var g='<line x1="'+(ox-px*130)+'" y1="'+(oy+py*130)+'" x2="'+(ox+px*130)+'" y2="'+(oy-py*130)+'" stroke="var(--paper)" stroke-width="8" stroke-linecap="round"/>';
+g+='<line x1="'+(ox-130)+'" y1="'+oy+'" x2="'+(ox+130)+'" y2="'+oy+'" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 5"/>';
+g+=arw(ox,oy,ox,oy-L*0.8,'var(--line)',3)+tx(ox+6,oy-L*0.8,'처음 up (0,0,1)','var(--muted)');
+g+=arw(ox,oy,ox+nx*L,oy-ny*L,'var(--n)',5)+tx(ox+nx*L+(nx<0?-8:8),oy-ny*L+(ny<0?18:-6),'N','var(--n)',nx<0?'end':'start');
+g+=tx(20,250,'회색 판 = 종이 (옆에서 본 모습), 점선 = 처음 누운 자리','var(--muted)');
+w1.innerHTML=g;
+el('w1o').textContent='N = ('+nx.toFixed(2)+', '+ny.toFixed(2)+')   길이 1   '+(Math.abs(ny)<0.05?'→ 종이가 섬, N이 옆을 봄':ny<0?'→ 뒷면이 위로 (N이 아래쪽)':'→ 앞면이 위쪽');}
+w1a.addEventListener('input',d1);d1();
+
+/* 4장: 나누기 → 깎기 → 합치기 */
+var w4=el('w4'),w4a=el('w4a'),w4n=el('w4n'),w4t=el('w4t');
+function clock(x,yup){var a=Math.atan2(x,yup)*180/Math.PI;if(a<0)a+=360;var h=Math.round(a/15)/2;if(h===0)h=12;var w=Math.floor(h);if(w===0)w=12;return h%1===0?w+'시':w+'시 반';}
+function d4(){var deg=+w4a.value,r=deg*Math.PI/180,kN=+w4n.value,kT=+w4t.value,ox=340,oy=40,s=17;
+el('w4ao').textContent=deg+'°';el('w4no').textContent=kN.toFixed(2);el('w4to').textContent=kT.toFixed(2);
+var N=[Math.sin(r),Math.cos(r)],V=[0,-10],d=V[0]*N[0]+V[1]*N[1];
+var vn=[d*N[0],d*N[1]],vt=[V[0]-vn[0],V[1]-vn[1]];
+var A=[vt[0]*kT,vt[1]*kT],B=[A[0]+vn[0]*kN,A[1]+vn[1]*kN];
+var P=[Math.cos(r),-Math.sin(r)];
+var g='<line x1="'+(ox-P[0]*120)+'" y1="'+(oy+P[1]*120)+'" x2="'+(ox+P[0]*120)+'" y2="'+(oy-P[1]*120)+'" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" opacity="0.8"/>';
+g+=arw(ox,oy,ox+N[0]*50,oy-N[1]*50,'var(--n)',3)+tx(ox+N[0]*50+6,oy-N[1]*50,'N','var(--n)');
+g+=arw(ox,oy,ox+V[0]*s,oy-V[1]*s,'var(--vel)',2)+tx(ox+8,oy-V[1]*s+18,'원래 Vel (6시)','var(--vel)');
+g+=arw(ox,oy,ox+A[0]*s,oy-A[1]*s,'var(--vt)',5)+tx(ox+A[0]*s+10,oy-A[1]*s,'미끄러지는 조각','var(--vt)');
+g+=arw(ox+A[0]*s,oy-A[1]*s,ox+B[0]*s,oy-B[1]*s,'var(--vn)',5)+tx(ox+B[0]*s-10,oy-B[1]*s+16,'뚫는 조각','var(--vn)','end');
+g+=arw(ox,oy,ox+B[0]*s,oy-B[1]*s,'var(--out)',6);
+w4.innerHTML=g;
+var side=B[0];
+el('w4o').innerHTML='dot(Vel, N) = '+d.toFixed(1)+'   뚫는 조각 '+Math.abs(d).toFixed(1)+' · 미끄러지는 조각 '+Math.hypot(vt[0],vt[1]).toFixed(1)+'<br>초록(OutVel) = 옆 '+side.toFixed(2)+', 아래 '+(-B[1]).toFixed(2)+'  → '+(Math.abs(side)<0.05?'6시 그대로 (옆으로 안 감)':(clock(B[0],B[1])==='6시'?'6시에서 살짝 '+(side>0?'5시':'7시')+' 쪽으로 기욺':clock(B[0],B[1])+' 쪽으로 기욺'));}
+[w4a,w4n,w4t].forEach(function(e){e.addEventListener('input',d4);});
+document.querySelectorAll('button[data-w4]').forEach(function(b){b.addEventListener('click',function(){var p=b.dataset.w4.split(',');w4n.value=p[0];w4t.value=p[1];d4();});});
+d4();
+
+/* 5장: 펄럭임 미니 시뮬레이션 (v 아래로 고정) */
+var w5=el('w5'),w5a=el('w5a'),w5f=el('w5f'),w5s=el('w5s'),ang=0,av=0,hist=[],timer=null;
+function reset5(){ang=+w5a.value*Math.PI/180;av=0;hist=[];stop5();draw5(0);}
+function stop5(){if(timer){clearInterval(timer);timer=null;el('w5go').textContent='놓기';}}
+function torque(a){var F=+w5f.value;return F*Math.sin(a)*Math.cos(a);}
+function step5(){var dt=1/60,keep=Math.max(0,1-(+w5s.value)*dt);var tq=torque(ang);av=(av+tq*dt)*keep;ang-=av*dt;hist.push(ang);if(hist.length>240)hist.shift();draw5(tq);}
+function draw5(tq){var ox=170,oy=150,deg=ang*180/Math.PI;
+el('w5ao').textContent=w5a.value+'°';el('w5fo').textContent=w5f.value;el('w5so').textContent=w5s.value;
+var N=[Math.sin(ang),Math.cos(ang)],P=[Math.cos(ang),-Math.sin(ang)];
+var g='<line x1="'+(ox-P[0]*100)+'" y1="'+(oy+P[1]*100)+'" x2="'+(ox+P[0]*100)+'" y2="'+(oy-P[1]*100)+'" stroke="var(--paper)" stroke-width="8" stroke-linecap="round"/>';
+g+=arw(ox,oy,ox+N[0]*70,oy-N[1]*70,'var(--n)',4)+tx(ox+N[0]*70+6,oy-N[1]*70,'N','var(--n)');
+g+=arw(ox,oy+10,ox,oy+110,'var(--vel)',2)+tx(ox+6,oy+110,'떨어지는 방향 v','var(--vel)');
+var gx=360,gy=150,gw=300,gh=110;
+g+='<line x1="'+gx+'" y1="'+gy+'" x2="'+(gx+gw)+'" y2="'+gy+'" stroke="var(--line)"/>'+tx(gx,gy-gh-8,'기울기 (위 +90°, 아래 −90°) · 시간 →','var(--muted)');
+g+='<line x1="'+gx+'" y1="'+(gy-gh)+'" x2="'+gx+'" y2="'+(gy+gh)+'" stroke="var(--line)"/>';
+if(hist.length>1){var pts=hist.map(function(a,i){var d=Math.max(-90,Math.min(90,a*180/Math.PI));return (gx+i*gw/240)+','+(gy-d/90*gh);}).join(' ');g+='<polyline points="'+pts+'" fill="none" stroke="var(--out)" stroke-width="2.5"/>';}
+w5.innerHTML=g;
+var dot=-Math.cos(ang),cr=Math.abs(Math.sin(ang));
+el('w5o').textContent='기울기 '+deg.toFixed(1)+'°   dot(N, v) '+dot.toFixed(2)+'   cross 길이 '+cr.toFixed(2)+'   회전 힘 '+tq.toFixed(2)+'   회전 속도 '+av.toFixed(2);}
+el('w5go').addEventListener('click',function(){if(timer){stop5();return;}el('w5go').textContent='멈춤';timer=setInterval(step5,1000/60);});
+el('w5rs').addEventListener('click',reset5);
+[w5a,w5f,w5s].forEach(function(e){e.addEventListener('input',function(){if(e===w5a)reset5();else draw5(torque(ang));});});
+reset5();
+})();
+</script>
+</body>
+</html>
