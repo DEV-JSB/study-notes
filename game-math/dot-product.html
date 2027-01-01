@@ -60,11 +60,23 @@ ul{margin:0;padding-left:20px}
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">ProjectF · 3단계 준비 · 2026-10-19</span>
   <h1>내적(Dot Product)은 그림자 길이다</h1>
-  <p class="lead">종이가 공기를 얼마나 정면으로 받는지 숫자 하나로 알아내는 도구. 화살표를 직접 돌려 보면서 1에서 -1까지 확인합니다.</p>
+  <p class="lead">종이가 공기를 얼마나 정면으로 받는지 숫자 하나로 알아내는 도구. 화살표를 직접 돌려 보면서 1에서 -1까지 확인하고, 화살표 길이가 1이 아닐 때 무엇이 달라지는지도 봅니다.</p>
 </header>
 
 <section>
   <p class="def">B를 위에서 비췄을 때, A 위에 떨어지는 그림자 길이 = <code>dot(A, B)</code></p>
+</section>
+
+<section class="lab" style="gap:8px">
+  <h2 style="margin:0">이 노트에서 볼 것 — 두 화살표의 길이에 따라</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>두 화살표</th><th>결과</th><th>어디서</th></tr></thead>
+    <tbody>
+      <tr><td><b>둘 다 길이 1</b></td><td>−1 ~ 1 (얼마나 같은 쪽인가)</td><td><a href="#l1">실험 1</a>, <a href="#angles">각도별 값</a></td></tr>
+      <tr><td><b>하나만 길이 1</b></td><td>다른 쪽의 그림자 길이 (그 방향으로 얼마만큼)</td><td><a href="#sizes">크기가 1이 아니면</a>, <a href="#l3">실험 3</a>, <a href="#l4">실험 4</a></td></tr>
+      <tr><td><b>둘 다 길이 1이 아님</b></td><td>아무 숫자. 부호(앞/뒤)만 믿을 수 있음</td><td><a href="#sizes">크기가 1이 아니면</a></td></tr>
+    </tbody>
+  </table></div>
 </section>
 
 <section class="lab" aria-labelledby="l1">
@@ -113,7 +125,7 @@ ul{margin:0;padding-left:20px}
 </section>
 
 <section>
-  <h2>각도별 값</h2>
+  <h2 id="angles">각도별 값</h2>
   <div class="tbl"><table>
     <thead><tr><th>B 각도</th><th>그림자</th><th>dot</th><th>뜻</th></tr></thead>
     <tbody>
@@ -128,6 +140,73 @@ ul{margin:0;padding-left:20px}
     <li><b>양수</b>면 같은 쪽, <b>0</b>이면 직각, <b>음수</b>면 반대쪽</li>
     <li>45°와 315°는 둘 다 0.71. 내적은 <b>왼쪽으로 꺾였는지 오른쪽인지 모른다</b>. 그건 외적(Cross)이 알려준다</li>
   </ul>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">2026-12-02 보완 · 종이 공기저항 복기에서</span>
+  <h2 id="sizes">크기가 1이 아니면 — 그림자가 길어진다</h2>
+  <p>위 실험은 두 화살표가 모두 길이 1이었습니다. 그래서 −1~1이 나왔습니다. 한쪽이 길면 그림자도 그만큼 길어집니다.</p>
+  <p class="def">dot(A, B) = (길이 1끼리의 내적, −1~1) × A의 길이 × B의 길이</p>
+  <div class="tbl"><table>
+    <thead><tr><th>두 화살표</th><th>계산 예 (같은 칸끼리 곱해서 더하기)</th><th>결과 범위</th><th>뜻</th><th>언제 쓰나</th><th>쓴 곳</th></tr></thead>
+    <tbody>
+      <tr><td><b>둘 다 길이 1</b></td><td class="num">(1,0)·(1,0) = 1</td><td>−1 ~ 1 (= cos)</td><td>얼마나 같은 쪽을 보나 (각도)</td><td>범위 판정: "앞 45° 안인가" → 0.71과 비교</td><td>GameMathLab 레이더 터렛 (<code>GetSafeNormal()</code> 후 내적)</td></tr>
+      <tr><td><b>하나만 길이 1</b> (자)</td><td class="num">(10,0)·(1,0) = 10</td><td>−(다른 쪽 길이) ~ +(다른 쪽 길이)</td><td>다른 쪽의 <b>그림자 길이</b> = 자 방향으로 얼마만큼 가나</td><td>속도를 조각내기, 한 방향 성분만 꺼내기</td><td>종이 공기저항 <code>vn = dot(Vel, N) * N</code> (N만 길이 1)</td></tr>
+      <tr><td><b>둘 다 길이 1이 아님</b></td><td class="num">(10,0)·(2,0) = 20</td><td>−(두 길이의 곱) ~ +(두 길이의 곱)</td><td>크기만으로는 뜻이 애매. <b>부호는 믿을 수 있음</b> (길이는 항상 +라 부호를 못 바꿈)</td><td>앞이냐 뒤냐만 볼 때 (normalize를 아낄 수 있음)</td><td>부호만 쓰는 곳 (faceSign 같은 앞/뒤 판정)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sub">"하나만 길이 1"이 가장 헷갈리는 경우입니다. 길이 1인 쪽이 <b>자(기준)</b>, 나머지가 <b>재는 쪽(목표)</b>이고, 결과는 자 위에 떨어진 재는 쪽의 그림자 길이입니다.</p>
+</section>
+
+<section class="lab" aria-labelledby="l3">
+  <h2 id="l3">실험 3 · 막대를 길게 하면</h2>
+  <svg id="dl3" viewBox="0 0 680 320" role="img" aria-label="길이 1인 N 위에 A의 그림자. A가 길어지면 그림자도 길어짐"></svg>
+  <div class="ctrl"><label for="dl3a">A의 각도</label><input id="dl3a" type="range" min="0" max="180" value="45"><span class="num" id="dl3ao"></span></div>
+  <div class="ctrl"><label for="dl3l">A의 길이 (빠르기)</label><input id="dl3l" type="range" min="1" max="4" step="1" value="1"><span class="num" id="dl3lo"></span></div>
+  <p class="num" id="dl3out" style="line-height:1.9"></p>
+  <p class="sub">각도는 그대로 두고 길이만 1 → 2 → 4로 올려 보세요. 그림자도 2배, 4배가 됩니다. 점선 원 안(길이 1)일 때만 −1~1입니다.</p>
+</section>
+
+<section>
+  <h2>언제 무엇을 길이 1로 만드나</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>알고 싶은 것</th><th>길이 1로</th><th>결과</th><th>쓴 곳</th></tr></thead>
+    <tbody>
+      <tr><td>앞이냐 뒤냐 (부호)</td><td>안 해도 됨</td><td>부호만 믿음</td><td>faceSign, 펄럭임 방향</td></tr>
+      <tr><td>얼마나 같은 쪽인가 (각도)</td><td><b>둘 다</b></td><td>−1 ~ 1</td><td>GameMathLab 레이더 (0.71과 비교)</td></tr>
+      <tr><td>그 방향으로 얼마만큼 가나 (그림자 길이)</td><td><b>자(기준)만</b></td><td>−(재는 쪽 길이) ~ +(재는 쪽 길이)</td><td>종이 공기저항 <code>vn</code></td></tr>
+    </tbody>
+  </table></div>
+  <ul style="margin-top:12px">
+    <li><b>자와 목표</b>: 그림자를 떨어뜨릴 기준(자)만 길이 1. 재고 싶은 목표는 그대로. 키를 잴 때 사람 키는 그대로, 자 눈금은 정확해야 하는 것과 같음</li>
+    <li>자가 길이 1이 아니면 자 길이가 두 번 곱해져서(내적에서 한 번, 화살표로 만들 때 한 번) 자 길이²배로 커짐. 그래서 레이더에서 <code>GetSafeNormal()</code>을 빼먹으면 안 됐음</li>
+    <li>순서는 상관없음: <code>dot(A, B) = dot(B, A)</code> (외적은 순서를 바꾸면 반대 방향)</li>
+  </ul>
+</section>
+
+<section class="lab" aria-labelledby="l4">
+  <h2 id="l4">실험 4 · 자를 길이 1로 안 만들면</h2>
+  <svg id="dl4" viewBox="0 0 680 360" role="img" aria-label="A의 그림자를 B 방향 화살표로 만들 때 B를 길이 1로 만들었을 때와 안 만들었을 때 비교"></svg>
+  <div class="ctrl"><label for="dl4a">A의 각도</label><input id="dl4a" type="range" min="0" max="180" value="120"><span class="num" id="dl4ao"></span></div>
+  <div class="ctrl"><label for="dl4b">B(자)의 길이</label><input id="dl4b" type="range" min="0.5" max="3" step="0.1" value="1"><span class="num" id="dl4bo"></span></div>
+  <div class="ctrl"><label for="dl4n">B를 먼저 길이 1로 (normalize)</label><input id="dl4n" type="checkbox" checked style="width:auto"></div>
+  <p class="num" id="dl4out" style="line-height:1.9"></p>
+  <p class="sub">체크를 켠 채로 B의 길이를 늘려 보면 그림자 화살표는 그대로입니다. 체크를 끄면 B가 길어질수록 화살표가 B 길이²배로 커집니다. B가 딱 1일 때만 둘이 같습니다. 그림자 화살표 = <code>dot(A, Bn) * Bn</code>, <code>Bn = normalize(B)</code></p>
+</section>
+
+<section>
+  <h2>종이 공기저항에 대입하면</h2>
+  <pre>float3 vn = dot(Vel, N) * N;   // N = 자 (길이 1), Vel = 목표 (빠르기 그대로)</pre>
+  <div class="tbl" style="margin-top:10px"><table>
+    <thead><tr><th>종이 (Vel = 6시, 빠르기 10)</th><th>dot(Vel, N)</th><th>vn 방향</th><th>vn 크기</th></tr></thead>
+    <tbody>
+      <tr><td>누움</td><td class="num">−10</td><td>6시 (Vel과 같음)</td><td class="num">10</td></tr>
+      <tr><td>45° 기욺</td><td class="num">−7.1</td><td>7시 반 (N의 줄)</td><td class="num">7.1</td></tr>
+      <tr><td>섬</td><td class="num">0</td><td>없음</td><td class="num">0</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:10px">vn의 방향은 Vel이 아니라 <b>N의 줄</b>을 따라가고, 크기는 Vel보다 짧거나 같습니다. Vel을 normalize하면 빠르기가 사라져서 뚫는 조각의 빠르기를 알 수 없으므로, 여기서는 일부러 그대로 씁니다.</p>
+  <p class="def" style="margin-top:12px">작업자 문장 (12-02): "크기가 1인 벡터가 하나라도 있으면 이제 그걸 기준으로 수평인데 이제 앞이냐 뒤냐 로 나뉜다는거"<br><span class="sub">→ 맞음. 덧붙이면: 앞/뒤뿐 아니라 얼마만큼(그림자 길이)도 나온다</span></p>
 </section>
 
 <section class="lab" aria-labelledby="l2">
@@ -197,53 +276,6 @@ ul{margin:0;padding-left:20px}
   </ol>
 </section>
 
-<section style="display:flex;flex-direction:column;gap:14px">
-  <span class="eyebrow">2026-12-02 보완 · 종이 공기저항 복기에서</span>
-  <h2>크기가 1이 아니면 — 그림자가 길어진다</h2>
-  <p>위 실험은 두 화살표가 모두 길이 1이었습니다. 그래서 −1~1이 나왔습니다. 한쪽이 길면 그림자도 그만큼 길어집니다.</p>
-  <p class="def">dot(A, B) = (길이 1끼리의 내적, −1~1) × A의 길이 × B의 길이</p>
-</section>
-
-<section class="lab" aria-labelledby="l3">
-  <h2 id="l3">실험 3 · 막대를 길게 하면</h2>
-  <svg id="dl3" viewBox="0 0 680 320" role="img" aria-label="길이 1인 N 위에 A의 그림자. A가 길어지면 그림자도 길어짐"></svg>
-  <div class="ctrl"><label for="dl3a">A의 각도</label><input id="dl3a" type="range" min="0" max="180" value="45"><span class="num" id="dl3ao"></span></div>
-  <div class="ctrl"><label for="dl3l">A의 길이 (빠르기)</label><input id="dl3l" type="range" min="1" max="4" step="1" value="1"><span class="num" id="dl3lo"></span></div>
-  <p class="num" id="dl3out" style="line-height:1.9"></p>
-  <p class="sub">각도는 그대로 두고 길이만 1 → 2 → 4로 올려 보세요. 그림자도 2배, 4배가 됩니다. 점선 원 안(길이 1)일 때만 −1~1입니다.</p>
-</section>
-
-<section>
-  <h2>언제 무엇을 길이 1로 만드나</h2>
-  <div class="tbl"><table>
-    <thead><tr><th>알고 싶은 것</th><th>길이 1로</th><th>결과</th><th>쓴 곳</th></tr></thead>
-    <tbody>
-      <tr><td>앞이냐 뒤냐 (부호)</td><td>안 해도 됨</td><td>부호만 믿음</td><td>faceSign, 펄럭임 방향</td></tr>
-      <tr><td>얼마나 같은 쪽인가 (각도)</td><td><b>둘 다</b></td><td>−1 ~ 1</td><td>GameMathLab 레이더 (0.71과 비교)</td></tr>
-      <tr><td>그 방향으로 얼마만큼 가나 (그림자 길이)</td><td><b>자(기준)만</b></td><td>−(재는 쪽 길이) ~ +(재는 쪽 길이)</td><td>종이 공기저항 <code>vn</code></td></tr>
-    </tbody>
-  </table></div>
-  <ul style="margin-top:12px">
-    <li><b>자와 목표</b>: 그림자를 떨어뜨릴 기준(자)만 길이 1. 재고 싶은 목표는 그대로. 키를 잴 때 사람 키는 그대로, 자 눈금은 정확해야 하는 것과 같음</li>
-    <li>자가 길이 1이 아니면 자 길이가 두 번 곱해져서(내적에서 한 번, 화살표로 만들 때 한 번) 자 길이²배로 커짐. 그래서 레이더에서 <code>GetSafeNormal()</code>을 빼먹으면 안 됐음</li>
-    <li>순서는 상관없음: <code>dot(A, B) = dot(B, A)</code> (외적은 순서를 바꾸면 반대 방향)</li>
-  </ul>
-</section>
-
-<section>
-  <h2>종이 공기저항에 대입하면</h2>
-  <pre>float3 vn = dot(Vel, N) * N;   // N = 자 (길이 1), Vel = 목표 (빠르기 그대로)</pre>
-  <div class="tbl" style="margin-top:10px"><table>
-    <thead><tr><th>종이 (Vel = 6시, 빠르기 10)</th><th>dot(Vel, N)</th><th>vn 방향</th><th>vn 크기</th></tr></thead>
-    <tbody>
-      <tr><td>누움</td><td class="num">−10</td><td>6시 (Vel과 같음)</td><td class="num">10</td></tr>
-      <tr><td>45° 기욺</td><td class="num">−7.1</td><td>7시 반 (N의 줄)</td><td class="num">7.1</td></tr>
-      <tr><td>섬</td><td class="num">0</td><td>없음</td><td class="num">0</td></tr>
-    </tbody>
-  </table></div>
-  <p style="margin-top:10px">vn의 방향은 Vel이 아니라 <b>N의 줄</b>을 따라가고, 크기는 Vel보다 짧거나 같습니다. Vel을 normalize하면 빠르기가 사라져서 뚫는 조각의 빠르기를 알 수 없으므로, 여기서는 일부러 그대로 씁니다.</p>
-  <p class="def" style="margin-top:12px">작업자 문장 (12-02): "크기가 1인 벡터가 하나라도 있으면 이제 그걸 기준으로 수평인데 이제 앞이냐 뒤냐 로 나뉜다는거"<br><span class="sub">→ 맞음. 덧붙이면: 앞/뒤뿐 아니라 얼마만큼(그림자 길이)도 나온다</span></p>
-</section>
 </main>
 
 <script>
@@ -289,6 +321,23 @@ g+='<line x1="'+OX+'" y1="'+(OY+36)+'" x2="'+sx+'" y2="'+(OY+36)+'" stroke="var(
 d3.innerHTML=g;
 document.getElementById('dl3out').textContent='길이 1일 때 그림자 '+c.toFixed(2)+'  ×  A의 길이 '+L+'  =  '+(c*L).toFixed(2);}
 d3a.addEventListener('input',w3);d3l.addEventListener('input',w3);w3();
+
+const d4=document.getElementById('dl4'),d4a=document.getElementById('dl4a'),d4b=document.getElementById('dl4b'),d4n=document.getElementById('dl4n');
+function w4(){const ar=+d4a.value*Math.PI/180,BL=+d4b.value,useN=d4n.checked,AL=2.5,bAng=20*Math.PI/180,X=340,Y=230,S=60;
+document.getElementById('dl4ao').textContent=d4a.value+'°';document.getElementById('dl4bo').textContent=BL.toFixed(1);
+const A=[AL*Math.cos(ar),AL*Math.sin(ar)],Bh=[Math.cos(bAng),Math.sin(bAng)],Bv=[BL*Bh[0],BL*Bh[1]];
+const dn=A[0]*Bh[0]+A[1]*Bh[1],right=[dn*Bh[0],dn*Bh[1]];
+let p;if(useN){p=right;}else{const d=A[0]*Bv[0]+A[1]*Bv[1];p=[d*Bv[0],d*Bv[1]];}
+const cap=5.4,pl=Math.hypot(p[0],p[1]),k=pl>cap?cap/pl:1,pc=[p[0]*k,p[1]*k];
+let g='<line x1="'+(X-Bh[0]*330)+'" y1="'+(Y+Bh[1]*330)+'" x2="'+(X+Bh[0]*330)+'" y2="'+(Y-Bh[1]*330)+'" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 6"/>';
+g+='<line x1="'+(X+A[0]*S)+'" y1="'+(Y-A[1]*S)+'" x2="'+(X+right[0]*S)+'" y2="'+(Y-right[1]*S)+'" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"/>';
+g+=arw(X,Y,X+pc[0]*S,Y-pc[1]*S,useN?'var(--shadow)':'var(--b)',7);
+g+=arw(X,Y,X+Bv[0]*S,Y-Bv[1]*S,'var(--a)',4)+tx(X+Bv[0]*S+8,Y-Bv[1]*S+18,'B (자)','var(--a)');
+g+=arw(X,Y,X+A[0]*S,Y-A[1]*S,'var(--fg)',3)+tx(X+A[0]*S+(A[0]<0?-8:8),Y-A[1]*S-8,'A (재는 쪽)','var(--fg)',A[0]<0?'end':'start');
+if(k<1)g+=tx(X+pc[0]*S,Y-pc[1]*S-14,'화면 밖까지 계속','var(--b)','middle');
+d4.innerHTML=g;
+document.getElementById('dl4out').textContent=useN?('그림자 화살표 길이 '+Math.abs(dn).toFixed(2)+' (진짜 그림자) · B 길이를 바꿔도 그대로'):('화살표 길이 '+pl.toFixed(2)+' · 진짜 그림자 '+Math.abs(dn).toFixed(2)+' · B 길이 '+BL.toFixed(1)+'이 두 번 곱해져 '+(BL*BL).toFixed(2)+'배');}
+d4a.addEventListener('input',w4);d4b.addEventListener('input',w4);d4n.addEventListener('change',w4);w4();
 })();
 </script>
 <script src="../assets/code-tips.js?v=3"></script>

@@ -157,15 +157,15 @@ OutPos += OutVel * DeltaTime;                  // 속도 → 위치 (거리 = �
 
 <section class="ch">
   <h2>4장. 판 공기저항 — 나누기 → 따로 깎기 → 합치기</h2>
-  <pre>float3 vn = dot(Vel, N) * N;                              // 나누기: 뚫는 조각
+  <pre>float3 vn = dot(Vel, N) * N;                              // 나누기: 미는 조각
 float3 vt = Vel - vn;                                     // 나누기: 미끄러지는 조각 (나머지)
-float keepN = max(0.0f, 1.0f - NormalDrag * DeltaTime);   // 따로 깎기: 뚫는 조각 87% 남김
+float keepN = max(0.0f, 1.0f - NormalDrag * DeltaTime);   // 따로 깎기: 미는 조각 87% 남김
 float keepT = max(0.0f, 1.0f - PlaneDrag  * DeltaTime);   // 따로 깎기: 미끄러지는 조각 99% 남김
 OutVel = vn * keepN + vt * keepT;                         // 합치기</pre>
   <div class="lab">
-    <svg id="w4" viewBox="0 0 680 330" role="img" aria-label="속도를 뚫는 조각과 미끄러지는 조각으로 나누고 따로 깎아 합친 방향"></svg>
+    <svg id="w4" viewBox="0 0 680 330" role="img" aria-label="속도를 미는 조각과 미끄러지는 조각으로 나누고 따로 깎아 합친 방향"></svg>
     <div class="ctrl"><label for="w4a">종이 기울기</label><input id="w4a" type="range" min="0" max="90" value="45"><span class="num" id="w4ao"></span></div>
-    <div class="ctrl"><label for="w4n">뚫는 조각 남김 (keepN)</label><input id="w4n" type="range" min="0" max="1" step="0.01" value="0.87"><span class="num" id="w4no"></span></div>
+    <div class="ctrl"><label for="w4n">미는 조각 남김 (keepN)</label><input id="w4n" type="range" min="0" max="1" step="0.01" value="0.87"><span class="num" id="w4no"></span></div>
     <div class="ctrl"><label for="w4t">미끄러지는 조각 남김 (keepT)</label><input id="w4t" type="range" min="0" max="1" step="0.01" value="0.99"><span class="num" id="w4to"></span></div>
     <div class="btns">
       <button data-w4="0.5,0.5">같은 비율 (기본 Drag 모듈)</button>
@@ -179,7 +179,7 @@ OutVel = vn * keepN + vt * keepT;                         // 합치기</pre>
   <div class="tbl"><table>
     <thead><tr><th>깎는 방식</th><th>합친 방향 (45°, Vel = 6시)</th></tr></thead>
     <tbody>
-      <tr><td>뚫는 조각(7시 반)만 많이 깎음 — 지금 코드</td><td>6시 → 5시 쪽 → 결국 4시 반 (종이를 따라 옆으로)</td></tr>
+      <tr><td>미는 조각(7시 반)만 많이 깎음 — 지금 코드</td><td>6시 → 5시 쪽 → 결국 4시 반 (종이를 따라 옆으로)</td></tr>
       <tr><td><b>같은 비율로 깎음</b></td><td><b>6시 그대로</b> = 기본 Drag 모듈 = 쇠구슬처럼</td></tr>
     </tbody>
   </table></div>
@@ -201,7 +201,7 @@ OutAngVel = (AngVel + torque * DeltaTime) * keepSpin * air + settle * Landed;</p
       <tr><td><code>cross(N, v)</code> 방향</td><td><b>어떤 축으로</b> 돌지 (N과 v에 모두 직각)</td><td>1장 cross, 미사일 회전축</td></tr>
       <tr><td><code>cross(N, v)</code> 길이</td><td>얼마나 비스듬한가 (같은 줄이면 0)</td><td></td></tr>
       <tr><td><code>dot(N, v)</code> 부호</td><td><b>어느 쪽으로</b> 돌지</td><td>내적 부호 = 앞/뒤</td></tr>
-      <tr><td><code>dot(N, v)</code> 크기</td><td>바람을 얼마나 정면으로 받나</td><td>4장 뚫는 양</td></tr>
+      <tr><td><code>dot(N, v)</code> 크기</td><td>바람을 얼마나 정면으로 받나</td><td>4장 미는 양</td></tr>
       <tr><td><code>AngVel + torque × dt</code></td><td>힘이 회전 <b>속도</b>에 쌓임 → 관성</td><td>3장 중력 → 속도</td></tr>
       <tr><td><code>keepSpin</code></td><td>회전 속도를 조금씩 깎아 잦아들게</td><td>4장 keep</td></tr>
     </tbody>
@@ -260,11 +260,11 @@ var g='<line x1="'+(ox-P[0]*120)+'" y1="'+(oy+P[1]*120)+'" x2="'+(ox+P[0]*120)+'
 g+=arw(ox,oy,ox+N[0]*50,oy-N[1]*50,'var(--n)',3)+tx(ox+N[0]*50+6,oy-N[1]*50,'N','var(--n)');
 g+=arw(ox,oy,ox+V[0]*s,oy-V[1]*s,'var(--vel)',2)+tx(ox+8,oy-V[1]*s+18,'원래 Vel (6시)','var(--vel)');
 g+=arw(ox,oy,ox+A[0]*s,oy-A[1]*s,'var(--vt)',5)+tx(ox+A[0]*s+10,oy-A[1]*s,'미끄러지는 조각','var(--vt)');
-g+=arw(ox+A[0]*s,oy-A[1]*s,ox+B[0]*s,oy-B[1]*s,'var(--vn)',5)+tx(ox+B[0]*s-10,oy-B[1]*s+16,'뚫는 조각','var(--vn)','end');
+g+=arw(ox+A[0]*s,oy-A[1]*s,ox+B[0]*s,oy-B[1]*s,'var(--vn)',5)+tx(ox+B[0]*s-10,oy-B[1]*s+16,'미는 조각','var(--vn)','end');
 g+=arw(ox,oy,ox+B[0]*s,oy-B[1]*s,'var(--out)',6);
 w4.innerHTML=g;
 var side=B[0];
-el('w4o').innerHTML='dot(Vel, N) = '+d.toFixed(1)+'   뚫는 조각 '+Math.abs(d).toFixed(1)+' · 미끄러지는 조각 '+Math.hypot(vt[0],vt[1]).toFixed(1)+'<br>초록(OutVel) = 옆 '+side.toFixed(2)+', 아래 '+(-B[1]).toFixed(2)+'  → '+(Math.abs(side)<0.05?'6시 그대로 (옆으로 안 감)':(clock(B[0],B[1])==='6시'?'6시에서 살짝 '+(side>0?'5시':'7시')+' 쪽으로 기욺':clock(B[0],B[1])+' 쪽으로 기욺'));}
+el('w4o').innerHTML='dot(Vel, N) = '+d.toFixed(1)+'   미는 조각 '+Math.abs(d).toFixed(1)+' · 미끄러지는 조각 '+Math.hypot(vt[0],vt[1]).toFixed(1)+'<br>초록(OutVel) = 옆 '+side.toFixed(2)+', 아래 '+(-B[1]).toFixed(2)+'  → '+(Math.abs(side)<0.05?'6시 그대로 (옆으로 안 감)':(clock(B[0],B[1])==='6시'?'6시에서 살짝 '+(side>0?'5시':'7시')+' 쪽으로 기욺':clock(B[0],B[1])+' 쪽으로 기욺'));}
 [w4a,w4n,w4t].forEach(function(e){e.addEventListener('input',d4);});
 document.querySelectorAll('button[data-w4]').forEach(function(b){b.addEventListener('click',function(){var p=b.dataset.w4.split(',');w4n.value=p[0];w4t.value=p[1];d4();});});
 d4();
