@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>타겟 쪽으로 돌기</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>미사일은 어느 쪽으로 얼마나 돌아야 하나?</title>
 <style>
 /* layout: single reading column; one live homing lab first, then axis (cross), amount (dot), per-frame cap (Min), code, engine table */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --fwd:#2f6fd0; --tgt:#178a66; --axis:#d2552a; --bad:#d23b3b; --trail:#8a8f98;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --fwd:#2d5a8a; --tgt:#3f6b4f; --axis:#a5541f; --bad:#a03035; --trail:#86847b;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --tgt:#4cc79c; --axis:#f08a5d; --bad:#f07070; --trail:#7a8290; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --tgt:#4cc79c; --axis:#f08a5d; --bad:#f07070; --trail:#7a8290; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
@@ -70,19 +65,18 @@ figcaption{font-size:14px;color:var(--muted)}
 .ng{color:var(--bad);font-weight:500}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
-<header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">GameMathLab · 과정 1 · 유도 미사일 · 2026-10-27</span>
-  <h1>타겟 쪽으로 돌기: 외적은 어느 쪽, 내적은 얼마나</h1>
-  <p class="lead">유도 미사일이 매 프레임 "어느 쪽으로, 몇 도" 돌지 정하는 방법. 위에서 내려다본 미사일을 직접 날려 보고, 오늘 실제로 겪은 버그 세 개를 스위치로 켜서 어떻게 망가지는지 봅니다.</p>
-</header>
-
-<section>
-  <p class="def">회전 하나 = <b>축 + 각도</b>. 축(어느 쪽으로)은 <b>외적</b>, 각도(얼마나)는 <b>내적</b>을 각도로 되돌려서 구하고, 이번 프레임에는 <b>남은 각도와 최대 회전 중 작은 쪽</b>만큼만 돈다.</p>
-</section>
-
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#turn">방향과 회전</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">미사일은 어느 쪽으로 얼마나 돌아야 하나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>레이더 터렛이 쏠 유도 미사일을 만들고 있었다. 앞으로 날아가는 것까지는 됐는데, 타겟 쪽으로 꺾으려면 매 프레임 어느 쪽으로 몇 도를 돌지 정해야 했다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">미사일의 앞 방향과 타겟 방향을 외적해서 어느 쪽으로 돌지 구하고, 둘을 내적해서 얼마나 돌지 구한다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">초록 타겟을 끌어서 옮긴 다음, '외적 순서 바꾸기'를 켜면 미사일이 어느 쪽으로 도는지 보세요.</p>
 <section class="lab" aria-labelledby="l1">
   <h2 id="l1">실험 · 위에서 본 유도 미사일</h2>
   <p class="sub">초록 타겟을 끌어서 옮겨 보세요. 미사일은 위를 보고 출발해서 타겟 쪽으로 꺾습니다. 화면 오른쪽이 언리얼 +X, 아래가 +Y, 화면 밖(나를 향하는 쪽)이 +Z입니다.</p>
@@ -136,6 +130,26 @@ figcaption{font-size:14px;color:var(--muted)}
     </div>
   </div>
 </section>
+</div>
+<div class="n-parts">
+<div><h2>어느 쪽으로 도나</h2><p>앞 방향과 타겟 방향을 외적하면 둘에 모두 직각인 화살표가 나온다. 이 화살표가 도는 축이다. 넣는 순서를 바꾸면 타겟 반대쪽으로 돈다.</p></div>
+<div><h2>얼마나 도나</h2><p>내적한 값을 <code>Acos</code>에 넣으면 남은 각도가 나온다. 이번 프레임에는 남은 각도와 한 프레임에 돌 수 있는 최대 각도 중 작은 쪽만큼만 돈다.</p></div>
+<div><h2>미사일이 떨린다면</h2><p>작은 쪽을 고르는 <code>Min</code>이 빠지면 목표를 지나쳤다가 되돌아오기를 반복한다. <code>DeltaTime</code>은 초당 회전 속도에만 곱한다.</p></div>
+<div><h2>미사일이 사라지면</h2><p>소수 오차로 내적이 1을 살짝 넘으면 <code>Acos</code>가 숫자가 아닌 값(NaN)을 준다. 넣기 전에 <code>Clamp</code>로 -1과 1 사이로 자른다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">GameMathLab · 과정 1 · 유도 미사일 · 2026-10-27</span>
+  <h2>타겟 쪽으로 돌기: 외적은 어느 쪽, 내적은 얼마나</h2>
+  <p class="lead">유도 미사일이 매 프레임 "어느 쪽으로, 몇 도" 돌지 정하는 방법. 위에서 내려다본 미사일을 직접 날려 보고, 오늘 실제로 겪은 버그 세 개를 스위치로 켜서 어떻게 망가지는지 봅니다.</p>
+</header>
+
+<section>
+  <p class="def">회전 하나 = <b>축 + 각도</b>. 축(어느 쪽으로)은 <b>외적</b>, 각도(얼마나)는 <b>내적</b>을 각도로 되돌려서 구하고, 이번 프레임에는 <b>남은 각도와 최대 회전 중 작은 쪽</b>만큼만 돈다.</p>
+</section>
+
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section aria-labelledby="l2">
   <h2 id="l2">회전 하나 = 축 + 각도</h2>
@@ -226,14 +240,14 @@ const float Angle = FMath::RadiansToDegrees(Radian);   // 도</pre>
 
 <section aria-labelledby="l5">
   <h2 id="l5">이번 프레임 각도: 남은 것과 최대 중 작은 쪽</h2>
-  <p>60fps, 최대 회전 180°/s라면 한 프레임에 돌 수 있는 최대는 180 × 0.016 ≈ 2.9°입니다.</p>
+  <p>60fps, 최대 회전 180°/s라면 한 프레임에 돌 수 있는 최대는 180 ÷ 60 = 3°입니다.</p>
   <div class="tbl" style="margin-top:10px">
   <table>
-    <thead><tr><th>남은 각도</th><th><code>Min(남은, 2.9)</code></th><th><code>남은 × 2.9</code> (오늘 버그)</th></tr></thead>
+    <thead><tr><th>남은 각도</th><th><code>Min(남은, 3)</code></th><th><code>남은 × 3</code> (오늘 버그)</th></tr></thead>
     <tbody>
-      <tr><td class="num">60°</td><td class="num ok">2.9° 최대로</td><td class="num ng">174° 한 프레임에!</td></tr>
-      <tr><td class="num">10°</td><td class="num ok">2.9°</td><td class="num ng">29° (19° 지나침)</td></tr>
-      <tr><td class="num">1°</td><td class="num ok">1° 딱 정면에 멈춤</td><td class="num ng">2.9° (1.9° 지나침)</td></tr>
+      <tr><td class="num">60°</td><td class="num ok">3° 최대로</td><td class="num ng">180° 한 프레임에!</td></tr>
+      <tr><td class="num">10°</td><td class="num ok">3°</td><td class="num ng">30° (20° 지나침)</td></tr>
+      <tr><td class="num">1°</td><td class="num ok">1° 딱 정면에 멈춤</td><td class="num ng">3° (2° 지나침)</td></tr>
       <tr><td class="num">0°</td><td class="num ok">0°</td><td class="num">0°</td></tr>
     </tbody>
   </table>
@@ -324,7 +338,13 @@ const float Angle = FMath::RadiansToDegrees(Radian);   // 도</pre>
     <li><a href="https://github.com/DEV-JSB/study-notes/blob/main/gamemathlab/devlog/2026-10-27-GameMathLab.md">2026-10-27 개발 일지</a></li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../game-math/dot-cross-names.html"><span>이전 노트</span>내적과 외적, 이름이 자꾸 헷갈린다면?</a>
+<a class="n-next" href="../game-math/torque-skewer.html"><span>다음 노트</span>떨어지는 종이는 어느 축으로 도나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -460,7 +480,7 @@ CodeTips({
   "Dot": "내적 값. Acos에 넣기 전에 −1~1로 Clamp함",
   "Radian": "남은 각도를 라디안으로. Acos가 돌려준 그대로",
   "Angle": "타겟까지 남은 각도 (도). 이미 '양'이라 dt를 곱하지 않고, Min으로 이번 프레임 최대와 비교함",
-  "DeltaTime": "이번 프레임에 걸린 시간 (초). 60fps면 약 0.016. '초당 값'에만 곱함",
+  "DeltaTime": "이번 프레임에 걸린 시간 (초). 60fps면 약 0.017. '초당 값'에만 곱함",
   "dt": "DeltaTime을 줄여 쓴 것. 이번 프레임에 걸린 시간 (초)",
   "Rotate": "⑤에서 FQuat의 축 자리에 들어가는 값. ②에서 외적으로 구하고 길이 1로 맞춘 회전 축",
   "RotateSpeed": "⑤에서 FQuat의 각도 자리에 들어가는 값 (도). 이번 프레임에 돌 각도라서 DegreesToRadians로 라디안으로 바꿔 넣음",
@@ -505,5 +525,6 @@ CodeTips({
   "Rad": "이름 끝에 붙이는 '라디안' 표시"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>float 정밀도와 큰 좌표</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>게임을 오래 켜 두면 왜 캐릭터가 멈추나?</title>
 <style>
 /* layout: incident → try-it box (24 slots, rounding) → background in three steps → gap table → rounding → per-second math → Unity measurements → rendering → other places → fixes */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --ok:#3f6b4f; --bad:#a03035; --info:#2d5a8a; --warn:#a5541f;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
 h1{font-size:28px;font-weight:500;margin:0;text-wrap:balance}
@@ -59,19 +54,68 @@ ul,ol{margin:0;padding-left:20px}
 .verdict{font-size:17px;font-weight:500}
 blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);background:var(--panel);border-radius:0 8px 8px 0}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#time">시간과 숫자</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">게임을 오래 켜 두면 왜 캐릭터가 멈추나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>회사 프로젝트에서 게임을 오래 켜 둔 유저의 캐릭터가 제대로 움직이지 않는 문제가 생겼다. 찾아보니 같은 스테이지를 반복할 때 좌표를 0으로 되돌리는 코드가 없어서, 좌표가 계속 커지고 있었다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">좌표가 커질수록 float의 눈금이 넓어져서, 작은 걸음이 반올림으로 사라지기 때문이다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">캐릭터의 좌표를 골라 보세요.</p>
+<div class="fd">
+<style>
+.fd svg{display:block;width:100%;height:190px;margin-top:12px}
+.fd-pick{display:flex;flex-wrap:wrap;gap:8px}
+.fd-pick button{font:inherit;font-weight:500;min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
+.fd-pick button[aria-pressed=true]{background:#1b365d;border-color:#1b365d;color:#faf9f5}
+.fd-big{font-size:clamp(20px,3vw,26px);font-weight:500;line-height:1.4;margin:6px 0 4px}
+.fd p{max-width:none}
+</style>
+<div class="fd-pick" id="fdPick"></div>
+<svg id="fdRul" role="img" aria-label="눈금 위에서 가려던 위치와 실제 위치를 비교하는 그림"></svg>
+<p class="fd-big" id="fdBig"></p><p id="fdWhy"></p>
+<script>
+{
+const f=Math.fround,$=i=>document.getElementById(i),svg=$('fdRul'),SP=.72;
+const B=[[0,'0 근처','눈금이 아주 촘촘해서 가려던 만큼 그대로 가요.'],[100000,'10만','한 걸음이 6.4칸인데 6칸으로 반올림돼요. 조금 느려져요.'],[1000000,'100만','한 걸음이 0.8칸인데 1칸으로 반올림돼요. 오히려 빨라져요.'],[1082766,'108만','한 걸음이 0.4칸이라 0칸으로 반올림돼요. 그 자리에 멈춰요.']];
+const R=['1초에 3을 가려고 했는데 그대로 3을 갔어요','1초에 3을 가려고 했는데 2.8125를 갔어요','1초에 3을 가려고 했는데 3.75를 갔어요','1초에 3을 가려고 했는데 멈췄어요'];
+const ulp=b=>{const a=new Float32Array([b]),n=new Int32Array(a.buffer);n[0]++;return a[0]-f(b)};
+let i=3,n=0,x=0;
+const paint=()=>{const W=svg.clientWidth||600,b=f(B[i][0]),u=ulp(b),X=v=>34+v/SP*(W-50),y=128;let t='';
+if(u<.002)t=`<path d="M${X(0)} ${y}H${X(.68)}v22H${X(0)}z" fill="currentColor" opacity=".75"/>`;else for(let v=0;v<=.69;v+=u)t+=`<path d="M${X(v)} ${y}v${u<.02?14:24}" stroke="currentColor" stroke-width="${u<.02?1.5:3}"/>`;
+const g=X(n*.05),c=X(x-b);
+svg.innerHTML=`<path d="M${X(0)} ${y}H${X(.68)}" stroke="currentColor" stroke-width="3"/>${t}<circle cx="${g}" cy="34" r="9" fill="none" stroke="currentColor" stroke-width="3"/><text x="${g+16}" y="40" font-size="15" fill="currentColor"${g>W-110?' text-anchor="end" dx="-32"':''}>가려던 곳</text><path d="M${g} 46V${y}" stroke="currentColor" stroke-width="2" stroke-dasharray="2 7"/><rect x="${c-17}" y="${y-44}" width="34" height="42" rx="11" fill="#2d5a8a"/><circle cx="${c-6}" cy="${y-27}" r="3.5" fill="#faf9f5"/><circle cx="${c+6}" cy="${y-27}" r="3.5" fill="#faf9f5"/><text x="${X(0)}" y="178" font-size="15" fill="currentColor">${u<.002?'눈금이 너무 촘촘해서 이어져 보여요':'float이 설 수 있는 자리'}</text>`};
+const step=()=>{if(n>=10){n=0;x=f(B[i][0])}else{n++;x=f(x+f(.05))}paint()};
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const set=k=>{i=k;n=0;x=f(B[i][0]);if(still)for(let j=0;j<10;j++)step();[...$('fdPick').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('fdBig').textContent=R[i];$('fdWhy').textContent=B[i][2];paint()};
+$('fdPick').innerHTML=B.map((b,j)=>`<button data-i="${j}">${b[1]}</button>`).join('');
+$('fdPick').onclick=e=>{if(e.target.dataset.i)set(+e.target.dataset.i)};
+addEventListener('resize',paint);set(3);if(!still)setInterval(step,420);
+}
+</script>
+</div>
+
+</div>
+<div class="n-parts">
+<div><h2>어떻게 확인했나</h2><p>좌표 100만에서 멈추는 속도를 먼저 계산하니 1.875였다. 유니티에서 재 보니 1.85는 멈추고 1.89는 움직였다.</p></div>
+<div><h2>어떻게 고치나</h2><p>스테이지를 반복할 때도 캐릭터와 주변을 원점 쪽으로 되돌린다. 아직 직접 재 보지는 않은 방향이다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">Unity · C# 런타임 · 2026-11-10</span>
-  <h1>좌표가 커지면 캐릭터가 멈춘다 — float 정밀도</h1>
+  <h2>좌표가 커지면 캐릭터가 멈춘다 — float 정밀도</h2>
   <p class="lead">오래 켜 둔 유저의 캐릭터 이동에 문제가 생겼던 일을, 빈 씬에서 다시 만들어 재고 <code>float</code>의 구조까지 내려가서 정리한 기록. 한 줄 결론: <b><code>float</code>은 2진수 24자리를 정수 부분과 소수 부분이 나눠 쓴다. 좌표가 커지면 소수 자리가 모자라서, 작은 이동은 반올림으로 사라진다.</b></p>
   <p class="src">글 버전 <a href="float-precision.md">float-precision.md</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/04.FloatPrecision">unity-study / 04.FloatPrecision</a></p>
 </header>
 
 <section>
   <h2>발단</h2>
-  <p>실무 프로젝트(TBH)는 캐릭터가 왼쪽에서 오른쪽으로, 좌표 한 축을 따라 계속 이동하는 구조입니다. 이동은 <code>float</code> 속도에 <code>deltaTime</code>을 곱해 좌표에 더하는 방식이었습니다.</p>
+  <p>실무 프로젝트는 캐릭터가 왼쪽에서 오른쪽으로, 좌표 한 축을 따라 계속 이동하는 구조입니다. 이동은 <code>float</code> 속도에 <code>deltaTime</code>을 곱해 좌표에 더하는 방식이었습니다.</p>
   <p>스테이지를 옮기거나 재시작하면 좌표를 0으로 되돌리기 때문에, 좌표가 크게 쌓이지 않는다는 전제로 설계했습니다. 그런데 <b>같은 스테이지를 반복할 때는 0으로 되돌리는 코드가 없었고</b>, 게임을 오래 켜 둔 유저에게서 문제가 생겼습니다.</p>
   <p>원인을 따라가 보니 두 가지가 걸려 있었습니다.</p>
   <ul>
@@ -459,11 +503,16 @@ private void Update()
 <section>
   <h2>더 보기</h2>
   <ul>
-    <li><a href="../game-math/frame-rate-independence.html">프레임 vs 시간 — 넘친 시간을 버리지 않기</a> — 같은 TBH에서 나온 다른 문제. 초당 값과 프레임당 값을 바꾸는 계산이 여기서도 핵심</li>
+    <li><a href="../game-math/frame-rate-independence.html">프레임 vs 시간 — 넘친 시간을 버리지 않기</a> — 같은 프로젝트에서 나온 다른 문제. 초당 값과 프레임당 값을 바꾸는 계산이 여기서도 핵심</li>
     <li><a href="../game-math/rounding-and-modulo.html">어림수와 나머지</a> — floor · ceil · round</li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-next" href="../game-math/frame-rate-independence.html"><span>다음 노트</span>프레임이 다르면 왜 피해 횟수가 달라지나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -548,5 +597,6 @@ CodeTips({
   "double": "2진수 53자리를 쓰는 실수형. float(24자리)보다 눈금이 훨씬 촘촘함"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

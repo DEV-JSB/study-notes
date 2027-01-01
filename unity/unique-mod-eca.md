@@ -291,7 +291,7 @@ public static class UniqueModFactory
 | 팩토리를 장착 관리자(`UniqueModHandler`)와 나눴다 | 고칠 이유가 다르다. 관리자는 장착 규칙이 바뀔 때, 팩토리는 조건 · 효과 종류가 생길 때 고친다 |
 | 표는 관리자가 들고 줄도 관리자가 찾는다 | 팩토리는 "줄을 넣으면 UniqueMod가 나온다"만 하는 상태 없는 함수로 남는다 |
 
-장착은 네 줄이 됐다.
+장착은 다섯 줄이 됐다.
 
 ```csharp
 public static void EquipUniqueMod(Hero hero, ulong itemUniqueId, EUniqueType uniqueType)

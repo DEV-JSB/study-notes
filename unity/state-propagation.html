@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>상태 전파 비교</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>값이 바뀐 걸 어떻게 알리나?</title>
 <style>
 /* layout: question → five structures (tab: who knows whom) → two axes matrix → access trade-offs → decision table */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a; --vio:#7a52c7;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --ok:#3f6b4f; --bad:#a03035; --info:#2d5a8a; --warn:#a5541f; --vio:#64508c;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --vio:#a98bea; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --vio:#a98bea; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
 h1{font-size:28px;font-weight:500;margin:0;text-wrap:balance}
@@ -66,34 +61,27 @@ td.hl{background:color-mix(in srgb,var(--info) 10%,transparent)}
 tbody th{white-space:nowrap}
 @media (max-width:520px){.detail{grid-template-columns:minmax(0,1fr)}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
-<header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">Unity · 설계 · 2026-08-09</span>
-  <h1>상태 전파 — event, static, ReactiveProperty</h1>
-  <p class="lead">같은 요구사항(점수가 바뀌면 전광판과 관중이 각자 반응)을 다섯 구조로 만들어 비교한 기록. 한 줄 결론: <b>통지(event ↔ ReactiveProperty)와 접근(static ↔ 인스턴스 ↔ SO)은 별개의 축이다. UniRx는 통지만 풀어 준다.</b></p>
-  <p class="src">글 버전 <a href="state-propagation.md">state-propagation.md</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/03.StatePropagation">unity-study / 03.StatePropagation</a></p>
-</header>
-
-<section>
-  <h2>발단</h2>
-  <p><code>SkinIndex</code>가 바뀌면 초상화와 SD 프리뷰가 따라 바뀌어야 했습니다. <code>UI_Skin</code>에 <code>SkinIndex</code>를 두고 이벤트를 붙였더니 조언이 왔습니다.</p>
-  <blockquote>앞으로 다른 로직도 인덱스에 따라 움직일 텐데, 계속 물고 늘어지면 <code>UI_Skin</code>이 너무 무거워진다. 그럴 때 쓰는 게 UniRx다.</blockquote>
-  <blockquote>점수가 바뀌면 각자 알아서 인지해야지, 전광판이 관중 한 명 한 명에게 일일이 알려주러 다니는 건 좋은 구조가 아니다.</blockquote>
-  <p>그래서 야구 전광판을 소재로 다섯 구조를 만들었습니다. 실무에서 쓰던 <code>static</code> 방식도 넣었습니다.</p>
-  <p><b>비교 기준</b>: 1·2편은 Profiler 숫자가 심판이었지만 설계엔 그런 심판이 없습니다. 그래서 <b>"관중을 한 명 더 붙일 때 손대야 하는 곳이 몇 군데인가"</b>로 봤습니다. <span class="src">(취향 · 바꿔도 됨)</span></p>
-</section>
-
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#code">코드 설계</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">값이 바뀐 걸 어떻게 알리나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>스킨을 바꾸면 초상화와 미리보기도 따라 바뀌어야 해서, 스킨 화면 하나에 값과 알림을 같이 두었다. 그랬더니 기능이 늘수록 그 화면이 너무 무거워진다는 조언을 받았다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">값을 가진 쪽은 바뀌었다고 알리기만 하고, 그 값이 필요한 쪽이 각자 알림을 신청해서 받는다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">1번과 2번 탭을 번갈아 눌러 보면서, '안다' 화살표의 방향이 반대로 바뀌는 것을 보세요.</p>
 <section class="card" aria-labelledby="five">
   <h2 id="five">1 · 다섯 구조 — 누가 누구를 아나</h2>
   <div class="tabs" role="tablist" id="tabs"></div>
   <svg id="graph" viewBox="0 0 680 268" role="img" aria-label="선택한 구조에서 입력, 상태, 전광판, 관중 사이의 참조 방향과 알림 방향"></svg>
   <div class="legend"><span class="lk">안다 (참조 방향)</span><span class="ln">알린다 (값이 바뀌면)</span></div>
   <dl class="detail" id="detail"></dl>
-  <p class="src">아래 코드는 실습 코드에서 삼성 점수 부분만 남겼습니다. 한화 점수도 똑같은 코드라 생략.</p>
+  <p class="src">접어 둔 코드는 실습 코드에서 삼성 점수 부분만 남겼습니다. 한화 점수도 똑같은 코드라 생략.</p>
 
-  <div class="spcode" data-i="0">
+  <details class="n-more"><summary>이 구조의 코드 보기</summary><div class="spcode" data-i="0">
     <p class="ctag">전광판 (<a href="https://github.com/DEV-JSB/unity-study/blob/main/Assets/Chapter/03.StatePropagation/ElectronicDisplayBoard1.cs">ElectronicDisplayBoard1.cs</a>) — 점수, 이벤트, 관중 목록, 입력을 전부 가짐</p>
 <pre>private int _team1Score;
 public event Action&lt;ETeam, int&gt; OnTeam1ScoreChanged;
@@ -232,8 +220,34 @@ private void Start()
         .AddTo(this);
 }</pre>
     <p class="src">관중을 프리팹으로 만들어도 이 칸에 <code>.asset</code>을 미리 꽂아 둘 수 있어요 (프리팹은 씬 오브젝트를 참조할 수 없음). 점수 넣는 쪽은 3번처럼 실습 코드에 없습니다.</p>
-  </div>
+  </div></details>
 </section>
+</div>
+<div class="n-parts">
+<div><h2>무엇을 비교했나</h2><p>점수가 바뀌면 전광판과 관중이 각자 반응하는 예제를 다섯 가지 구조로 만들었다. 기준은 기능을 하나 더 붙일 때 고쳐야 하는 곳이 몇 군데인가였다.</p></div>
+<div><h2>무엇이 달라지나</h2><p>전광판이 관중을 하나씩 등록하면, 빠뜨려도 아무 말 없이 안 된다. 점수를 따로 떼어 두고 관중이 스스로 구독(바뀌면 알려 달라고 신청)하면, 관중이 늘어도 점수 쪽은 고치지 않는다.</p></div>
+<div><h2>UniRx가 해 주는 것</h2><p>UniRx 라이브러리의 <code>ReactiveProperty</code>는 값만 바꾸면 알림이 가는 변수다. 구독하는 순간 현재 값도 한 번 들어온다. <code>AddTo(this)</code>를 붙이면 오브젝트가 사라질 때 구독도 끊긴다.</p></div>
+<div><h2>헷갈리기 쉬운 곳</h2><p>UniRx를 써도 값을 어디에 둘지는 따로 정해야 한다. 씬과 함께 사라질 값은 씬 오브젝트에 두고, 여러 벌이 필요하거나 프리팹이 구독할 값은 <code>ScriptableObject</code> 에셋에 둔다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">Unity · 설계 · 2026-08-09</span>
+  <h2>상태 전파 — event, static, ReactiveProperty</h2>
+  <p class="lead">같은 요구사항(점수가 바뀌면 전광판과 관중이 각자 반응)을 다섯 구조로 만들어 비교한 기록. 한 줄 결론: <b>통지(event ↔ ReactiveProperty)와 접근(static ↔ 인스턴스 ↔ SO)은 별개의 축이다. UniRx는 통지만 풀어 준다.</b></p>
+  <p class="src">글 버전 <a href="state-propagation.md">state-propagation.md</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/03.StatePropagation">unity-study / 03.StatePropagation</a></p>
+</header>
+
+<section>
+  <h2>발단</h2>
+  <p><code>SkinIndex</code>가 바뀌면 초상화와 SD 프리뷰가 따라 바뀌어야 했습니다. <code>UI_Skin</code>에 <code>SkinIndex</code>를 두고 이벤트를 붙였더니 조언이 왔습니다.</p>
+  <blockquote>앞으로 다른 로직도 인덱스에 따라 움직일 텐데, 계속 물고 늘어지면 <code>UI_Skin</code>이 너무 무거워진다. 그럴 때 쓰는 게 UniRx다.</blockquote>
+  <blockquote>점수가 바뀌면 각자 알아서 인지해야지, 전광판이 관중 한 명 한 명에게 일일이 알려주러 다니는 건 좋은 구조가 아니다.</blockquote>
+  <p>그래서 야구 전광판을 소재로 다섯 구조를 만들었습니다. 실무에서 쓰던 <code>static</code> 방식도 넣었습니다.</p>
+  <p><b>비교 기준</b>: 1·2편은 Profiler 숫자가 심판이었지만 설계엔 그런 심판이 없습니다. 그래서 <b>"관중을 한 명 더 붙일 때 손대야 하는 곳이 몇 군데인가"</b>로 봤습니다. <span class="src">(취향 · 바꿔도 됨)</span></p>
+</section>
+
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section aria-labelledby="diff">
   <h2 id="diff">2 · 2~5번은 그림이 같다 — 코드에서 어디가 다른가</h2>
@@ -336,7 +350,12 @@ private void OnDisable() { _samsungScore?.Dispose(); }</pre>
     <li><a href="string-gc.html">문자열과 GC</a> — 2편. "값이 바뀔 때만 갱신"이 여기선 구조가 됨 (<code>ReactiveProperty</code>는 같은 값이면 알리지 않음)</li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-next" href="../unity/unique-mod-observer.html"><span>다음 노트</span>능력이 늘 때마다 if가 쌓이면?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -348,7 +367,7 @@ private void OnDisable() { _samsungScore?.Dispose(); }</pre>
   // node positions
   const P={
     input:{x:20,y:120,w:130,h:48},
-    state:{x:275,y:120,w:150,h:48},
+    state:{x:264,y:120,w:172,h:48},
     board:{x:520,y:40,w:140,h:48},
     tA:{x:520,y:130,w:140,h:40},
     tB:{x:520,y:200,w:140,h:40}
@@ -411,7 +430,7 @@ private void OnDisable() { _samsungScore?.Dispose(); }</pre>
     let x1,x2; if(ax<bx){x1=a.x+a.w;x2=b.x;} else {x1=a.x;x2=b.x+b.w;}
     const y1=a.y+a.h/2+(opt.dy||0), y2=b.y+b.h/2+(opt.dy||0);
     svg.appendChild(el('line',{x1,y1,x2,y2,stroke:opt.color,'stroke-width':2,'stroke-dasharray':opt.dash||'', 'marker-end':'url(#'+opt.mk+')'}));
-    if(opt.label) svg.appendChild(el('text',{x:(x1+x2)/2,y:(y1+y2)/2-6,'text-anchor':'middle','font-size':11,fill:'var(--muted)'},opt.label));
+    if(opt.label) svg.appendChild(el('text',{x:(x1+x2)/2,y:Math.abs(x2-x1)>=100?(y1+y2)/2-6:Math.abs(y2-y1)>40?(y1+y2)/2-12:Math.min(a.y,b.y)-10,'text-anchor':Math.abs(x2-x1)<100&&Math.abs(y2-y1)>40?'end':'middle','font-size':11,fill:'var(--muted)'},opt.label));
   }
   function draw(i){
     const s=S[i]; svg.textContent='';
@@ -456,5 +475,6 @@ CodeTips({
   "_samsungScore": "실제 값을 들고 있는 ReactiveProperty. private이라 바꾸는 건 AddScore로만"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

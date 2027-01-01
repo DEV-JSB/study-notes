@@ -4,23 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>C# 코드가 실행되기까지 — 컴파일은 두 번, JIT와 AOT</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>C# 코드는 어떻게 실행되나?</title>
 <style>
 /* layout: intro → two compiles → try-it (edit · save · play loop) → C# to IL → IL to machine code → JIT first call → save throws away → runtime → editor → summary */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a;
-  --cs:#6a55c9; --il:#2f6fd0; --mc:#178a66;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --ok:#3f6b4f; --bad:#a03035; --info:#2d5a8a; --warn:#a5541f;
+  --cs:#64508c; --il:#2d5a8a; --mc:#3f6b4f;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --cs:#a596f0; --il:#6aa3f0; --mc:#4cc79c; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --cs:#a596f0; --il:#6aa3f0; --mc:#4cc79c; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
 h1{font-size:30px;font-weight:600;margin:0;line-height:1.4;text-wrap:balance}
@@ -79,38 +74,18 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
   .arrow .ar{transform:rotate(90deg)}
 }
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
-<header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">Unity · C# 실행 · 2026-12-09</span>
-  <h1>C# 코드가 실행되기까지 — 컴파일은 두 번, JIT와 AOT</h1>
-  <p class="lead">두 세계 노트를 복기하다가 흐릿했던 "실행" 쪽만 따로 정리한 노트. 한 줄 결론: <b>C# 코드는 두 번 컴파일된다. 저장할 때 C# → IL(같은 DLL에 든 스크립트 전부), 실행할 때 IL → 기계어. 에디터의 JIT는 함수가 처음 실행될 때 그 함수만 바꾸고 저장해 둔다. 코드를 고쳐 저장하면 바꿔 둔 기계어는 고치는 게 아니라 전부 버리고, 다시 처음부터다.</b></p>
-  <p class="src">글 버전 <a href="csharp-execution.md">csharp-execution.md</a> · 앞 노트 <a href="two-worlds.html">Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</a> (이 노트는 원래 그 노트의 한 절이었다)</p>
-</header>
-
-<section>
-  <h2>발단</h2>
-  <p><a href="two-worlds.html">두 세계 노트</a>를 쓴 다음 날, 노트를 덮고 복기했다. "에디터에서 Play를 누르면 <code>Update</code> 안의 코드가 실행되기까지 무슨 일이 일어나냐"는 질문에 이렇게 답했다.</p>
-  <blockquote>Play를 누르면 C#으로 작성된 코드들이 기계어 코드로 변환되어서, 에디터에서는 JIT 방식으로 컴파일되어 기계어로 변환되어 실행됩니다.</blockquote>
-  <p>JIT가 언제, 얼마만큼 바꾸냐고 다시 묻자 이렇게 답했다.</p>
-  <blockquote>실행을 할 때 JIT는 새로운 메서드 또는 수정된 메서드가 있을 때 부분적으로 바꿉니다.</blockquote>
-  <p>복기가 끝나고 질문이 꼬리를 물었다. "컴파일을 실행 중에 한다고?", "<code>Init()</code>을 수정했으면 JIT로 바꿔 둔 기계어도 수정해야 하는 거 아님?", "코드를 조금만 수정해도 저장하면 모든 코드가 처음 올라오는 거임?"</p>
-  <p>게임 장면으로 옮기면 이렇다. 적 스크립트의 <code>Init()</code> 한 줄을 고치고 저장한 뒤 Play를 누른다. 고친 내용은 어디서, 언제 기계어가 되나? 예전에 만들어 둔 <code>Init</code> 기계어는 고쳐지나, 버려지나?</p>
-</section>
-
-<section>
-  <h2 id="s1">1. 컴파일은 두 번 — 저장할 때, 실행할 때</h2>
-  <p>"컴파일"이라는 말이 두 번 나와서 헷갈렸다. 둘은 하는 일도, 일어나는 때도 다르다.</p>
-  <div class="tbl"><table>
-    <tr><th></th><th>언제</th><th>무엇을 무엇으로</th><th>누가</th></tr>
-    <tr><td>첫 번째 컴파일</td><td>스크립트를 <b>저장할 때</b> (Play 전)</td><td>C# → IL</td><td>에디터 안의 C# 컴파일러</td></tr>
-    <tr><td>두 번째 컴파일</td><td><b>Play 중</b>, 그 함수가 처음 실행되려는 순간</td><td>IL → 기계어</td><td>JIT (Mono 런타임 안에 있음)</td></tr>
-  </table></div>
-  <p>보통 "컴파일"이라고 하면 첫 번째 컴파일(C# → IL)을 떠올린다. 저장하면 에디터 오른쪽 아래가 빙글 도는 그것이고, 문법 오류가 있으면 여기서 Console에 빨간 에러가 뜬다. 두 번째 컴파일(IL → 기계어)이 JIT다. 이름부터 Just-In-Time, "딱 그때 맞춰서"라는 뜻이다.</p>
-  <p>스크립트를 짜는 동안은 <b>C#과 IL 사이</b>만 오간다. 고치고, 저장하고, 또 고치고, 또 저장한다. 기계어는 <b>Play를 누른 뒤에야</b>, 그것도 실행되는 함수만 하나씩 생긴다. 아래 그림에서 직접 돌려 볼 수 있다.</p>
-</section>
-
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unity">유니티 속사정</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">C# 코드는 어떻게 실행되나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>Play를 누르면 코드가 어떻게 실행되는지 복기하니 'JIT로 기계어가 되어 실행된다'까지만 나왔다. 실행 중에 컴파일을 한다는 게 무슨 말인지, 한 줄만 고쳐도 전부 다시 하는지 질문이 이어졌다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">C# 코드는 먼저 IL이라는 중간 언어로 바뀌고, 그다음 CPU가 실행할 수 있는 기계어로 바뀌어서 실행된다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">Play를 누르고 다음 실행을 여러 번 눌러서, 함수가 처음 실행될 때만 기계어 칸이 채워지는 것을 보세요.</p>
 <section class="card" aria-labelledby="try1">
   <h2 id="try1">직접 눌러 보기 — 고치기 · 저장은 C#과 IL 사이, Play부터 기계어</h2>
   <p>적 스크립트에 함수가 넷 있다. <code>Init</code>(시작할 때), <code>Update</code>(매 프레임), <code>TakeDamage</code>(맞을 때), <code>Die</code>(죽을 때). 추천 순서: <b>Play → 다음 실행 여러 번 → Play 끄기 → Init 고치기 → 저장 → Play → 다음 실행</b>. 그다음엔 Init을 고치고 <b>저장 없이</b> Play도 눌러 보세요. 칸 옆 화살표가 지금 어느 컴파일이 일어났는지 보여 준다.</p>
@@ -149,6 +124,45 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
   </div>
   <div class="log" id="loopLog" aria-live="polite"></div>
 </section>
+</div>
+<div class="n-parts">
+<div><h2>언제 바뀌나</h2><p>에디터에서는 스크립트를 저장할 때 C#이 IL로 바뀌어 DLL 파일에 담긴다. Play 중에는 함수가 처음 실행되려는 순간에 그 함수의 IL이 기계어로 바뀐다.</p></div>
+<div><h2>JIT와 AOT</h2><p>기계어로 언제 바꾸느냐의 차이다. JIT는 게임 중에 함수를 하나씩 바꾸고, AOT는 빌드할 때 전부 미리 바꾼다. 유니티에서는 Mono가 JIT, IL2CPP가 AOT다.</p></div>
+<div><h2>한 줄만 고쳐도</h2><p>저장하면 같은 DLL에 든 스크립트를 전부 다시 IL로 바꾸고, 만들어 둔 기계어는 모두 버린다. 다음 Play에서는 실행되는 함수만 다시 기계어가 된다.</p></div>
+<div><h2>빌드해서 확인하기</h2><p>에디터는 빌드 설정과 상관없이 Mono로 도는 것으로 알려져 있다. IL2CPP로 빌드한 뒤에만 나는 버그가 있을 수 있어서, 빌드한 게임도 따로 돌려 봐야 한다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">Unity · C# 실행 · 2026-12-09</span>
+  <h2>C# 코드가 실행되기까지 — 컴파일은 두 번, JIT와 AOT</h2>
+  <p class="lead">두 세계 노트를 복기하다가 흐릿했던 "실행" 쪽만 따로 정리한 노트. 한 줄 결론: <b>C# 코드는 두 번 컴파일된다. 저장할 때 C# → IL(같은 DLL에 든 스크립트 전부), 실행할 때 IL → 기계어. 에디터의 JIT는 함수가 처음 실행될 때 그 함수만 바꾸고 저장해 둔다. 코드를 고쳐 저장하면 바꿔 둔 기계어는 고치는 게 아니라 전부 버리고, 다시 처음부터다.</b></p>
+  <p class="src">글 버전 <a href="csharp-execution.md">csharp-execution.md</a> · 앞 노트 <a href="two-worlds.html">Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</a> (이 노트는 원래 그 노트의 한 절이었다)</p>
+</header>
+
+<section>
+  <h2>발단</h2>
+  <p><a href="two-worlds.html">두 세계 노트</a>를 쓴 다음 날, 노트를 덮고 복기했다. "에디터에서 Play를 누르면 <code>Update</code> 안의 코드가 실행되기까지 무슨 일이 일어나냐"는 질문에 이렇게 답했다.</p>
+  <blockquote>Play를 누르면 C#으로 작성된 코드들이 기계어 코드로 변환되어서, 에디터에서는 JIT 방식으로 컴파일되어 기계어로 변환되어 실행됩니다.</blockquote>
+  <p>JIT가 언제, 얼마만큼 바꾸냐고 다시 묻자 이렇게 답했다.</p>
+  <blockquote>실행을 할 때 JIT는 새로운 메서드 또는 수정된 메서드가 있을 때 부분적으로 바꿉니다.</blockquote>
+  <p>복기가 끝나고 질문이 꼬리를 물었다. "컴파일을 실행 중에 한다고?", "<code>Init()</code>을 수정했으면 JIT로 바꿔 둔 기계어도 수정해야 하는 거 아님?", "코드를 조금만 수정해도 저장하면 모든 코드가 처음 올라오는 거임?"</p>
+  <p>게임 장면으로 옮기면 이렇다. 적 스크립트의 <code>Init()</code> 한 줄을 고치고 저장한 뒤 Play를 누른다. 고친 내용은 어디서, 언제 기계어가 되나? 예전에 만들어 둔 <code>Init</code> 기계어는 고쳐지나, 버려지나?</p>
+</section>
+
+<section>
+  <h2 id="s1">1. 컴파일은 두 번 — 저장할 때, 실행할 때</h2>
+  <p>"컴파일"이라는 말이 두 번 나와서 헷갈렸다. 둘은 하는 일도, 일어나는 때도 다르다.</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>언제</th><th>무엇을 무엇으로</th><th>누가</th></tr>
+    <tr><td>첫 번째 컴파일</td><td>스크립트를 <b>저장할 때</b> (Play 전)</td><td>C# → IL</td><td>에디터 안의 C# 컴파일러</td></tr>
+    <tr><td>두 번째 컴파일</td><td><b>Play 중</b>, 그 함수가 처음 실행되려는 순간</td><td>IL → 기계어</td><td>JIT (Mono 런타임 안에 있음)</td></tr>
+  </table></div>
+  <p>보통 "컴파일"이라고 하면 첫 번째 컴파일(C# → IL)을 떠올린다. 저장하면 에디터 오른쪽 아래가 빙글 도는 그것이고, 문법 오류가 있으면 여기서 Console에 빨간 에러가 뜬다. 두 번째 컴파일(IL → 기계어)이 JIT다. 이름부터 Just-In-Time, "딱 그때 맞춰서"라는 뜻이다.</p>
+  <p>스크립트를 짜는 동안은 <b>C#과 IL 사이</b>만 오간다. 고치고, 저장하고, 또 고치고, 또 저장한다. 기계어는 <b>Play를 누른 뒤에야</b>, 그것도 실행되는 함수만 하나씩 생긴다. 아래 그림에서 직접 돌려 볼 수 있다.</p>
+</section>
+
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section>
   <h2 id="s2">2. 첫 번째 컴파일 — C# → IL</h2>
@@ -299,7 +313,13 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
     <li>Unity 문서 (6000.0): <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends">Scripting backends</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/mono">Mono</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/il2cpp">IL2CPP</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/il2cpp/il2cpp-introduction">IL2CPP 소개</a>, <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/script-compilation/assembly-definition-files/script-compile-order-folders">Predefined assemblies reference</a></li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../unity/unity-null.html"><span>이전 노트</span>지워진 적에게 ?. 를 쓰면 왜 통과하나?</a>
+<a class="n-next" href="../unity/dotnet-family.html"><span>다음 노트</span>닷넷은 왜 이름이 여러 개인가?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -466,5 +486,6 @@ CodeTips({
   "Init": "발단의 예시 함수. 고쳐서 저장하면 IL 이 새로 만들어지고, 예전 기계어는 버려진다"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

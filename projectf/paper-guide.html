@@ -3,21 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>종이 구현 정리</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>종이 한 장은 태어나서 떨어지는 동안 무슨 일을 겪나?</title>
 <style>
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --n:#6a5fd0; --vel:#6b7280; --vn:#2f6fd0; --vt:#c9821b; --out:#178a66; --warn:#d2552a; --paper:#b9b4a6;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --n:#64508c; --vel:#6b6a64; --vn:#2d5a8a; --vt:#8a661a; --out:#3f6b4f; --warn:#a5541f; --paper:#b9b4a6;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --n:#a59cf0; --vel:#a3a9b4; --vn:#6aa3f0; --vt:#f0b050; --out:#4cc79c; --warn:#f08a5d; --paper:#8a8578; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --n:#a59cf0; --vel:#a3a9b4; --vn:#6aa3f0; --vt:#f0b050; --out:#4cc79c; --warn:#f08a5d; --paper:#8a8578; color-scheme:dark}
+
+
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding:32px 16px 56px}
 main{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:36px}
 h1{font-size:28px;font-weight:500;margin:0}
@@ -48,12 +43,42 @@ pre{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px so
 nav a{color:var(--vn)}
 section.ch{border-top:1px solid var(--line);padding-top:22px}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unreal">언리얼</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">종이 한 장은 태어나서 떨어지는 동안 무슨 일을 겪나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>종이를 만든 뒤 면접처럼 묻고 답해 보니, 왜 펄럭이는지 같은 질문에서 막혔다. 그래서 코드를 처음부터 한 장씩 다시 읽고, 내 말로 설명한 것을 순서대로 모았다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">살짝 기운 채 태어나 중력으로 빨라지고, 공기저항에 속도가 깎이면서 옆으로 미끄러지며 떨어진다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">'같은 비율'과 '0.5초 뒤쯤' 버튼을 번갈아 눌러서, 초록 화살표가 똑바로 아래를 보다가 옆으로 꺾이는지 보세요.</p>
+<div class="lab">
+    <svg id="w4" viewBox="0 0 680 330" role="img" aria-label="속도를 미는 조각과 미끄러지는 조각으로 나누고 따로 깎아 합친 방향"></svg>
+    <div class="ctrl"><label for="w4a">종이 기울기</label><input id="w4a" type="range" min="0" max="90" value="45"><span class="num" id="w4ao"></span></div>
+    <div class="ctrl"><label for="w4n">미는 조각 남김 (keepN)</label><input id="w4n" type="range" min="0" max="1" step="0.01" value="0.87"><span class="num" id="w4no"></span></div>
+    <div class="ctrl"><label for="w4t">미끄러지는 조각 남김 (keepT)</label><input id="w4t" type="range" min="0" max="1" step="0.01" value="0.99"><span class="num" id="w4to"></span></div>
+    <div class="btns">
+      <button data-w4="0.5,0.5">같은 비율 (기본 Drag 모듈)</button>
+      <button data-w4="0.87,0.99">지금 코드 1프레임</button>
+      <button data-w4="0.02,0.79">0.5초 뒤쯤</button>
+    </div>
+    <p class="out" id="w4o"></p>
+  </div>
+</div>
+<div class="n-parts">
+<div><h2>태어날 때</h2><p>이펙트 하나가 종이 150장을 만든다. 한 장마다 방향을 무작위로 돌리고 살짝 기울인다. 완전히 평평하면 옆으로 미끄러지지도, 펄럭이지도 않기 때문이다.</p></div>
+<div><h2>떨어질 때</h2><p>매 프레임 중력이 속도에 더해지고, 그 속도만큼 위치가 바뀐다. 중력을 위치에서 바로 빼면 일정한 속도로 똑바로만 떨어진다.</p></div>
+<div><h2>공기를 만날 때</h2><p>속도를 종이 면을 미는 쪽과 면을 따라가는 쪽으로 나눈다. 한 프레임에 미는 쪽은 87%, 따라가는 쪽은 99%를 남기고 다시 합치면 방향이 옆으로 꺾인다.</p></div>
+<div><h2>펄럭임은 복기 전</h2><p>비스듬한 종이를 공기가 돌리고, 돌던 속도 때문에 지나쳤다가 되돌아오는 것으로 적어 두었다. 아직 직접 설명해 보지 않은 미리 보기다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header>
   <span class="eyebrow">ProjectF · 파레이돌리아 종이 연출 · 2026-12-02 정리</span>
-  <h1>종이 구현 정리 (0~5장)</h1>
+  <h2>종이 구현 정리 (0~5장)</h2>
   <p class="lead">종이 한 장의 일생 순서대로. 0~4장은 작업자가 자기 말로 설명해서 통과한 내용이고, 5장은 아직 복기 전 미리 보기입니다. 글 버전 <a href="paper-guide.md">paper-guide.md</a>, 장별 원본 기록 <a href="paper-notebook.md">paper-notebook.md</a></p>
 </header>
 
@@ -115,7 +140,7 @@ N = up + Q.w * t + cross(Q.xyz, t);</pre>
     </tbody>
   </table></div>
   <p>N은 공기저항(4장)의 기준선이고 펄럭임(5장)·눕기(8장)에도 씁니다. <b>중력과는 상관없습니다.</b></p>
-  <p class="say">"N 은 종이가 바라보고 있는 방향" · "Mesh 의 회전값을 받아서, 수식을 통해서 종이가 바라보고 있는 방향 N 을 구했다"<small>작업자 · Q. 메시가 앞면이 +X를 보도록 서 있으면? → "up 이 부분을 바꾸면 될듯! (1,0,0)" ✅</small></p>
+  <p class="say">"N 은 종이가 바라보고 있는 방향" · "Mesh 의 회전값을 받아서, 수식을 통해서 종이가 바라보고 있는 방향 N 을 구했다"<small>작업자 · Q. 메시가 앞면이 +X를 보도록 서 있으면? → "up 이 부분을 바꾸면 될듯! (1,0,0)" — 맞음</small></p>
 </section>
 
 <section class="ch">
@@ -135,7 +160,7 @@ OutPos = InPos + float3(0,0,Lift);</pre>
     </tbody>
   </table></div>
   <p><code>OutQuat</code> → <code>PARTICLES MeshOrientation</code> = 1장의 Q를 처음 만드는 곳. <code>* 0.5f</code>는 1장의 절반 각도 저장. sin·cos 네 개는 "Yaw + Tilt"를 쿼터니언 하나로 합치는 공식(3층).</p>
-  <p class="say">"랜덤한 각도 YawDeg 를 통해서 랜덤값으로 종이를 회전시키고, … 랜덤한 각으로 기울기를 준다"<small>작업자 · Q. TiltDeg가 0이면? → "평평하면 펄럭임을 볼 수 없기 때문에, Lift 를 통해서 종이들마다 높이 차이를 준다" ✅</small></p>
+  <p class="say">"랜덤한 각도 YawDeg 를 통해서 랜덤값으로 종이를 회전시키고, … 랜덤한 각으로 기울기를 준다"<small>작업자 · Q. TiltDeg가 0이면? → "평평하면 펄럭임을 볼 수 없기 때문에, Lift 를 통해서 종이들마다 높이 차이를 준다" — 맞음</small></p>
 </section>
 
 <section class="ch">
@@ -152,7 +177,7 @@ OutPos += OutVel * DeltaTime;                  // 속도 → 위치 (거리 = �
     </tbody>
   </table></div>
   <p><code>× DeltaTime</code>은 "1초에 이만큼"을 이번 프레임 시간만큼만 쓰기 위해서입니다. 모듈 순서는 PaperAero(공기저항으로 속도 깎기) → PaperSim(중력 더하고 이동).</p>
-  <p class="say">"중력이 떨어지는 힘이고, 그 힘을 기반으로 DeltaTime 을 통해 매 프레임 움직여야할 크기를 정해서 매 프레임 아래방향으로 내린다"<small>작업자 · Q. 중력을 위치에 바로 빼면? → "무조건 수직으로만 떨어지겠지!" ✅</small></p>
+  <p class="say">"중력이 떨어지는 힘이고, 그 힘을 기반으로 DeltaTime 을 통해 매 프레임 움직여야할 크기를 정해서 매 프레임 아래방향으로 내린다"<small>작업자 · Q. 중력을 위치에 바로 빼면? → "무조건 수직으로만 떨어지겠지!" — 맞음</small></p>
 </section>
 
 <section class="ch">
@@ -162,18 +187,7 @@ float3 vt = Vel - vn;                                     // 나누기: 미끄�
 float keepN = max(0.0f, 1.0f - NormalDrag * DeltaTime);   // 따로 깎기: 미는 조각 87% 남김
 float keepT = max(0.0f, 1.0f - PlaneDrag  * DeltaTime);   // 따로 깎기: 미끄러지는 조각 99% 남김
 OutVel = vn * keepN + vt * keepT;                         // 합치기</pre>
-  <div class="lab">
-    <svg id="w4" viewBox="0 0 680 330" role="img" aria-label="속도를 미는 조각과 미끄러지는 조각으로 나누고 따로 깎아 합친 방향"></svg>
-    <div class="ctrl"><label for="w4a">종이 기울기</label><input id="w4a" type="range" min="0" max="90" value="45"><span class="num" id="w4ao"></span></div>
-    <div class="ctrl"><label for="w4n">미는 조각 남김 (keepN)</label><input id="w4n" type="range" min="0" max="1" step="0.01" value="0.87"><span class="num" id="w4no"></span></div>
-    <div class="ctrl"><label for="w4t">미끄러지는 조각 남김 (keepT)</label><input id="w4t" type="range" min="0" max="1" step="0.01" value="0.99"><span class="num" id="w4to"></span></div>
-    <div class="btns">
-      <button data-w4="0.5,0.5">같은 비율 (기본 Drag 모듈)</button>
-      <button data-w4="0.87,0.99">지금 코드 1프레임</button>
-      <button data-w4="0.02,0.79">0.5초 뒤쯤</button>
-    </div>
-    <p class="out" id="w4o"></p>
-  </div>
+  <p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
   <h3>내적으로 vn 구하기 — 자와 목표</h3>
   <p><code>dot(Vel, N)</code>은 길이 1인 <b>N을 자</b>로 놓고 <b>Vel(목표)</b>의 그림자 길이를 잰 것, 즉 Vel이 N 방향으로 <b>얼마만큼 가고 있나</b>입니다. 거기에 <code>× N</code>을 하면 그 길이만큼의 N 방향 화살표가 됩니다. Vel은 빠르기가 필요해서 일부러 normalize하지 않으므로 내적이 −1~1을 넘습니다. 자세히는 <a href="../game-math/dot-product.html">내적 노트의 12-02 보완</a>.</p>
   <div class="tbl"><table>
@@ -184,7 +198,7 @@ OutVel = vn * keepN + vt * keepT;                         // 합치기</pre>
     </tbody>
   </table></div>
   <p><b>그래서 Custom HLSL입니다.</b> 기본 Drag는 속도 전체에 숫자 하나를 곱해서 방향이 바뀌지 않습니다. 종이처럼 옆으로 미끄러지려면 방향별로 다르게 깎는 코드가 필요했습니다.</p>
-  <p class="say">"얼만큼 남길 것이냐를 통해서 … 더 역동적이거나, 잔잔한 움직임을 연출해낼수도 있는거다?" · "10보다 작고… 방향은 약간.. 8시방향?" · "4~5시 방향으로 틀겠다!" · "6시에서 5시로 살짝"<small>작업자 · Q. 같은 비율로 깎으면? → "6시 방향..!" ✅</small></p>
+  <p class="say">"얼만큼 남길 것이냐를 통해서 … 더 역동적이거나, 잔잔한 움직임을 연출해낼수도 있는거다?" · "10보다 작고… 방향은 약간.. 8시방향?" · "4~5시 방향으로 틀겠다!" · "6시에서 5시로 살짝"<small>작업자 · Q. 같은 비율로 깎으면? → "6시 방향..!" — 맞음</small></p>
 </section>
 
 <section class="ch">
@@ -225,7 +239,12 @@ OutAngVel = (AngVel + torque * DeltaTime) * keepSpin * air + settle * Landed;</p
   </table></div>
   <p><b>왜 "펄럭"이 되나</b>: 회전 힘은 N을 v와 −v 중 가까운 쪽으로 돌려 넓은 면으로 공기를 받게 합니다(<a href="../game-math/torque-skewer.html">꼬챙이 노트</a>). 그런데 힘이 회전 속도에 쌓이니 관성으로 지나치고, 지나치면 반대로 돌리는 힘이 생겨 왔다 갔다 합니다. keepSpin이 그걸 점점 잦아들게 합니다. <code>* air</code>라서 공중일 때만이고, 바닥에서는 <code>settle * Landed</code>가 대신합니다(8장).</p>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-next" href="../projectf/paper-drag.html"><span>다음 노트</span>종이는 왜 쇠구슬처럼 떨어지지 않나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -240,7 +259,7 @@ el('w1ao').textContent=deg+'°';
 var nx=Math.sin(r),ny=Math.cos(r),px=Math.cos(r),py=-Math.sin(r);
 var g='<line x1="'+(ox-px*130)+'" y1="'+(oy+py*130)+'" x2="'+(ox+px*130)+'" y2="'+(oy-py*130)+'" stroke="var(--paper)" stroke-width="8" stroke-linecap="round"/>';
 g+='<line x1="'+(ox-130)+'" y1="'+oy+'" x2="'+(ox+130)+'" y2="'+oy+'" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 5"/>';
-g+=arw(ox,oy,ox,oy-L*0.8,'var(--line)',3)+tx(ox+6,oy-L*0.8,'처음 up (0,0,1)','var(--muted)');
+g+=arw(ox,oy,ox,oy-L*0.8,'var(--line)',3)+tx(ox-8,oy-L*0.8+4,'처음 up (0,0,1)','var(--muted)','end');
 g+=arw(ox,oy,ox+nx*L,oy-ny*L,'var(--n)',5)+tx(ox+nx*L+(nx<0?-8:8),oy-ny*L+(ny<0?18:-6),'N','var(--n)',nx<0?'end':'start');
 g+=tx(20,250,'회색 판 = 종이 (옆에서 본 모습), 점선 = 처음 누운 자리','var(--muted)');
 w1.innerHTML=g;
@@ -250,7 +269,7 @@ w1a.addEventListener('input',d1);d1();
 /* 4장: 나누기 → 깎기 → 합치기 */
 var w4=el('w4'),w4a=el('w4a'),w4n=el('w4n'),w4t=el('w4t');
 function clock(x,yup){var a=Math.atan2(x,yup)*180/Math.PI;if(a<0)a+=360;var h=Math.round(a/15)/2;if(h===0)h=12;var w=Math.floor(h);if(w===0)w=12;return h%1===0?w+'시':w+'시 반';}
-function d4(){var deg=+w4a.value,r=deg*Math.PI/180,kN=+w4n.value,kT=+w4t.value,ox=340,oy=40,s=17;
+function d4(){var deg=+w4a.value,r=deg*Math.PI/180,kN=+w4n.value,kT=+w4t.value,ox=340,oy=130,s=17;
 el('w4ao').textContent=deg+'°';el('w4no').textContent=kN.toFixed(2);el('w4to').textContent=kT.toFixed(2);
 var N=[Math.sin(r),Math.cos(r)],V=[0,-10],d=V[0]*N[0]+V[1]*N[1];
 var vn=[d*N[0],d*N[1]],vt=[V[0]-vn[0],V[1]-vn[1]];
@@ -258,9 +277,9 @@ var A=[vt[0]*kT,vt[1]*kT],B=[A[0]+vn[0]*kN,A[1]+vn[1]*kN];
 var P=[Math.cos(r),-Math.sin(r)];
 var g='<line x1="'+(ox-P[0]*120)+'" y1="'+(oy+P[1]*120)+'" x2="'+(ox+P[0]*120)+'" y2="'+(oy-P[1]*120)+'" stroke="var(--paper)" stroke-width="7" stroke-linecap="round" opacity="0.8"/>';
 g+=arw(ox,oy,ox+N[0]*50,oy-N[1]*50,'var(--n)',3)+tx(ox+N[0]*50+6,oy-N[1]*50,'N','var(--n)');
-g+=arw(ox,oy,ox+V[0]*s,oy-V[1]*s,'var(--vel)',2)+tx(ox+8,oy-V[1]*s+18,'원래 Vel (6시)','var(--vel)');
+g+=arw(ox,oy,ox+V[0]*s,oy-V[1]*s,'var(--vel)',2)+tx(ox-10,oy-V[1]*s,'원래 Vel (6시)','var(--vel)','end');
 g+=arw(ox,oy,ox+A[0]*s,oy-A[1]*s,'var(--vt)',5)+tx(ox+A[0]*s+10,oy-A[1]*s,'미끄러지는 조각','var(--vt)');
-g+=arw(ox+A[0]*s,oy-A[1]*s,ox+B[0]*s,oy-B[1]*s,'var(--vn)',5)+tx(ox+B[0]*s-10,oy-B[1]*s+16,'미는 조각','var(--vn)','end');
+g+=arw(ox+A[0]*s,oy-A[1]*s,ox+B[0]*s,oy-B[1]*s,'var(--vn)',5)+tx(ox+(A[0]+B[0])/2*s+12,oy-(A[1]+B[1])/2*s+16,'미는 조각','var(--vn)');
 g+=arw(ox,oy,ox+B[0]*s,oy-B[1]*s,'var(--out)',6);
 w4.innerHTML=g;
 var side=B[0];
@@ -294,5 +313,6 @@ el('w5rs').addEventListener('click',reset5);
 reset5();
 })();
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

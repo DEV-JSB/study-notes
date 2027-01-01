@@ -4,28 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>외적은 벡터 하나</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>외적을 하면 무엇이 나오나?</title>
 <style>
 /* layout: one reading column; 3D cross lab first (result is one vector), then why length = sin, then the "turn by cross length" lab, then the missile code and my questions */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --fwd:#2f6fd0; --cos:#178a66; --sin:#d2552a;
-  --a:#6a5acd; --b:#b8740f; --c:#c73f78;
-  --ax:#d24040; --ay:#4f8f1f; --az:#2f6fd0;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --fwd:#2d5a8a; --cos:#3f6b4f; --sin:#a5541f;
+  --a:#64508c; --b:#8a661a; --c:#96466b;
+  --ax:#a03035; --ay:#55722f; --az:#2d5a8a;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --cos:#4cc79c; --sin:#f08a5d;
-  --a:#a99cf2; --b:#e9a94a; --c:#f07aaa;
-  --ax:#f07272; --ay:#8cc75a; --az:#6aa3f0; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --cos:#4cc79c; --sin:#f08a5d;
-  --a:#a99cf2; --b:#e9a94a; --c:#f07aaa;
-  --ax:#f07272; --ay:#8cc75a; --az:#6aa3f0; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
@@ -79,39 +70,18 @@ li+li{margin-top:4px}
 .msg{font-size:16px;font-weight:500}
 #sv3{touch-action:none;cursor:grab;border:1px solid var(--line);border-radius:10px}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
-<header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">GameMathLab · 과정 1 · 내적·외적 복습 · 2026-10-31</span>
-  <h1>외적은 벡터 하나: 방향은 축, 길이는 sin</h1>
-  <p class="lead">미사일을 다 만들고 며칠 뒤 내적·외적을 다시 짚어 보다가, "외적은 숫자야 벡터야?", "결과가 두 개 나오나?", "그럼 외적으로 돌리면 왜 안 돼?"에서 한참 헤맨 날의 정리예요. 헤맨 순서대로 풀어 둡니다.</p>
-</header>
-
-<section>
-  <p class="def">외적 → <b>어느 축으로</b> 돌지. 내적 → <b>얼만큼</b> 돌지.<br>둘을 짝지으면 늘 <b>짧은 쪽</b>으로 돈다.<br>외적 크기(sin)로 얼만큼을 구하면, 타겟이 <b>뒤쪽</b>일 때 덜 돈다.</p>
-  <p class="sub" style="margin-top:10px">이 두 줄이 이 노트의 전부예요. 아래는 이 두 줄이 왜 맞는지 값으로 확인하는 부분이에요.</p>
-</section>
-
-<section aria-labelledby="s1">
-  <h2 id="s1">1 · 외적의 결과는 언제나 벡터 하나</h2>
-  <p>헷갈림의 시작은 "내적은 소수로 말하고, 외적은 벡터로 말하더니, 그림에선 또 외적 길이가 소수네?"였어요. 정리하면 이래요.</p>
-  <div class="tbl" style="margin-top:10px"><table>
-    <thead><tr><th>UE C++</th><th>Unity C#</th><th>결과 자료형</th><th>예: 앞 (1,0,0)과 앞 30° 목표</th></tr></thead>
-    <tbody>
-      <tr><td><code>FVector::DotProduct(A, B)</code></td><td><code>Vector3.Dot(a, b)</code></td><td>숫자</td><td class="num">0.87</td></tr>
-      <tr><td><code>FVector::CrossProduct(A, B)</code></td><td><code>Vector3.Cross(a, b)</code></td><td><b>벡터</b></td><td class="num">(0, 0, 0.5)</td></tr>
-      <tr><td><code>C.Size()</code></td><td><code>c.magnitude</code></td><td>숫자 (외적 벡터의 <b>길이</b>)</td><td class="num">0.5</td></tr>
-      <tr><td><code>C.GetSafeNormal()</code></td><td><code>c.normalized</code></td><td>벡터 (외적 벡터의 <b>방향</b>만)</td><td class="num">(0, 0, 1)</td></tr>
-    </tbody>
-  </table></div>
-  <ul style="margin-top:10px">
-    <li>내적은 처음부터 숫자. 외적은 처음부터 벡터.</li>
-    <li>외적 벡터 하나에 <b>방향 칸(회전축)</b>과 <b>길이 칸(sin)</b>이 같이 들어 있고, 필요한 칸을 꺼내 쓴다.</li>
-    <li>미사일 코드는 <code>GetSafeNormal()</code>로 <b>방향 칸만</b> 썼다. 길이 칸은 버렸다.</li>
-  </ul>
-</section>
-
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#turn">방향과 회전</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">외적을 하면 무엇이 나오나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>유도 미사일을 다 만들고 며칠 뒤 외적을 다시 떠올려 보니, 결과가 숫자인지 화살표인지부터 헷갈렸다. 외적만으로 돌리면 왜 안 되는지에서도 한참 헤맸다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">두 화살표에 모두 직각인 화살표 하나가 나오고, 그 방향은 어느 축을 중심으로 돌면 되는지 알려 준다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">①부터 ⑤까지 버튼을 차례로 눌러서, 외적의 결과인 화살표 C의 방향과 길이가 어떻게 바뀌는지 보세요.</p>
 <section class="lab" aria-labelledby="l1">
   <h2 id="l1">실험 1 · 3D에서 외적을 하면 어떤 벡터가 나오나</h2>
   <p class="sub">언리얼과 같은 축이에요 (X 앞, Y 오른쪽, Z 위). 카드의 값은 <code>FVector::CrossProduct</code>로 계산한 값과 같아요. 그림을 드래그하면 시점이 돌아가요.</p>
@@ -176,6 +146,46 @@ li+li{margin-top:4px}
     </div>
   </div>
 </section>
+</div>
+<div class="n-parts">
+<div><h2>방향은 도는 축</h2><p>앞 방향과 타겟 방향을 외적하면 도는 중심이 되는 축이 나온다. 이 축으로 내적에서 구한 각도만큼 돌면 늘 짧은 쪽으로 돈다.</p></div>
+<div><h2>길이로는 부족하다</h2><p>앞쪽 30도와 뒤쪽 150도는 외적의 길이가 똑같이 0.5다. 그래서 길이로 각도를 구하면 뒤쪽 타겟일 때 덜 돈다. 얼마나 돌지는 내적으로 구한다.</p></div>
+<div><h2>순서를 바꾸면</h2><p>길이는 같고 방향만 정반대인 화살표가 나온다. 미사일 코드에서 순서를 바꾸면 타겟 반대쪽으로 돈다.</p></div>
+<div><h2>정반대에 있으면</h2><p>타겟이 정확히 뒤에 있으면 외적은 (0, 0, 0)이다. 오른쪽으로 도나 왼쪽으로 도나 똑같이 180도라서, 축을 하나로 고를 수 없다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">GameMathLab · 과정 1 · 내적·외적 복습 · 2026-10-31</span>
+  <h2>외적은 벡터 하나: 방향은 축, 길이는 sin</h2>
+  <p class="lead">미사일을 다 만들고 며칠 뒤 내적·외적을 다시 짚어 보다가, "외적은 숫자야 벡터야?", "결과가 두 개 나오나?", "그럼 외적으로 돌리면 왜 안 돼?"에서 한참 헤맨 날의 정리예요. 헤맨 순서대로 풀어 둡니다.</p>
+</header>
+
+<section>
+  <p class="def">외적 → <b>어느 축으로</b> 돌지. 내적 → <b>얼만큼</b> 돌지.<br>둘을 짝지으면 늘 <b>짧은 쪽</b>으로 돈다.<br>외적 크기(sin)로 얼만큼을 구하면, 타겟이 <b>뒤쪽</b>일 때 덜 돈다.</p>
+  <p class="sub" style="margin-top:10px">이것이 이 노트의 전부예요. 나머지는 왜 맞는지 값으로 확인하는 부분이에요.</p>
+</section>
+
+<section aria-labelledby="s1">
+  <h2 id="s1">1 · 3D 외적의 결과는 언제나 벡터 하나</h2>
+  <p>헷갈림의 시작은 "내적은 소수로 말하고, 외적은 벡터로 말하더니, 그림에선 또 외적 길이가 소수네?"였어요. 정리하면 이래요.</p>
+  <div class="tbl" style="margin-top:10px"><table>
+    <thead><tr><th>UE C++</th><th>Unity C#</th><th>결과 자료형</th><th>예: 앞 (1,0,0)과 앞 30° 목표</th></tr></thead>
+    <tbody>
+      <tr><td><code>FVector::DotProduct(A, B)</code></td><td><code>Vector3.Dot(a, b)</code></td><td>숫자</td><td class="num">0.87</td></tr>
+      <tr><td><code>FVector::CrossProduct(A, B)</code></td><td><code>Vector3.Cross(a, b)</code></td><td><b>벡터</b></td><td class="num">(0, 0, 0.5)</td></tr>
+      <tr><td><code>C.Size()</code></td><td><code>c.magnitude</code></td><td>숫자 (외적 벡터의 <b>길이</b>)</td><td class="num">0.5</td></tr>
+      <tr><td><code>C.GetSafeNormal()</code></td><td><code>c.normalized</code></td><td>벡터 (외적 벡터의 <b>방향</b>만)</td><td class="num">(0, 0, 1)</td></tr>
+    </tbody>
+  </table></div>
+  <ul style="margin-top:10px">
+    <li>내적은 처음부터 숫자. 외적은 처음부터 벡터.</li>
+    <li>외적 벡터 하나에 <b>방향 칸(회전축)</b>과 <b>길이 칸(sin)</b>이 같이 들어 있고, 필요한 칸을 꺼내 쓴다.</li>
+    <li>미사일 코드는 <code>GetSafeNormal()</code>로 <b>방향 칸만</b> 썼다. 길이 칸은 버렸다.</li>
+  </ul>
+</section>
+
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section aria-labelledby="s2">
   <h2 id="s2">실험 1에서 버튼 순서대로 볼 것</h2>
@@ -539,7 +549,13 @@ AddActorWorldRotation(FQuat(Rotate, FMath::DegreesToRadians(RotateSpeed)));</pre
     <li><a href="dot-product.html">내적은 그림자 길이다</a></li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../game-math/radar-cone.html"><span>이전 노트</span>적이 내 시야 안에 있나?</a>
+<a class="n-next" href="../game-math/dot-cross.html"><span>다음 노트</span>내적과 외적은 무엇이 다른가?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -762,5 +778,6 @@ CodeTips({
   "DeltaTime": "지난 프레임부터 지난 시간 (초)"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

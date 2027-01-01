@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>내적·외적 이름 외우기 — 점은 숫자, 십자는 꼬챙이</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>내적과 외적, 이름이 자꾸 헷갈린다면?</title>
 <style>
 /* layout: one reading column; the one-line mnemonic first, then two side-by-side pictures (dot = one number, cross = a skewer), then lookup tables */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --fwd:#2f6fd0; --cos:#178a66; --sin:#d2552a; --plane:rgba(47,111,208,.12);
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --fwd:#2d5a8a; --cos:#3f6b4f; --sin:#a5541f; --plane:#e4ecf5;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --cos:#4cc79c; --sin:#f08a5d; --plane:rgba(106,163,240,.16); color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --cos:#4cc79c; --sin:#f08a5d; --plane:rgba(106,163,240,.16); color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
@@ -47,19 +42,18 @@ pre{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px so
 ul{margin:0;padding-left:20px}
 .c-cos{color:var(--cos)} .c-sin{color:var(--sin)}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
-<header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">게임 수학 · 이름 외우기 · 2026-12-14</span>
-  <h1>내적·외적 이름 외우기 — 점은 숫자, 십자는 꼬챙이</h1>
-  <p class="lead">ProjectF 종이 5장(펄럭임)을 복기하다가 "cross가 내적, dot이 외적인가? 반댄가?"에서 멈췄습니다. 뜻은 알고 있는데 이름이 서로 바뀌어 나온 것이라, 이름만 붙잡는 노트를 따로 둡니다.</p>
-</header>
-
-<section>
-  <p class="def"><b class="c-cos">dot = 점(·) = 숫자 하나 = 내적</b><br><b class="c-sin">cross = 십자(×) = 꽂는 꼬챙이(화살표) = 외적</b></p>
-</section>
-
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#turn">방향과 회전</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">내적과 외적, 이름이 자꾸 헷갈린다면?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>종이가 펄럭이는 원리를 복기하다가 cross가 내적인지 dot이 내적인지에서 멈췄다. 뜻은 아는데 이름이 서로 바뀌어 나와서, 이름만 외우는 노트를 따로 만들었다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">점을 쓰는 dot은 숫자 하나가 나오는 내적이고, 십자를 쓰는 cross는 화살표가 나오는 외적이라고 외운다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">두 그림을 견주어서, 내적은 숫자 하나로 끝나고 외적은 화살표로 나오는 것을 보세요.</p>
 <section aria-labelledby="s-pic">
   <h2 id="s-pic">기호 모양 그대로</h2>
   <div class="pair">
@@ -99,6 +93,26 @@ ul{margin:0;padding-left:20px}
     </div>
   </div>
 </section>
+</div>
+<div class="n-parts">
+<div><h2>내적은 dot</h2><p>기호는 가운데 점이다. 점 하나가 숫자 하나라고 외운다. 양수면 같은 쪽, 0이면 직각, 음수면 반대쪽이다.</p></div>
+<div><h2>외적은 cross</h2><p>기호는 십자다. 십자를 보고, 두 화살표에 모두 직각으로 꽂은 막대를 떠올린다. 이 막대가 도는 중심이 되는 축이다.</p></div>
+<div><h2>순서를 바꾸면</h2><p>내적은 순서를 바꿔도 값이 같다. 외적은 순서를 바꾸면 방향이 정반대가 된다.</p></div>
+<div><h2>엔진에서는</h2><p>언리얼은 <code>FVector::DotProduct</code>와 <code>FVector::CrossProduct</code>를 쓴다. 유니티는 <code>Vector3.Dot</code>과 <code>Vector3.Cross</code>를 쓴다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">게임 수학 · 이름 외우기 · 2026-12-14</span>
+  <h2>내적·외적 이름 외우기 — 점은 숫자, 십자는 꼬챙이</h2>
+  <p class="lead">ProjectF 종이 5장(펄럭임)을 복기하다가 "cross가 내적, dot이 외적인가? 반댄가?"에서 멈췄습니다. 뜻은 알고 있는데 이름이 서로 바뀌어 나온 것이라, 이름만 붙잡는 노트를 따로 둡니다.</p>
+</header>
+
+<section>
+  <p class="def"><b class="c-cos">dot = 점(·) = 숫자 하나 = 내적</b><br><b class="c-sin">cross = 십자(×) = 꽂는 꼬챙이(화살표) = 외적</b></p>
+</section>
+
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section aria-labelledby="s-tbl">
   <h2 id="s-tbl">표</h2>
@@ -174,7 +188,13 @@ ul{margin:0;padding-left:20px}
     <li><a href="torque-skewer.html">꼬챙이로 보는 torque</a> — 내적 × 외적을 3D로 돌려 보기</li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../game-math/dot-cross.html"><span>이전 노트</span>내적과 외적은 무엇이 다른가?</a>
+<a class="n-next" href="../game-math/homing-turn.html"><span>다음 노트</span>미사일은 어느 쪽으로 얼마나 돌아야 하나?</a>
+</nav>
+</div></main>
 
 <script src="../assets/code-tips.js?v=3"></script>
 <script>
@@ -194,5 +214,6 @@ CodeTips({
   "Vector3.Cross": "Unity C#의 외적. 결과는 축 화살표(Vector3)"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

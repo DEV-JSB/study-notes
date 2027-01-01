@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>회전 Pitch · Yaw · Roll</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>Pitch, Yaw, Roll은 어떤 동작인가?</title>
 <style>
 /* layout: single reading column; one 3D model lab with three motion sliders and an engine switch, then name/axis, order, sign tables */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --fwd:#2f6fd0; --right:#d2552a; --up:#178a66; --hl:#8a5cd0;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --fwd:#2d5a8a; --right:#a5541f; --up:#3f6b4f; --hl:#64508c;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --right:#f08a5d; --up:#4cc79c; --hl:#b48cf0; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --right:#f08a5d; --up:#4cc79c; --hl:#b48cf0; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
@@ -64,19 +59,18 @@ ul{margin:0;padding-left:20px}
 .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
-<header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">GameMathLab · 과정 1 · 회전 · 2026-10-28</span>
-  <h1>회전 Pitch · Yaw · Roll: 이름은 같고, 축 글자와 순서가 다르다</h1>
-  <p class="lead">미사일을 수직으로 쏘려고 <code>FRotator(90, 0, 0)</code>을 쓰다가 "언리얼은 Yaw Pitch Roll이 아니라 Pitch Yaw Roll이네?"에서 시작한 노트. 미사일 모형을 세 가지 동작으로 직접 돌려 보고, 언리얼과 유니티에서 같은 회전이 어떻게 적히는지 비교합니다.</p>
-</header>
-
-<section>
-  <p class="def">Pitch(끄덕)·Yaw(도리도리)·Roll(갸우뚱)은 <b>물체 자신을 기준으로 한 동작 이름</b>이라 두 엔진에서 뜻이 같다. 다른 건 ① 그 동작에 붙는 <b>축 글자</b>, ② 에디터와 코드의 <b>칸 순서</b>, ③ Pitch의 <b>부호</b>.</p>
-</section>
-
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#turn">방향과 회전</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">Pitch, Yaw, Roll은 어떤 동작인가?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>미사일을 위로 똑바로 쏘려고 <code>FRotator(90, 0, 0)</code>을 쓰다가, 언리얼은 Yaw가 아니라 Pitch를 맨 앞에 적는다는 걸 알았다. 유니티와 축 이름도 달라 보여서 둘을 나란히 비교했다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">Pitch는 고개를 끄덕이는 동작, Yaw는 고개를 좌우로 돌리는 동작, Roll은 고개를 갸우뚱하는 동작이다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">Pitch, Yaw, Roll 슬라이더를 하나씩 움직여서 미사일이 어떻게 도는지 보세요.</p>
 <section class="lab" aria-labelledby="l1">
   <h2 id="l1">실험 · 미사일 돌려 보기</h2>
   <p class="sub">파란 화살표가 미사일의 앞, 주황 점이 달린 날개가 오른쪽, 초록이 위입니다. 미사일을 왼쪽 옆에서 비스듬히 보는 그림이에요(오른쪽은 화면 안쪽으로). 엔진을 바꾸면 축 이름과 아래 숫자가 바뀌지만 <b>미사일은 똑같이 돕니다.</b></p>
@@ -122,6 +116,26 @@ ul{margin:0;padding-left:20px}
     </div>
   </div>
 </section>
+</div>
+<div class="n-parts">
+<div><h2>축 글자가 다르다</h2><p>동작의 뜻은 두 엔진이 같다. 언리얼은 Z가 위, X가 앞이고 유니티는 Y가 위, Z가 앞이라서, 같은 동작에 붙는 축 글자만 다르다.</p></div>
+<div><h2>칸 순서가 다르다</h2><p>언리얼 코드의 <code>FRotator</code>는 Pitch, Yaw, Roll 순서인데, 에디터 칸은 Roll, Pitch, Yaw 순서다. 유니티는 둘 다 Pitch, Yaw, Roll 순서다.</p></div>
+<div><h2>Pitch 부호가 반대</h2><p>Pitch에 90을 넣으면 언리얼은 위를 보고 유니티는 아래를 본다. Yaw는 둘 다 오른쪽으로 돈다. Roll의 부호는 아직 확인하지 않았다.</p></div>
+<div><h2>도와 라디안</h2><p>라디안은 같은 각도를 적는 다른 단위다. <code>FRotator</code>와 <code>RotateAngleAxis</code>는 도를 받고, <code>FQuat</code>은 라디안을 받는다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">GameMathLab · 과정 1 · 회전 · 2026-10-28</span>
+  <h2>회전 Pitch · Yaw · Roll: 이름은 같고, 축 글자와 순서가 다르다</h2>
+  <p class="lead">미사일을 수직으로 쏘려고 <code>FRotator(90, 0, 0)</code>을 쓰다가 "언리얼은 Yaw Pitch Roll이 아니라 Pitch Yaw Roll이네?"에서 시작한 노트. 미사일 모형을 세 가지 동작으로 직접 돌려 보고, 언리얼과 유니티에서 같은 회전이 어떻게 적히는지 비교합니다.</p>
+</header>
+
+<section>
+  <p class="def">Pitch(끄덕)·Yaw(도리도리)·Roll(갸우뚱)은 <b>물체 자신을 기준으로 한 동작 이름</b>이라 두 엔진에서 뜻이 같다. 다른 건 ① 그 동작에 붙는 <b>축 글자</b>, ② 에디터와 코드의 <b>칸 순서</b>, ③ Pitch의 <b>부호</b>.</p>
+</section>
+
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section aria-labelledby="l2">
   <h2 id="l2">이름은 물체 기준 동작</h2>
@@ -202,7 +216,12 @@ Details:  X(Roll)=0   Y(Pitch)=90   Z(Yaw)=0
     <li><a href="https://github.com/DEV-JSB/study-notes/blob/main/gamemathlab/devlog/2026-10-28-GameMathLab.md">2026-10-28 개발 일지</a></li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../game-math/torque-skewer.html"><span>이전 노트</span>떨어지는 종이는 어느 축으로 도나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -329,5 +348,6 @@ CodeTips({
   "FQuat": "UE 쿼터니언. 축 하나 + 각도(라디안)로 회전을 만듦. 외적으로 구한 임의의 축으로 미사일을 돌릴 때 씀. Unity의 Quaternion"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

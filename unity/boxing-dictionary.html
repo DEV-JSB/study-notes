@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>박싱과 Dictionary</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>struct를 Dictionary에 넣으면 쓰레기가 생기나?</title>
 <style>
 /* layout: question → measured table → where the bytes come from → key lookup paths (toggle) → when boxing happens */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --ok:#3f6b4f; --bad:#a03035; --info:#2d5a8a; --warn:#a5541f;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
 h1{font-size:28px;font-weight:500;margin:0;text-wrap:balance}
@@ -64,12 +59,55 @@ ul{margin:0;padding-left:20px}
 .warnbox ol{margin:0;padding-left:20px}
 .warn{color:var(--warn)}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unity">유니티 속사정</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">struct를 Dictionary에 넣으면 쓰레기가 생기나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>코드 리뷰에서 <code>List</code>를 매번 뒤지는 대신 <code>Dictionary</code>로 바꾸자고 했더니, struct를 넣으면 쓰레기가 생겨 오히려 느려지지 않느냐는 말이 돌아왔다. 아닐 것 같은데 확신이 없어서 직접 쟀다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">보통은 안 생기고, struct를 키로 쓰면서 비교 함수와 해시 함수를 만들지 않았을 때 생긴다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">체크박스 두 개를 켜고 끄면서, 키를 한 번 찾을 때 박싱이 몇 번 일어나는지 보세요.</p>
+<section class="card" aria-labelledby="paths">
+  <h2 id="paths">4 · 키 조회의 두 경로 — 켜 보기</h2>
+  <p>struct에 무엇을 구현하느냐에 따라 박싱이 어느 경로에서 사라지는지 봅니다. 두 경로는 <b>완전히 별개</b>라 하나만 하면 하나만 사라집니다.</p>
+  <div class="toggles">
+    <label><input type="checkbox" id="tEq"> <code>IEquatable&lt;T&gt;</code> 구현</label>
+    <label><input type="checkbox" id="tHash"> <code>GetHashCode()</code> override</label>
+  </div>
+  <svg id="pathSvg" viewBox="0 0 680 250" role="img" aria-label="TryGetValue가 해시 경로와 비교 경로로 갈라지고, 각 경로에서 박싱이 일어나는지 표시"></svg>
+  <div class="result">
+    <span>조회 1회 박싱 <b id="rCount">3</b>회</span>
+    <span>예상 할당 <b id="rBytes">96</b> B</span>
+    <span class="mut" id="rNote"></span>
+  </div>
+  <pre>public struct SlotKey : IEquatable&lt;SlotKey&gt;
+{
+    public int X;
+    public bool Equals(SlotKey other) =&gt; other.X == X;   <span class="ok">// ② 비교 경로</span>
+    public override int GetHashCode() =&gt; X;              <span class="ok">// ① 해시 경로 — Equals와 같은 필드 X</span>
+}</pre>
+  <ul>
+    <li><code>Add</code>, <code>Remove</code>, <code>ContainsKey</code>, 인덱서 — <b>키를 다루는 모든 연산</b>이 같은 경로라, 한 번 잘못 쓰면 아주 자주 터집니다</li>
+    <li><code>Equals</code>와 <code>GetHashCode</code>는 <b>같은 필드 기준</b>으로. "같으면 해시도 같다"가 깨지면 넣었는데 못 찾습니다 (공식 문서)</li>
+  </ul>
+  <p class="src">경로 설명: <code>EqualityComparer&lt;T&gt;.Default</code>가 타입에 따라 비교기를 고름 (공식 문서) · 바이트는 측정값 기준 추정 (92 B ≈ 96 B)</p>
+</section>
+</div>
+<div class="n-parts">
+<div><h2>박싱이란</h2><p><code>int</code>나 struct 같은 값을 <code>object</code>나 인터페이스로 다룰 때, 힙이라는 메모리에 복사본이 새로 생기는 일이다. 이 복사본이 나중에 GC가 치워야 할 쓰레기가 된다.</p></div>
+<div><h2>재 본 결과</h2><p>Unity 6000.0 에디터(Mono)에서 항목 1,000개로 쟀다. Dictionary를 그대로 <code>foreach</code>로 돌면 0 B였고, 아무것도 구현하지 않은 struct 키는 한 번 찾을 때 약 92 B였다.</p></div>
+<div><h2>어떻게 고치나</h2><p>키로 쓰는 struct에 <code>IEquatable</code>과 <code>GetHashCode()</code>를 같이 만든다. 앞의 것만 만들었을 때는 약 32 B가 남았다. 둘 다 만들면 0으로 예상하지만 아직 재지 않았다.</p></div>
+<div><h2>헷갈리기 쉬운 곳</h2><p>Dictionary를 <code>IEnumerable</code> 인터페이스 변수로 받아서 <code>foreach</code>를 돌면 박싱이 한 번 생긴다. 같은 조건에서 한 번 돌 때 약 60 B였고, 항목 수와는 상관없다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">Unity · C# 런타임 · 2026-08-08</span>
-  <h1>박싱 / 언박싱 — Dictionary와 struct</h1>
+  <h2>박싱 / 언박싱 — Dictionary와 struct</h2>
   <p class="lead">"Dictionary에 struct를 넣으면 박싱, foreach 돌리면 또 박싱 아니냐"는 반문을 Profiler로 직접 재서 확인한 기록. 결론부터: <b>박싱은 struct를 키로 쓰면서 <code>IEquatable&lt;T&gt;</code>·<code>GetHashCode()</code>를 안 만들었을 때만</b> 생깁니다.</p>
   <p class="src">글 버전 <a href="boxing-dictionary.md">boxing-dictionary.md</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/01.BoxingUnBoxing">unity-study / 01.BoxingUnBoxing</a></p>
 </header>
@@ -317,31 +355,7 @@ _dict2.TryGetValue(testStruct, out int value);</pre>
   <p>키 자리의 위험은 <b>GC(박싱)</b>, 값 자리의 위험은 <b>복사 비용</b>. 성격이 다른 문제입니다.</p>
 </section>
 
-<section class="card" aria-labelledby="paths">
-  <h2 id="paths">4 · 키 조회의 두 경로 — 켜 보기</h2>
-  <p>struct에 무엇을 구현하느냐에 따라 박싱이 어느 경로에서 사라지는지 봅니다. 두 경로는 <b>완전히 별개</b>라 하나만 하면 하나만 사라집니다.</p>
-  <div class="toggles">
-    <label><input type="checkbox" id="tEq"> <code>IEquatable&lt;T&gt;</code> 구현</label>
-    <label><input type="checkbox" id="tHash"> <code>GetHashCode()</code> override</label>
-  </div>
-  <svg id="pathSvg" viewBox="0 0 680 250" role="img" aria-label="TryGetValue가 해시 경로와 비교 경로로 갈라지고, 각 경로에서 박싱이 일어나는지 표시"></svg>
-  <div class="result">
-    <span>조회 1회 박싱 <b id="rCount">3</b>회</span>
-    <span>예상 할당 <b id="rBytes">96</b> B</span>
-    <span class="mut" id="rNote"></span>
-  </div>
-  <pre>public struct SlotKey : IEquatable&lt;SlotKey&gt;
-{
-    public int X;
-    public bool Equals(SlotKey other) =&gt; other.X == X;   <span class="ok">// ② 비교 경로</span>
-    public override int GetHashCode() =&gt; X;              <span class="ok">// ① 해시 경로 — Equals와 같은 필드 X</span>
-}</pre>
-  <ul>
-    <li><code>Add</code>, <code>Remove</code>, <code>ContainsKey</code>, 인덱서 — <b>키를 다루는 모든 연산</b>이 같은 경로라, 한 번 잘못 쓰면 아주 자주 터집니다</li>
-    <li><code>Equals</code>와 <code>GetHashCode</code>는 <b>같은 필드 기준</b>으로. "같으면 해시도 같다"가 깨지면 넣었는데 못 찾습니다 (공식 문서)</li>
-  </ul>
-  <p class="src">경로 설명: <code>EqualityComparer&lt;T&gt;.Default</code>가 타입에 따라 비교기를 고름 (공식 문서) · 바이트는 측정값 기준 추정 (92 B ≈ 96 B)</p>
-</section>
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section>
   <h2>5 · 박싱은 언제 일어나나</h2>
@@ -374,7 +388,7 @@ StringBuilder.Append(int);  <span class="ok">// 값 타입 전용 오버로드</
   <h2>결론</h2>
   <ul>
     <li>반문은 틀렸다. Dictionary에 struct를 넣는 것도, foreach도 박싱을 만들지 않는다</li>
-    <li>문제는 struct <b>키</b> + 구현 누락뿐이고, 두 줄이면 0</li>
+    <li>문제는 struct <b>키</b> + 구현 누락뿐이고, 두 줄을 더하면 0일 것으로 예상 (아직 재지 않음)</li>
     <li>제안한 리팩터링은 그대로 진행됐고, 리뷰어도 스스로 정정해 <code>Dictionary</code>로 바꿨다</li>
     <li>내 기준: struct를 키로 쓰면 <code>IEquatable&lt;T&gt;</code> + <code>GetHashCode()</code>를 <b>반드시 같이</b> <span class="src">(취향 · 바꿔도 됨)</span></li>
   </ul>
@@ -386,7 +400,13 @@ StringBuilder.Append(int);  <span class="ok">// 값 타입 전용 오버로드</
     <li><a href="string-gc.html">문자열과 GC</a> — 2편. "박싱을 피했다 ≠ 할당이 적다"</li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../unity/coreclr.html"><span>이전 노트</span>유니티는 왜 CoreCLR로 옮기나?</a>
+<a class="n-next" href="../unity/string-gc.html"><span>다음 노트</span>문자열은 어떻게 만들어야 쓰레기가 적나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -463,5 +483,6 @@ CodeTips({
   "Append": "StringBuilder에 붙이기. Append(int) 같은 값 타입 전용 오버로드가 있어 박싱 없음"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

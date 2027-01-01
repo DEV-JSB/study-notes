@@ -4,23 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>판 공기저항 노트</title>
+<title>종이는 왜 쇠구슬처럼 떨어지지 않나?</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* layout: same reading column as the dot/cross notes; each idea = picture + plain words + the exact code line */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4; --floor:#e9edf3;
-  --vel:#7d8590; --vn:#d2552a; --vt:#178a66; --n:#6a5acd; --res:#1b2230;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf; --floor:#eceadf;
+  --vel:#77756c; --vn:#a5541f; --vt:#3f6b4f; --n:#64508c; --res:#141413;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642; --floor:#202833;
-  --vel:#8f98a6; --vn:#f08a5d; --vt:#4cc79c; --n:#a99cf5; --res:#e4e8ee; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642; --floor:#202833;
-  --vel:#8f98a6; --vn:#f08a5d; --vt:#4cc79c; --n:#a99cf5; --res:#e4e8ee; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
@@ -70,13 +65,52 @@ ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 .bar div{height:100%;width:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unreal">언리얼</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">종이는 왜 쇠구슬처럼 떨어지지 않나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>떨어지는 종이에 공기저항 코드를 넣으니, 기울어진 쪽으로 퍼지며 둥둥 떨어졌다. 코드는 대부분 AI가 짜 준 것이라, 왜 그렇게 떨어지는지 내 말로 설명할 수 있게 다시 읽었다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">공기가 종이 면을 미는 쪽 속도는 많이, 면을 따라가는 쪽 속도는 조금만 깎아서 방향이 옆으로 꺾이기 때문이다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">'비탈 쪽 남김'을 움직여 새 속도가 얼마나 꺾이는지 보고, 'Unity drag처럼' 버튼을 누르면 꺾인 각도가 0°가 되는지 보세요.</p>
+<section class="lab" aria-labelledby="s5">
+  <h2 id="s5">5. 직접 만져 보기</h2>
+  <div class="ctrl"><label for="tTilt">종이 기울기</label><input type="range" id="tTilt" min="0" max="80" value="30"><span id="tTiltO" class="num" style="min-width:40px">30°</span></div>
+  <div class="ctrl"><label for="tKn">뚫는 쪽 남김</label><input type="range" id="tKn" min="0" max="100" value="30"><span id="tKnO" class="num" style="min-width:40px">30%</span></div>
+  <div class="ctrl"><label for="tKt">비탈 쪽 남김</label><input type="range" id="tKt" min="0" max="100" value="90"><span id="tKtO" class="num" style="min-width:40px">90%</span></div>
+  <div class="btns"><button id="tUnity" aria-pressed="false">Unity drag처럼 (같은 비율)</button></div>
+  <div class="stage">
+    <svg viewBox="0 0 360 290" role="img" aria-label="기울기와 남길 비율에 따라 새 속도 방향이 바뀌는 모습">
+      <line id="tp" stroke="var(--line)" stroke-width="7" stroke-linecap="round"/>
+      <line id="t0" stroke="var(--vel)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+      <line id="to" stroke="var(--vn)" stroke-width="3" marker-end="url(#ah)"/>
+      <line id="tg" stroke="var(--vt)" stroke-width="3" marker-end="url(#ah)"/>
+      <line id="t1" stroke="var(--res)" stroke-width="3.5" marker-end="url(#ah)"/>
+    </svg>
+    <div class="read">
+      <span class="sub">새 속도가 똑바로 아래에서 꺾인 각도</span>
+      <span id="tAng" class="big">0°</span>
+      <span id="tSay" class="say"></span>
+      <span class="sub">점선 회색 = 원래 속도(똑바로 아래)</span>
+    </div>
+  </div>
+</section>
+</div>
+<div class="n-parts">
+<div><h2>왜 다르게 깎나</h2><p>달리는 차 창밖으로 손바닥을 펼치면 확 밀리고, 칼날처럼 세우면 거의 안 밀린다. 종이도 면으로 공기를 밀 때 저항이 크고, 면을 따라갈 때는 작다.</p></div>
+<div><h2>같은 비율이면</h2><p>속도 전체를 같은 비율로 깎으면 느려지기만 하고 방향은 그대로다. 유니티의 <code>Rigidbody.drag</code>가 이 방식이라, 이것만으로는 종이가 천천히 똑바로 떨어진다.</p></div>
+<div><h2>두 값이 하는 일</h2><p><code>NormalDrag</code>는 면을 미는 쪽 브레이크라, 키우면 천천히 떨어지고 옆으로 더 간다. <code>PlaneDrag</code>는 면을 따라가는 쪽 브레이크라, 키우면 덜 미끄러진다.</p></div>
+<div><h2>헷갈리기 쉬운 곳</h2><p>종이가 휘어서 저항이 달라지는 것이 아니다. 휘지 않는 판으로 계산하고, 움직이는 방향을 둘로 나눈다. 왔다 갔다 흔들리는 것은 이 두 값이 아니라 회전 쪽 코드가 만든다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
 
-<main>
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">ProjectF · 3단계 회고 1층 · 2026-10-22</span>
-  <h1>종이의 공기저항은 쪼개서 따로 깎는다</h1>
+  <h2>종이의 공기저항은 쪼개서 따로 깎는다</h2>
   <p class="lead">PaperAero가 종이를 종이처럼 떨어뜨리는 원리. 그림, 말, 그리고 그 일을 하는 코드 줄을 나란히 놓았습니다.</p>
-  <p class="sub">화살표 더하기·빼기가 헷갈리면 <a href="https://dev-jsb.github.io/study-notes/game-math/vector-ops.html" style="color:var(--n)">벡터 더하기·빼기·곱하기 노트</a>를 먼저 보세요.</p>
+  <p class="sub">화살표 더하기·빼기가 헷갈리면 <a href="../game-math/vector-ops.html" style="color:var(--n)">벡터 더하기·빼기·곱하기 노트</a>를 먼저 보세요.</p>
 </header>
 
 <section>
@@ -197,28 +231,7 @@ ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
   </ul>
 </section>
 
-<section class="lab" aria-labelledby="s5">
-  <h2 id="s5">5. 직접 만져 보기</h2>
-  <div class="ctrl"><label for="tTilt">종이 기울기</label><input type="range" id="tTilt" min="0" max="80" value="30"><span id="tTiltO" class="num" style="min-width:40px">30°</span></div>
-  <div class="ctrl"><label for="tKn">뚫는 쪽 남김</label><input type="range" id="tKn" min="0" max="100" value="30"><span id="tKnO" class="num" style="min-width:40px">30%</span></div>
-  <div class="ctrl"><label for="tKt">비탈 쪽 남김</label><input type="range" id="tKt" min="0" max="100" value="90"><span id="tKtO" class="num" style="min-width:40px">90%</span></div>
-  <div class="btns"><button id="tUnity" aria-pressed="false">Unity drag처럼 (같은 비율)</button></div>
-  <div class="stage">
-    <svg viewBox="0 0 360 290" role="img" aria-label="기울기와 남길 비율에 따라 새 속도 방향이 바뀌는 모습">
-      <line id="tp" stroke="var(--line)" stroke-width="7" stroke-linecap="round"/>
-      <line id="t0" stroke="var(--vel)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ah)"/>
-      <line id="to" stroke="var(--vn)" stroke-width="3" marker-end="url(#ah)"/>
-      <line id="tg" stroke="var(--vt)" stroke-width="3" marker-end="url(#ah)"/>
-      <line id="t1" stroke="var(--res)" stroke-width="3.5" marker-end="url(#ah)"/>
-    </svg>
-    <div class="read">
-      <span class="sub">새 속도가 똑바로 아래에서 꺾인 각도</span>
-      <span id="tAng" class="big">0°</span>
-      <span id="tSay" class="say"></span>
-      <span class="sub">점선 회색 = 원래 속도(똑바로 아래)</span>
-    </div>
-  </div>
-</section>
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section class="lab" aria-labelledby="s6">
   <h2 id="s6">6. 회전 없이 미끄러질 때: PlaneDrag가 하는 일</h2>
@@ -300,7 +313,13 @@ OutVel = vn * keepN + vt * keepT;      <span class="c-mu">// 따로 깎고 다�
     <li>회전: FlipStrength와 SpinDrag. 왜 왔다 갔다 하는지, 외적이 어디에 쓰였는지</li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../projectf/paper-guide.html"><span>이전 노트</span>종이 한 장은 태어나서 떨어지는 동안 무슨 일을 겪나?</a>
+<a class="n-next" href="../projectf/paper-aero-map.html"><span>다음 노트</span>종이를 움직이는 코드는 어떻게 생겼나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -408,3 +427,5 @@ CodeTips({
   "FlipStrength": "비트는 세기 (INPUT, 지금 30). 흔들림(왔다 갔다) 담당. 이 노트의 두 drag와는 따로"
 });
 </script>
+
+<script src="../assets/note.js"></script>

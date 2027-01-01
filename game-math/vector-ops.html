@@ -4,23 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>벡터 더하기 빼기 곱하기</title>
+<title>화살표를 더하고 빼면 무엇이 되나?</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* layout: same reading column as the dot / paper-drag notes; each operation = draggable picture + numbers + the code line that uses it */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4; --grid:#eceff3; --axis:#c3c9d2;
-  --a:#2f6fd6; --vel:#7d8590; --vn:#d2552a; --vt:#178a66; --n:#6a5acd; --res:#1b2230;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf; --grid:#eceadf; --axis:#c4c1b3;
+  --a:#2d5a8a; --vel:#77756c; --vn:#a5541f; --vt:#3f6b4f; --n:#64508c; --res:#141413;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642; --grid:#232a35; --axis:#3d4757;
-  --a:#6ea0f0; --vel:#8f98a6; --vn:#f08a5d; --vt:#4cc79c; --n:#a99cf5; --res:#e4e8ee; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642; --grid:#232a35; --axis:#3d4757;
-  --a:#6ea0f0; --vel:#8f98a6; --vn:#f08a5d; --vt:#4cc79c; --n:#a99cf5; --res:#e4e8ee; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
@@ -75,11 +70,167 @@ ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 .hit:focus-visible{stroke:var(--n);stroke-width:2;fill:transparent}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#turn">방향과 회전</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">화살표를 더하고 빼면 무엇이 되나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>떨어지는 종이에 공기저항을 주는 코드를 다시 읽어 보니, 화살표(벡터)를 더하고 빼고 숫자를 곱하는 일과 내적이 전부였다. 코드를 읽으려면 이 세 가지부터 알아야 했다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">더하면 두 화살표를 이어서 간 화살표가 되고, 빼면 한 조각을 떼어내고 남은 화살표가 된다. 숫자를 곱하면 길이가 바뀐다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">계산을 하나 고르고 동그라미를 끌어 보세요. 굵은 검은 화살표가 답이에요.</p>
+<div class="vo">
+<style>
+.vo svg{display:block;width:100%;margin-top:16px;touch-action:pan-y;overflow:hidden}
+.vo .hit{touch-action:none}
+.vo-pick{display:flex;flex-wrap:wrap;gap:8px}
+.vo-pick button,.vo-row button{font:inherit;font-weight:500;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
+.vo-pick button[aria-pressed=true]{background:#1b365d;border-color:#1b365d;color:#faf9f5}
+.vo-row button{font-size:15px;min-height:40px;padding:0 14px}
+.vo-row button[aria-pressed=true]{border-color:#1b365d;color:#1b365d}
+.vo-eq{font-family:var(--mono);font-size:clamp(16px,2.6vw,21px);font-weight:500;line-height:1.5;margin:12px 0 4px}
+.vo-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px;min-height:44px}
+.vo-row[hidden],.vo-row button[hidden]{display:none}
+.vo-row input{flex:1;min-width:0}
+.vo-row output{font-family:var(--mono);font-weight:500;min-width:3em;text-align:right}
+</style>
+<div class="vo-pick" id="voPick" role="group" aria-label="계산 고르기"><button type="button" data-m="add">더하기</button><button type="button" data-m="sub">빼기</button><button type="button" data-m="mul">숫자 곱하기</button></div>
+<svg id="voSvg" role="img" aria-label="화살표 A와 B를 더하거나 빼거나 숫자를 곱한 결과를 굵은 화살표로 보여 주는 그림"></svg>
+<p class="vo-eq" id="voEq"></p><p id="voWhy" aria-live="polite"></p>
+<div class="vo-row" id="voSwapRow"><button type="button" id="voSwap" aria-pressed="false">A와 B 순서 바꾸기</button><button type="button" id="voTips" aria-pressed="false">끝에서 끝으로 보기</button></div>
+<div class="vo-row" id="voKRow"><label for="voK">곱하는 숫자</label><input type="range" id="voK" min="-2" max="2" step="0.5" value="2"><output id="voKv" for="voK"></output></div>
+<script>
+{
+const $=i=>document.getElementById(i),svg=$('voSvg'),NS='http://www.w3.org/2000/svg';
+const X0=-8,X1=9,Y0=-4,Y1=5;                    // 보이는 칸
+const V={A:[4,1],B:[1,3]},COL={A:'var(--a)',B:'var(--vn)'};
+let mode='add',swap=false,tips=false,k=2,u=40;   // tips: 빼기를 두 화살표 끝을 잇는 모양으로 보기
+const node=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const i in a)e.setAttribute(i,a[i]);p.appendChild(e);return e};
+const back=node('g',{},svg),art=node('g',{},svg),top=node('g',{},svg);
+const P=v=>[(v[0]-X0+.25)*u,(Y1-v[1]+.25)*u];
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+const lim=(v,lo,hi)=>v.map((c,i)=>Math.max(lo[i],Math.min(hi[i],c)));
+const LO=[X0,Y0],HI=[X1,Y1];
+const num=n=>String(Math.abs(n)<1e-9?0:Math.round(n*10)/10).replace('-','−'),par=n=>n<0?`(${num(n)})`:num(n),pt=v=>`(${num(v[0])}, ${num(v[1])})`;
+const names=()=>swap&&mode!=='mul'?['B','A']:['A','B'];
+function arrow(a,b,col,w,dash,op){
+  const p=P(a),q=P(b),dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy);if(L<1)return;
+  const h=Math.min(w*3+3,L*.5),ux=dx/L,uy=dy/L,x=q[0]-ux*h,y=q[1]-uy*h,s=h*.48,g=node('g',{style:`opacity:${op||1}`},art);
+  node('line',{x1:p[0],y1:p[1],x2:x,y2:y,style:`stroke:${col};stroke-width:${w};stroke-linecap:round${dash?';stroke-dasharray:5 6':''}`},g);
+  node('polygon',{points:`${q[0]},${q[1]} ${x-uy*s},${y+ux*s} ${x+uy*s},${y-ux*s}`,style:`fill:${col}`},g);
+}
+function put(x,y,txt,col){
+  const W=(X1-X0+.5)*u,H=(Y1-Y0+.5)*u,half=txt.length*4.5+4;
+  const t=node('text',{x:Math.max(half,Math.min(W-half,x)),y:Math.max(12,Math.min(H-10,y)),'text-anchor':'middle','dominant-baseline':'middle',class:'lbl',style:`fill:${col};font-size:15px`},art);t.textContent=txt;
+}
+// 이름표는 세 화살표가 만드는 삼각형의 바깥쪽에 둔다
+function tag(a,b,c,txt,col){
+  const p=P(a),q=P(b),r=P(c),mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy);if(L<1)return;
+  let nx=-dy/L,ny=dx/L;if(nx*(r[0]-mx)+ny*(r[1]-my)>0){nx=-nx;ny=-ny}
+  const d=14+Math.abs(nx)*txt.length*3.2;put(mx+nx*d,my+ny*d,txt,col);
+}
+// 끌 수 있는 동그라미 두 개. 지우지 않고 자리만 옮긴다
+const dots=[0,1].map(i=>{
+  const c=node('circle',{r:12},top),h=node('circle',{r:22,class:'hit',tabindex:0,role:'button'},top);let on=false;
+  const at=e=>{const b=svg.getBoundingClientRect();return[Math.round((e.clientX-b.left)/u+X0-.25),Math.round(Y1+.25-(e.clientY-b.top)/u)]};
+  h.addEventListener('pointerdown',e=>{on=true;h.setPointerCapture(e.pointerId);h.style.cursor='grabbing';e.preventDefault();h.focus({preventScroll:true})});
+  h.addEventListener('pointermove',e=>{if(on)move(i,at(e))});
+  for(const n of['pointerup','pointercancel'])h.addEventListener(n,()=>{on=false;h.style.cursor=''});
+  h.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){e.preventDefault();move(i,add(where(i),d))}});
+  return{c,h};
+});
+const O=[0,0];
+function where(i){const[x,y]=names();return i===0?V[x]:mode==='add'?add(V[x],V[y]):tips?V[y]:sub(V[x],V[y])}
+function move(i,v){
+  const[x,y]=names();
+  if(mode==='mul')V.A=lim(v,[-4,-2],[4,2]);                       // 2배를 해도 그림 안에 들어오게
+  else if(mode==='sub'){
+    if(tips)V[i?y:x]=lim(v,LO,HI);
+    else if(i===0)V[x]=lim(lim(v,LO,HI),add(LO,V[y]),add(HI,V[y]));
+    else V[y]=lim(sub(V[x],lim(v,LO,HI)),LO,HI);
+  }
+  else if(i===0)V[x]=lim(lim(v,LO,HI),sub(LO,V[y]),sub(HI,V[y])); // 도착점이 그림 밖으로 나가지 않게
+  else V[y]=lim(sub(lim(v,LO,HI),V[x]),LO,HI);
+  draw();
+}
+function draw(){
+  art.textContent='';
+  const[x,y]=names(),a=V[x],b=V[y],R='var(--res)';let eq,why;
+  const s=(n,v)=>`<span style="color:${COL[n]}">${n} ${pt(v)}</span>`;
+  if(mode==='add'){
+    const r=add(a,b);
+    arrow(O,b,COL[y],2.5,true,.4);
+    arrow(O,r,R,5);arrow(O,a,COL[x],3);arrow(a,r,COL[y],3);
+    tag(O,a,r,x,COL[x]);tag(a,r,O,y,COL[y]);tag(O,r,a,`${x} + ${y}`,R);
+    eq=`${s(x,a)} + ${s(y,b)} = ${pt(r)}`;
+    why=`가로는 ${num(a[0])} + ${par(b[0])} = ${num(r[0])}, 세로는 ${num(a[1])} + ${par(b[1])} = ${num(r[1])}. `+(swap?'B를 먼저 가도 같은 곳에 도착해요.':'A 끝에 B를 이어 붙이면 도착하는 곳이에요.');
+  }else if(mode==='sub'){
+    const r=sub(a,b);
+    if(tips){
+      arrow(O,a,COL[x],3);arrow(O,b,COL[y],3);arrow(b,a,R,5);
+      tag(O,a,b,x,COL[x]);tag(O,b,a,y,COL[y]);tag(b,a,O,`${x} − ${y}`,R);
+    }else{
+      arrow(O,b,COL[y],2.5,true,.4);
+      arrow(O,r,R,5);arrow(O,a,COL[x],3);arrow(a,r,COL[y],3);
+      tag(O,a,r,x,COL[x]);tag(a,r,O,`−${y}`,COL[y]);tag(O,r,a,`${x} − ${y}`,R);
+    }
+    eq=`${s(x,a)} − ${s(y,b)} = ${pt(r)}`;
+    why=`가로는 ${num(a[0])} − ${par(b[0])} = ${num(r[0])}, 세로는 ${num(a[1])} − ${par(b[1])} = ${num(r[1])}. `+(tips?`${y} 끝에서 ${x} 끝으로 가는 화살표예요. 길이와 방향이 같으니 같은 답이에요.`:swap?'순서를 바꾸니 답이 정반대로 뒤집혔어요.':'A 끝에서 B만큼 거꾸로 되돌아오면 도착하는 곳이에요.');
+  }else{
+    const r=[a[0]*k,a[1]*k],p=P(a),q=P(r),L=Math.hypot(a[0],a[1])||1,nx=-a[1]/L,ny=-a[0]/L;
+    arrow(O,r,R,5);arrow(O,a,COL.A,3,k===1);
+    put(p[0]-nx*20,p[1]-ny*20,'A',COL.A);
+    if(k&&(a[0]||a[1]))put(q[0]+nx*20,q[1]+ny*20,`A × ${num(k)}`,R);
+    eq=`${s('A',a)} × ${par(k)} = ${pt(r)}`;
+    why=k<0?`음수를 곱해서 방향이 정반대로 뒤집혔어요. 길이는 ${num(-k)}배예요.`:k===0?'길이가 0이 돼서 화살표가 사라졌어요.':k===1?'1을 곱하면 그대로예요.':k<1?`방향은 그대로이고 길이만 ${num(k)}배로 짧아졌어요.`:`방향은 그대로이고 길이만 ${num(k)}배로 길어졌어요.`;
+  }
+  $('voEq').innerHTML=eq;$('voWhy').textContent=why;$('voKv').textContent=num(k);
+  dots.forEach((d,i)=>{
+    const off=mode==='mul'&&i===1,q=P(where(i)),n=i===0?x:mode==='add'||!tips?'도착점':y;
+    for(const e of[d.c,d.h]){e.setAttribute('cx',q[0]);e.setAttribute('cy',q[1]);e.style.display=off?'none':''}
+    d.c.style.cssText=`fill:${n==='도착점'?R:COL[n]};fill-opacity:.16;stroke:${n==='도착점'?R:COL[n]};stroke-width:1.5;display:${off?'none':'inline'}`;d.h.setAttribute('aria-label',(n==='도착점'?n:n+' 끝')+' 옮기기 (방향키)');
+  });
+}
+function size(){
+  const W=svg.clientWidth||640;u=W/(X1-X0+.5);const H=(Y1-Y0+.5)*u;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';back.textContent='';
+  const ln=(a,b,z)=>{const p=P(a),q=P(b);node('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],class:z?'axis':'grid'},back)};
+  for(let i=X0;i<=X1;i++)ln([i,Y0],[i,Y1],i===0);for(let i=Y0;i<=Y1;i++)ln([X0,i],[X1,i],i===0);
+  draw();
+}
+// 빼기: B도 답도 그림 안에 들어오게
+function fit(){const[x,y]=names();V[y]=lim(sub(V[x],lim(sub(V[x],lim(V[y],LO,HI)),LO,HI)),LO,HI)}
+function pick(m){
+  mode=m;swap=tips=false;for(const i of['voSwap','voTips'])$(i).setAttribute('aria-pressed',false);
+  $('voTips').hidden=m!=='sub';
+  if(m==='mul')V.A=lim(V.A,[-4,-2],[4,2]);
+  if(m==='add')V.B=lim(sub(lim(add(V.A,V.B),LO,HI),V.A),LO,HI);
+  if(m==='sub')fit();
+  [...$('voPick').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  $('voSwapRow').hidden=m==='mul';$('voKRow').hidden=m!=='mul';draw();
+}
+$('voPick').onclick=e=>{if(e.target.dataset.m)pick(e.target.dataset.m)};
+$('voTips').onclick=()=>{tips=!tips;$('voTips').setAttribute('aria-pressed',tips);if(!tips)fit();draw()};
+$('voSwap').onclick=()=>{swap=!swap;if(mode==='sub'&&!tips)fit();$('voSwap').setAttribute('aria-pressed',swap);draw()};
+$('voK').oninput=e=>{k=+e.target.value;draw()};
+addEventListener('resize',size);size();pick('add');
+}
+</script>
+</div>
 
-<main>
+</div>
+<div class="n-parts">
+<div><h2>더하기</h2><p>첫 번째 화살표 끝에 두 번째 화살표를 이어 붙인다. 숫자로는 가로끼리, 세로끼리 더한다. 순서를 바꿔도 같은 곳에 도착한다.</p></div>
+<div><h2>빼기</h2><p>첫 번째 화살표 끝에서 두 번째 화살표만큼 거꾸로 되돌아온다. 두 화살표를 한곳에서 출발시키면, 빼는 화살표 끝에서 원래 화살표 끝으로 가는 화살표와 같다. 순서를 바꾸면 정반대가 된다.</p></div>
+<div><h2>숫자 곱하기</h2><p>0보다 큰 숫자를 곱하면 방향은 그대로이고 길이만 바뀐다. 음수를 곱하면 방향이 정반대로 뒤집힌다.</p></div>
+<div><h2>언제 쓰나</h2><p>종이 공기저항 코드는 속도를 두 조각으로 나누고, 조각마다 다른 비율로 줄인 뒤 다시 더한다. 비율이 달라서 종이가 가는 방향이 꺾인다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">게임 수학 · ProjectF 3단계 회고 준비 · 2026-10-23</span>
-  <h1>화살표 더하기, 빼기, 곱하기</h1>
+  <h2>화살표 더하기, 빼기, 곱하기</h2>
   <p class="lead">판 공기저항 코드는 이 세 가지와 내적만으로 되어 있습니다. 화살표 끝의 동그라미를 직접 끌어 보면서 하나씩 익힙니다.</p>
 </header>
 
@@ -136,17 +287,18 @@ ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
   <p>전체 화살표 <span class="c-vel">Vel</span>에서 한 조각 <span class="c-vn">vn</span>을 떼어내면 무엇이 남는가. 남은 것이 <span class="c-vt">vt</span>입니다.</p>
   <div class="lab">
     <div class="stage">
-      <svg id="subSvg" viewBox="0 0 370 280" role="img" aria-label="Vel에서 vn을 빼면 vn 끝에서 Vel 끝으로 가는 vt가 남는 그림"></svg>
+      <svg id="subSvg" viewBox="0 0 370 280" role="img" aria-label="Vel 끝에서 vn만큼 거꾸로 되돌아오면 vt 끝에 도착하는 그림"></svg>
       <div class="read">
         <div class="eq" id="subEq"></div>
         <div class="sub" id="subSub"></div>
-        <div class="btns"><button type="button" id="subMove" aria-pressed="false">vt를 출발점으로 옮겨 보기</button></div>
-        <div class="hint">회색 동그라미는 Vel의 끝, 주황 동그라미는 vn의 끝입니다.</div>
+        <div class="btns"><button type="button" id="subMove" aria-pressed="false">끝에서 끝으로 보기</button></div>
+        <div class="hint" id="subHint"></div>
       </div>
     </div>
   </div>
   <ul>
-    <li><b>그림으로는 "빼는 것의 끝에서 전체의 끝으로 가는 화살표"</b>입니다. <span class="c-vn">vn</span> 끝에서 <span class="c-vel">Vel</span> 끝으로 가는 <span class="c-vt">초록</span>이 vt입니다</li>
+    <li><b>그림으로는 "거꾸로 되돌아오기"</b>입니다. <span class="c-vel">Vel</span> 끝까지 간 다음, <span class="c-vn">vn</span>만큼 반대로 돌아옵니다. 출발점에서 그 자리까지 가는 <span class="c-vt">초록</span>이 vt입니다</li>
+    <li><b>"끝에서 끝으로" 봐도 같습니다.</b> <span class="c-vn">vn</span>과 <span class="c-vel">Vel</span>을 한곳에서 출발시키고 <span class="c-vn">vn</span> 끝에서 <span class="c-vel">Vel</span> 끝으로 이은 화살표입니다. 길이와 방향이 같으니 같은 vt입니다. 버튼으로 바꿔 보세요</li>
     <li><b>계산은 칸끼리 빼면 끝입니다</b></li>
     <li>빼기는 더하기를 거꾸로 한 것입니다. <span class="c-vn">vn</span> 끝에 <span class="c-vt">vt</span>를 이어 붙이면 다시 <span class="c-vel">Vel</span> 끝에 도착합니다</li>
   </ul>
@@ -227,7 +379,7 @@ vt * keepT   // 비탈 쪽 조각을 keepT배로 줄임</pre>
 float3 vt = Vel - vn;                   // 빼기: 남은 조각
 OutVel    = vn * keepN + vt * keepT;    // 곱하기로 따로 줄이고, 더하기로 이어 붙임</pre>
   <p>세 줄 모두 이 노트의 연산만 씁니다. 방향이 꺾이는 이유도 여기서 보입니다. 두 조각을 <b>같은 비율로</b> 줄였다면 ③의 화살표는 원래 Vel과 같은 방향에 짧아지기만 합니다. 다른 비율로 줄였기 때문에 이어 붙인 결과의 방향이 바뀝니다.</p>
-  <p><a href="https://dev-jsb.github.io/study-notes/projectf/paper-drag.html">판 공기저항 노트</a>의 3번(한 프레임에 일어나는 일)을 이 노트를 본 뒤 다시 넘겨 보세요.</p>
+  <p><a href="../projectf/paper-drag.html">판 공기저항 노트</a>의 3번(한 프레임에 일어나는 일)을 이 노트를 본 뒤 다시 넘겨 보세요.</p>
 </section>
 
 <section>
@@ -253,10 +405,15 @@ OutVel    = vn * keepN + vt * keepT;    // 곱하기로 따로 줄이고, 더하
     <div><b>더하기 순서를 바꾸면요?</b><span>같은 곳에 도착합니다. A 다음 B로 가든, B 다음 A로 가든 결과가 같습니다.</span></div>
     <div><b>빼기 순서를 바꾸면요?</b><span>정반대 화살표가 나옵니다. <code>Vel - vn</code>은 vt이고, <code>vn - Vel</code>은 vt를 뒤집은 것입니다.</span></div>
     <div><b>0.3을 곱하면 방향도 바뀌나요?</b><span>아니요. 길이만 30%가 됩니다. 방향은 음수를 곱할 때만 바뀌고, 그때는 정반대로 뒤집힙니다.</span></div>
-    <div><b>화살표에 화살표를 곱할 수도 있나요?</b><span>이 노트의 곱하기는 화살표와 숫자 사이의 것입니다. 화살표끼리는 내적(숫자가 나옴)이나 외적(나중에 배울 것)을 씁니다.</span></div>
+    <div><b>화살표에 화살표를 곱할 수도 있나요?</b><span>이 노트의 곱하기는 화살표와 숫자 사이의 것입니다. 화살표끼리는 내적(숫자가 나옴)이나 외적(화살표가 나옴)을 씁니다.</span></div>
   </div>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-next" href="../game-math/dot-product.html"><span>다음 노트</span>두 방향은 얼마나 같은 쪽을 보나?</a>
+</nav>
+</div></main>
 
 <script>
 const NS='http://www.w3.org/2000/svg';
@@ -291,7 +448,7 @@ function plot(svg,o){
 }
 // draggable dot; get() returns its grid position, move(v) asks the owner to accept a new one
 function handle(pl,col,name,get,move,snap=1){
-  const c=E('circle',{r:8,class:'hd',style:`fill:${col}`},pl.hg);
+  const c=E('circle',{r:12,style:`fill:${col};fill-opacity:.16;stroke:${col};stroke-width:1.5`},pl.hg);   // 비쳐 보여야 화살촉이 안 가려진다
   const hit=E('circle',{r:20,class:'hit',tabindex:0,role:'button','aria-label':name+' 끝 옮기기 (방향키)'},pl.hg);
   const rnd=v=>[Math.round(v[0]/snap)*snap,Math.round(v[1]/snap)*snap];
   let drag=false;
@@ -336,25 +493,37 @@ function handle(pl,col,name,get,move,snap=1){
 /* 3. subtraction */
 (()=>{
   const pl=plot(document.getElementById('subSvg'),{ox:80,oy:200,u:30,x0:-2,x1:9,y0:-2,y1:6});
-  let V=[6,4],n=[1,3],moved=false;
-  const hV=handle(pl,C('vel'),'Vel',()=>V,v=>{V=pl.clamp(v);draw();});
+  let V=[6,4],n=[1,3],tips=false;   // tips: 끝에서 끝으로 보기
+  const inR=v=>v[0]>=pl.o.x0&&v[0]<=pl.o.x1&&v[1]>=pl.o.y0&&v[1]<=pl.o.y1;
+  const hV=handle(pl,C('vel'),'Vel',()=>V,v=>{v=pl.clamp(v);if(tips||inR(sub(v,n))){V=v;draw();}});
+  const hT=handle(pl,C('vt'),'vt',()=>sub(V,n),v=>{const m=sub(V,pl.clamp(v));if(inR(m)){n=m;draw();}});
   const hN=handle(pl,C('vn'),'vn',()=>n,v=>{n=pl.clamp(v);draw();});
   const O=[0,0];
   function draw(){
     const g=pl.g;clear(g);const T=sub(V,n),P=pl.P;
-    if(moved){arrow(g,P(O),P(T),C('vt'),{dash:'5 5',op:.6,w:2.5});sideLabel(g,P(O),P(T),'vt (옮긴 것)',C('vt'),16);}
-    arrow(g,P(O),P(V),C('vel'),{w:3.5});
-    arrow(g,P(O),P(n),C('vn'));
-    arrow(g,P(n),P(V),C('vt'));
-    sideLabel(g,P(O),P(V),'Vel',C('vel'),16);
-    sideLabel(g,P(O),P(n),'vn',C('vn'),-14);
-    sideLabel(g,P(n),P(V),'vt',C('vt'),-14);
-    hV.place();hN.place();
+    if(tips){
+      arrow(g,P(O),P(V),C('vel'));
+      arrow(g,P(O),P(n),C('vn'));
+      arrow(g,P(n),P(V),C('vt'),{w:4.5,head:14});
+      sideLabel(g,P(O),P(V),'Vel',C('vel'),16);
+      sideLabel(g,P(O),P(n),'vn',C('vn'),-14);
+      sideLabel(g,P(n),P(V),'vt',C('vt'),-16);
+    }else{
+      arrow(g,P(O),P(n),C('vn'),{dash:'4 5',op:.35,w:2.5});   // 뒤집기 전 vn
+      arrow(g,P(O),P(T),C('vt'),{w:4.5,head:14});
+      arrow(g,P(O),P(V),C('vel'));
+      arrow(g,P(V),P(T),C('vn'));                             // vn만큼 거꾸로
+      sideLabel(g,P(O),P(V),'Vel',C('vel'),-16);
+      sideLabel(g,P(V),P(T),'−vn',C('vn'),-20);
+      sideLabel(g,P(O),P(T),'vt',C('vt'),16);
+    }
+    hV.place();hN.place();hT.place();hN.show(tips);hT.show(!tips);
+    document.getElementById('subHint').textContent=tips?'회색 동그라미는 Vel의 끝, 주황 동그라미는 vn의 끝입니다.':'회색 동그라미는 Vel의 끝, 초록 동그라미는 도착점입니다. 흐린 점선은 뒤집기 전 vn입니다.';
     document.getElementById('subEq').innerHTML=`<span class="c-vel">Vel ${pt(V)}</span><br>− <span class="c-vn">vn ${pt(n)}</span><br>= <span class="c-vt">vt ${pt(T)}</span>`;
     document.getElementById('subSub').textContent=`가로 ${fmt(V[0])} − ${fmt(n[0])} = ${fmt(T[0])}, 세로 ${fmt(V[1])} − ${fmt(n[1])} = ${fmt(T[1])}`;
   }
   const btn=document.getElementById('subMove');
-  btn.addEventListener('click',()=>{moved=!moved;btn.setAttribute('aria-pressed',moved);draw();});
+  btn.addEventListener('click',()=>{if(tips&&!inR(sub(V,n)))n=sub(V,pl.clamp(sub(V,n)));tips=!tips;btn.setAttribute('aria-pressed',tips);draw();});
   draw();
 })();
 
@@ -486,3 +655,5 @@ CodeTips({
   "a.magnitude": "Unity C#에서 화살표 a의 길이(숫자). HLSL의 length"
 });
 </script>
+
+<script src="../assets/note.js"></script>

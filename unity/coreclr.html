@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>유니티는 왜 CoreCLR로 옮기나?</title>
+<style>
+.n-body table{width:100%;border-collapse:collapse}
+.n-body th,.n-body td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
+.n-body section{display:flex;flex-direction:column;gap:16px}
+.n-body p,.n-body ul{margin:0}
+.n-body ul{padding-left:1.2em}
+.wide{overflow-x:auto}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
+</head>
+<body>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unity">유니티 속사정</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">유니티는 왜 CoreCLR로 옮기나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>개념 학습</h2><p>왜 CoreCLR을 기다렸느냐고 누가 물으면 '다들 Mono가 안 좋다고 해서'라고밖에 답할 수 없었다. 2027년 새해 첫날, 유니티 안에서 무엇이 바뀌는지 전체 틀부터 잡았다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">지금 쓰는 Mono가 낡았기 때문이다. C#을 실행하는 부분을 마이크로소프트가 계속 개발하는 CoreCLR로 바꾼다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">어디서 도는 게임인지 고르고, 무엇이 바뀌고 무엇이 그대로인지 보세요.</p>
+<div class="cc">
+<style>
+.cc-pick{display:flex;flex-wrap:wrap;gap:8px}
+.cc-pick button{font:inherit;font-weight:500;min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
+.cc-pick button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#faf9f5}
+.cc-big{font-size:clamp(20px,3vw,24px);font-weight:500;line-height:1.45;margin:24px 0 16px}
+.cc table{width:100%;border-collapse:collapse;table-layout:fixed}
+.cc th,.cc td{text-align:left;vertical-align:top;padding:14px 12px 14px 0;border:0;border-bottom:1px solid var(--line)}
+.cc thead th{padding-top:0;padding-bottom:10px}
+.cc tbody th{font-size:15px;color:var(--fg);font-weight:400}
+.cc .chg{color:var(--brand);font-weight:500}
+.cc .same{color:var(--muted)}
+</style>
+<div class="cc-pick" id="ccPick"></div>
+<p class="cc-big" id="ccBig" aria-live="polite"></p>
+<table><thead><tr><th scope="col">하는 일</th><th scope="col">유니티 6</th><th scope="col">유니티 7</th></tr></thead><tbody id="ccBody"></tbody></table>
+<script>
+{
+const $=i=>document.getElementById(i);
+const C=['C#을 IL로 바꾸기','Roslyn, C# 9','Roslyn, C# 14'],L=['기본 라이브러리','.NET Framework 4.x나 .NET Standard 2.1까지','.NET 10'];
+const M=[
+ ['에디터, CoreCLR 빌드','실행하는 쪽이 거의 다 바뀌어요',[C,['IL을 기계어로 바꾸기','Mono의 JIT','CoreCLR의 JIT'],['메모리 치우기 (GC)','Boehm GC','CoreCLR의 GC'],L]],
+ ['IL2CPP 빌드','C#과 라이브러리만 새것이 되고, GC는 그대로예요',[C,['IL을 기계어로 바꾸기','IL2CPP가 빌드할 때 미리',0],['메모리 치우기 (GC)','Boehm GC',0],L]]];
+const set=k=>{[...$('ccPick').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+ $('ccBig').textContent=M[k][1];
+ $('ccBody').innerHTML=M[k][2].map(r=>`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td class="${r[2]?'chg':'same'}">${r[2]||'그대로'}</td></tr>`).join('')};
+$('ccPick').innerHTML=M.map((m,j)=>`<button type="button" data-i="${j}">${m[0]}</button>`).join('');
+$('ccPick').onclick=e=>{if(e.target.dataset.i)set(+e.target.dataset.i)};
+set(0);
+}
+</script>
+</div>
+
+</div>
+<div class="n-parts">
+<div><h2>부품을 섞어 쓴다</h2><p>유니티 6은 마이크로소프트의 컴파일러로 C#을 IL로 바꾸고, 그 IL을 Mono나 IL2CPP로 돌린다. IL의 규칙이 같아서 이렇게 섞을 수 있다.</p></div>
+<div><h2>바뀌는 것은 Mono 자리</h2><p>유니티 7에서는 Mono가 빠지고 그 자리에 CoreCLR이 들어온다. IL2CPP는 그대로 남는다. 유니티 7은 아직 시험판이다.</p></div>
+<div><h2>JIT, AOT와는 별개</h2><p>Mono와 CoreCLR은 무엇으로 돌리느냐의 차이고, JIT와 AOT는 기계어로 언제 바꾸느냐의 차이다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<section>
+<h2>유니티가 직접 밝힌 이유</h2>
+<p>유니티 공식 글에서 Mono의 문제로 든 것을 정리했다.</p>
+<div class="wide"><table>
+<tr><th>무엇</th><th>Mono에서는</th><th>CoreCLR에서는</th></tr>
+<tr><td>고치고 따라가기</td><td>유니티가 따로 고쳐 쓰는 판이라, 원래 Mono의 수정을 가져오는 데 품이 많이 든다</td><td>마이크로소프트가 계속 개발한다</td></tr>
+<tr><td>쓸 수 있는 기능</td><td>.NET Framework 4.7과 .NET Standard 2.1까지</td><td>.NET 10</td></tr>
+<tr><td>만들어지는 기계어</td><td>빨리 바꾸지만 결과가 덜 빠르다</td><td>처음엔 빨리 바꾸고, 자주 쓰는 함수는 더 빠르게 다시 바꾼다</td></tr>
+<tr><td>메모리 정리</td><td>살아남은 것을 옮기지 않아서 빈자리가 흩어지고, 메모리를 더 많이 차지한다</td><td>새것과 오래된 것을 나눠 훑고, 살아남은 것을 한데 모은다</td></tr>
+<tr><td>Play와 코드 수정</td><td>C# 쪽을 통째로 내렸다가 다시 올린다(도메인 리로드). 느리고 문제가 많았다</td><td>통째로 내리지 않는다. 대신 <code>static</code> 값이 저절로 처음으로 돌아가지 않는다</td></tr>
+</table></div>
+</section>
+<section>
+<h2>왜 이렇게 오래 걸렸나</h2>
+<p>새 GC가 메모리를 옮기기 때문이다. 유니티의 C++ 코드는 C# 오브젝트가 한 번 놓인 자리에서 움직이지 않는다고 믿고 짠 곳이 많았다. 오브젝트가 움직이면 C++이 들고 있던 주소가 엉뚱한 곳을 가리키게 된다. 그래서 그런 코드를 모두 찾아 고쳐야 했다.</p>
+<p>엔진이 C++과 C# 두 세계로 나뉘어 있다는 이야기는 <a href="two-worlds.html">유니티 오브젝트는 왜 둘인가?</a>에 있다.</p>
+</section>
+<section>
+<h2>지금 코드에서 조심할 것</h2>
+<ul>
+<li><code>static</code> 변수가 Play를 누를 때마다 처음 값으로 돌아간다고 믿는 코드는 유니티 7에서 깨진다. 유니티는 값을 되돌리는 방법으로 <code>[AutoStaticsCleanup]</code> 같은 표시를 마련했다.</li>
+<li>점진적 GC(Incremental GC)는 메모리 정리를 여러 프레임에 나눠서 멈칫하는 시간을 줄이는 설정이다. CoreCLR에서는 이 설정을 쓸 수 없고, IL2CPP 빌드에서는 그대로 쓴다.</li>
+</ul>
+</section>
+<section>
+<h2>아직 정식 버전이 아니다</h2>
+<p>2027년 1월 초에 확인한 공식 문서에서 유니티 7은 아직 시험판이다. 여기 적은 것은 공식 글과 문서의 내용이고, 직접 재 보지는 않았다.</p>
+</section>
+<section>
+<h2>출처</h2>
+<ul>
+<li>유니티 공식 글: <a href="https://discussions.unity.com/t/the-path-to-coreclr-1-the-problem/1733018">The Path to CoreCLR #1: The Problem</a>(2026년 8월), <a href="https://discussions.unity.com/t/path-to-coreclr-2026-upgrade-guide/1714279">Path to CoreCLR, 2026: Upgrade Guide</a>(2026년 3월). 3월 글은 CoreCLR이 들어가는 버전을 6.8이라고 적었는데, 지금은 7.0이다.</li>
+<li>유니티 공식 문서: <a href="https://docs.unity.com/en-us/engine/7000.0/manual/programming-environment/scripting-backends">7.0의 스크립팅 백엔드</a>, <a href="https://docs.unity.com/en-us/engine/7000.0/manual/analysis/performance-memory/managed-memory/incremental-garbage-collection">7.0의 GC 모드</a>, <a href="https://docs.unity3d.com/6000.2/Documentation/Manual/csharp-compiler.html">6.2의 C# 컴파일러</a>, <a href="https://docs.unity3d.com/6000.2/Documentation/Manual/scripting-backends-mono.html">6.2의 Mono</a></li>
+</ul>
+</section>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../unity/dotnet-family.html"><span>이전 노트</span>닷넷은 왜 이름이 여러 개인가?</a>
+<a class="n-next" href="../unity/boxing-dictionary.html"><span>다음 노트</span>struct를 Dictionary에 넣으면 쓰레기가 생기나?</a>
+</nav>
+</div></main>
+<script src="../assets/note.js"></script>
+</body>
+</html>

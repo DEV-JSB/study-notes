@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>내적 그림자 노트</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>두 방향은 얼마나 같은 쪽을 보나?</title>
 <style>
 /* layout: single reading column, two live diagrams stacked, readout beside each diagram on wide screens */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --a:#2f6fd0; --b:#d2552a; --shadow:#178a66;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --a:#2d5a8a; --b:#a5541f; --shadow:#3f6b4f;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --a:#6aa3f0; --b:#f08a5d; --shadow:#4cc79c; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --a:#6aa3f0; --b:#f08a5d; --shadow:#4cc79c; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
 h1{font-size:28px;font-weight:500;margin:0;text-wrap:balance}
@@ -55,30 +50,16 @@ ul{margin:0;padding-left:20px}
 .warn{border:1px solid var(--b);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-
-<main>
-<header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">ProjectF · 3단계 준비 · 2026-10-19</span>
-  <h1>내적(Dot Product)은 그림자 길이다</h1>
-  <p class="lead">종이가 공기를 얼마나 정면으로 받는지 숫자 하나로 알아내는 도구. 화살표를 직접 돌려 보면서 1에서 -1까지 확인하고, 화살표 길이가 1이 아닐 때 무엇이 달라지는지도 봅니다.</p>
-</header>
-
-<section>
-  <p class="def">B를 위에서 비췄을 때, A 위에 떨어지는 그림자 길이 = <code>dot(A, B)</code></p>
-</section>
-
-<section class="lab" style="gap:8px">
-  <h2 style="margin:0">이 노트에서 볼 것 — 두 화살표의 길이에 따라</h2>
-  <div class="tbl"><table>
-    <thead><tr><th>두 화살표</th><th>결과</th><th>어디서</th></tr></thead>
-    <tbody>
-      <tr><td><b>둘 다 길이 1</b></td><td>−1 ~ 1 (얼마나 같은 쪽인가)</td><td><a href="#l1">실험 1</a>, <a href="#angles">각도별 값</a></td></tr>
-      <tr><td><b>하나만 길이 1</b></td><td>다른 쪽의 그림자 길이 (그 방향으로 얼마만큼)</td><td><a href="#sizes">크기가 1이 아니면</a>, <a href="#l3">실험 3</a>, <a href="#l4">실험 4</a></td></tr>
-      <tr><td><b>둘 다 길이 1이 아님</b></td><td>아무 숫자. 부호(앞/뒤)만 믿을 수 있음</td><td><a href="#sizes">크기가 1이 아니면</a></td></tr>
-    </tbody>
-  </table></div>
-</section>
-
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#turn">방향과 회전</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">두 방향은 얼마나 같은 쪽을 보나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>떨어지는 종이에 공기저항을 주려면, 종이가 공기를 얼마나 정면으로 받는지 숫자로 알아야 했다. 그 숫자를 구하는 도구가 내적이라서 먼저 배웠다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">길이가 1인 두 화살표를 내적한 숫자로 알 수 있고, 1이면 같은 방향, 0이면 직각, -1이면 정반대다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">B 각도를 0°에서 180°까지 움직이면서, 초록 그림자가 줄어들다가 반대쪽에 생기는 것을 보세요.</p>
 <section class="lab" aria-labelledby="l1">
   <h2 id="l1">실험 1 · 화살표 두 개</h2>
   <div class="ctrl">
@@ -123,6 +104,38 @@ ul{margin:0;padding-left:20px}
     </div>
   </div>
 </section>
+</div>
+<div class="n-parts">
+<div><h2>내적이란</h2><p>한 화살표를 다른 화살표 위에 비췄을 때 생기는 그림자의 길이다. 양수면 같은 쪽을 보고, 음수면 반대쪽을 본다.</p></div>
+<div><h2>헷갈리기 쉬운 곳</h2><p>내적이 0.5면 45도가 아니라 60도다. 45도일 때는 약 0.71이다. 그림자는 처음에는 거의 안 줄고, 직각 근처에서 확 줄어든다.</p></div>
+<div><h2>길이가 1이 아니면</h2><p>화살표가 길면 그림자도 길어진다. 각도가 궁금하면 둘 다 길이를 1로 맞춘다. 그 방향으로 얼마만큼 가는지가 궁금하면 기준 화살표만 1로 맞춘다.</p></div>
+<div><h2>내적이 모르는 것</h2><p>왼쪽으로 꺾였는지 오른쪽으로 꺾였는지는 알 수 없다. 45도와 315도의 값이 똑같기 때문이다. 어느 쪽인지는 외적이라는 다른 계산이 알려 준다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">ProjectF · 3단계 준비 · 2026-10-19</span>
+  <h2>내적(Dot Product)은 그림자 길이다</h2>
+  <p class="lead">종이가 공기를 얼마나 정면으로 받는지 숫자 하나로 알아내는 도구. 화살표를 직접 돌려 보면서 1에서 -1까지 확인하고, 화살표 길이가 1이 아닐 때 무엇이 달라지는지도 봅니다.</p>
+</header>
+
+<section>
+  <p class="def">B를 위에서 비췄을 때, A 위에 떨어지는 그림자 길이 = <code>dot(A, B)</code></p>
+</section>
+
+<section class="lab" style="gap:8px">
+  <h2 style="margin:0">이 노트에서 볼 것 — 두 화살표의 길이에 따라</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>두 화살표</th><th>결과</th><th>어디서</th></tr></thead>
+    <tbody>
+      <tr><td><b>둘 다 길이 1</b></td><td>−1 ~ 1 (얼마나 같은 쪽인가)</td><td><a href="#l1">실험 1</a>, <a href="#angles">각도별 값</a></td></tr>
+      <tr><td><b>하나만 길이 1</b></td><td>다른 쪽의 그림자 길이 (그 방향으로 얼마만큼)</td><td><a href="#sizes">크기가 1이 아니면</a>, <a href="#l3">실험 3</a>, <a href="#l4">실험 4</a></td></tr>
+      <tr><td><b>둘 다 길이 1이 아님</b></td><td>아무 숫자. 부호(앞/뒤)만 믿을 수 있음</td><td><a href="#sizes">크기가 1이 아니면</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section>
   <h2 id="angles">각도별 값</h2>
@@ -244,7 +257,7 @@ ul{margin:0;padding-left:20px}
   <h2>3단계에서 쓰는 식</h2>
   <pre>float drag = abs(dot(N, normalize(Vel)));   // 0 = 휙, 1 = 팔랑</pre>
   <p style="margin-top:10px">종이는 앞뒤가 같아서 부호는 버리고 절댓값만 씁니다. 영상의 "팔랑 → 휙 → 다시 팔랑"은 이 값이 계속 바뀌기 때문입니다.</p>
-  <p class="sub" style="margin-top:8px">⚠ 12-02 덧붙임: 이건 10-19의 계획이었고, 실제 3-2에서는 이 식 대신 <b>속도를 normalize하지 않고</b> 쪼개는 <code>vn = dot(Vel, N) * N</code>을 썼습니다. 아래 "크기가 1이 아니면"에서 설명합니다.</p>
+  <p class="sub" style="margin-top:8px">12-02 덧붙임: 이건 10-19의 계획이었고, 실제 3-2에서는 이 식 대신 <b>속도를 normalize하지 않고</b> 쪼개는 <code>vn = dot(Vel, N) * N</code>을 썼습니다. 이 노트의 "크기가 1이 아니면"에서 설명합니다.</p>
 </section>
 
 <section>
@@ -263,7 +276,7 @@ ul{margin:0;padding-left:20px}
 <section class="warn">
   <h2>함정</h2>
   <ul>
-    <li>"얼마나 같은 쪽인가(각도)"를 알고 싶을 때 길이를 1로 안 맞추면 값이 −1~1을 넘습니다. 속도 500cm/s를 그대로 넣으면 dot이 -500. <b>이때는</b> <code>normalize</code> 후에 넣기. (12-02 덧붙임: "반드시"는 아닙니다. 그 방향으로 <b>얼마만큼</b> 가는지가 필요하면 일부러 그대로 둡니다 → 아래)</li>
+    <li>"얼마나 같은 쪽인가(각도)"를 알고 싶을 때 길이를 1로 안 맞추면 값이 −1~1을 넘습니다. 속도 500cm/s를 그대로 넣으면 dot이 -500. <b>이때는</b> <code>normalize</code> 후에 넣기. (12-02 덧붙임: "반드시"는 아닙니다. 그 방향으로 <b>얼마만큼</b> 가는지가 필요하면 일부러 그대로 둡니다 → "크기가 1이 아니면")</li>
     <li>속도가 0이면 normalize가 0으로 나누기가 됩니다. 착지한 종이가 여기에 해당하고, 3단계에서 처리합니다</li>
   </ul>
 </section>
@@ -276,7 +289,13 @@ ul{margin:0;padding-left:20px}
   </ol>
 </section>
 
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../game-math/vector-ops.html"><span>이전 노트</span>화살표를 더하고 빼면 무엇이 되나?</a>
+<a class="n-next" href="../game-math/radar-cone.html"><span>다음 노트</span>적이 내 시야 안에 있나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -359,3 +378,5 @@ CodeTips({
   "toEnemy": "나에서 적 쪽을 가리키는 화살표. 앞 방향과의 내적이 0보다 크면 적이 내 앞쪽"
 });
 </script>
+
+<script src="../assets/note.js"></script>

@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>어림수와 나머지</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>음수의 나머지는 어떻게 되나?</title>
 <style>
 /* layout: single reading column; number-line lab, then clock lab, then the link between them, then UE/Unity reference */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --floor:#6a4fc8; --ceil:#178a66; --pt:#c98a12; --hit:#d2552a; --lap:#98a2b2;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --floor:#64508c; --ceil:#3f6b4f; --pt:#8a661a; --hit:#a5541f; --lap:#9a978b;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --floor:#a994f0; --ceil:#4cc79c; --pt:#f0b84c; --hit:#f08a5d; --lap:#5d6676; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --floor:#a994f0; --ceil:#4cc79c; --pt:#f0b84c; --hit:#f08a5d; --lap:#5d6676; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
 h1{font-size:28px;font-weight:500;margin:0;text-wrap:balance}
@@ -73,12 +68,67 @@ ul{margin:0;padding-left:20px}
 @media (max-width:640px){.pair{grid-template-columns:minmax(0,1fr)}}
 .pair p{font-size:14px;color:var(--muted)}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#time">시간과 숫자</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">음수의 나머지는 어떻게 되나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>개념 학습</h2><p>게임 수학 강의를 듣고 정리했다. 내림과 나머지는 음수에서 생각과 다른 값이 나오고, 반올림은 언리얼과 유니티가 서로 달라서 나란히 놓고 비교했다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">C#과 C++에서는 나머지도 음수로 나올 수 있어서, -1 % 4는 3이 아니라 -1이다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">'-1 % 4' 버튼을 누르고, 시계로 본 나머지와 C++ · C#의 값이 어떻게 다른지 보세요.</p>
+<section class="lab" aria-labelledby="l2">
+  <h2 id="l2">실험 2 · 나머지는 시계 돌리기</h2>
+  <p class="sub">칸이 N개인 시계에서 0부터 a칸 이동합니다(음수면 거꾸로). 점선은 버려지는 바퀴(몫)이고, 주황색이 마지막 남은 칸(나머지)입니다.</p>
+  <div class="ctrl">
+    <label for="ns">칸 수 N</label>
+    <input type="range" id="ns" min="2" max="12" step="1" value="4">
+    <span id="nOut" class="num" style="min-width:44px">4</span>
+  </div>
+  <div class="ctrl">
+    <label for="as">이동 a</label>
+    <input type="range" id="as" min="-12" max="20" step="1" value="5">
+    <span id="aOut" class="num" style="min-width:44px">5</span>
+  </div>
+  <div class="btns">
+    <button data-n="4" data-a="5">5 % 4</button>
+    <button data-n="4" data-a="7">7 % 4</button>
+    <button data-n="4" data-a="8">8 % 4</button>
+    <button data-n="4" data-a="-1">-1 % 4</button>
+    <button data-n="12" data-a="15">15시 → 12시간 시계</button>
+  </div>
+  <div class="stage">
+    <svg id="clock" viewBox="0 0 440 440" role="img" aria-label="N칸 시계. 0에서 a칸 이동한 경로와 도착 칸">
+      <defs><marker id="hd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9Z" fill="var(--hit)"/></marker></defs>
+      <circle cx="220" cy="220" r="110" fill="none" stroke="var(--line)" stroke-width="2"/>
+      <g id="path"></g>
+      <g id="dots"></g>
+    </svg>
+    <div class="read">
+      <div class="row"><span>시계로 본 나머지 (수학)</span><span class="num" id="cMod">—</span></div>
+      <div class="row"><span>바퀴 수 <code>⌊a / N⌋</code></span><span class="num" id="cLap">—</span></div>
+      <div class="row" id="cRemRow"><span>C++ · C# <code>a % N</code></span><span class="num" id="cRem">—</span></div>
+      <div class="row"><span>시계처럼 고친 식 <code>((a % N) + N) % N</code></span><span class="num" id="cFix">—</span></div>
+      <pre id="cEq" style="font-size:13px">—</pre>
+      <p class="sub">a를 음수로 내려 보세요. 시계는 거꾸로 돌아 양수 칸에 도착하는데, <code>%</code> 연산자는 음수를 돌려줍니다.</p>
+    </div>
+  </div>
+</section>
+</div>
+<div class="n-parts">
+<div><h2>왜 그런가</h2><p>컴퓨터는 몫을 먼저 정하고, 남은 것을 나머지로 준다. C#과 C++은 몫의 소수점 아래를 0 쪽으로 버린다. 그래서 -1을 4로 나눈 몫은 0이고, 남은 -1이 나머지가 된다.</p></div>
+<div><h2>어떻게 고치나</h2><p>답이 항상 0부터 N-1 사이여야 하면 <code>((a % N) + N) % N</code>을 쓴다. 무기가 4개일 때 0번에서 이전 무기로 가면 -1이 아니라 3번이 나온다.</p></div>
+<div><h2>언제 쓰나</h2><p>마지막 무기 다음에 첫 무기로 돌아갈 때, 몇 프레임마다 한 번씩 실행할 때 쓴다. 한 번에 여러 칸을 넘겨도 맞는 칸이 나온다.</p></div>
+<div><h2>어림수도 음수가 함정</h2><p><code>(int)</code>는 0 쪽으로 버리고, <code>Mathf.FloorToInt</code>는 항상 작은 쪽으로 내린다. -2.7은 각각 -2와 -3이 된다. 좌표로 격자 칸 번호를 구할 때는 내림을 쓴다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">game-math · Udemy 강의 정리 · 2026-10-26</span>
-  <h1>어림수와 나머지: 수직선의 왼쪽·오른쪽, 그리고 시계</h1>
+  <h2>어림수와 나머지: 수직선의 왼쪽·오른쪽, 그리고 시계</h2>
   <p class="lead">내림(floor), 올림(ceil), 반올림(round)은 수직선 위에서 어느 정수로 가는지의 문제이고, 나머지(%)는 시계를 몇 칸 돌았는지의 문제입니다. 두 이야기는 사실 하나로 이어져 있고, 음수에서 함정이 생깁니다. 언리얼 C++과 Unity C# 함수를 나란히 정리했어요.</p>
 </header>
 
@@ -155,47 +205,11 @@ ul{margin:0;padding-left:20px}
       <li>Unity <code>Mathf.Round</code>, <code>Mathf.RoundToInt</code>, C# <code>Math.Round</code>: .5는 <b style="font-weight:500">짝수 쪽</b>으로 갑니다. 2.5 → 2, 3.5 → 4 (은행가 반올림, banker's rounding). (Unity·.NET 공식 문서)</li>
       <li>C++ <code>std::round</code>: 0에서 먼 쪽으로 갑니다. -2.5 → -3. (C++ 표준)</li>
     </ul>
-    <p class="sub">TBH(Unity)에서 쓰던 감각 그대로 언리얼 코드를 짜면 0.5, 2.5 같은 경계값에서 1씩 어긋납니다.</p>
+    <p class="sub">회사 프로젝트(Unity)에서 쓰던 감각 그대로 언리얼 코드를 짜면 0.5, 2.5 같은 경계값에서 1씩 어긋납니다.</p>
   </div>
 </section>
 
-<section class="lab" aria-labelledby="l2">
-  <h2 id="l2">실험 2 · 나머지는 시계 돌리기</h2>
-  <p class="sub">칸이 N개인 시계에서 0부터 a칸 이동합니다(음수면 거꾸로). 점선은 버려지는 바퀴(몫)이고, 주황색이 마지막 남은 칸(나머지)입니다.</p>
-  <div class="ctrl">
-    <label for="ns">칸 수 N</label>
-    <input type="range" id="ns" min="2" max="12" step="1" value="4">
-    <span id="nOut" class="num" style="min-width:44px">4</span>
-  </div>
-  <div class="ctrl">
-    <label for="as">이동 a</label>
-    <input type="range" id="as" min="-12" max="20" step="1" value="5">
-    <span id="aOut" class="num" style="min-width:44px">5</span>
-  </div>
-  <div class="btns">
-    <button data-n="4" data-a="5">5 % 4</button>
-    <button data-n="4" data-a="7">7 % 4</button>
-    <button data-n="4" data-a="8">8 % 4</button>
-    <button data-n="4" data-a="-1">-1 % 4</button>
-    <button data-n="12" data-a="15">15시 → 12시간 시계</button>
-  </div>
-  <div class="stage">
-    <svg id="clock" viewBox="0 0 440 440" role="img" aria-label="N칸 시계. 0에서 a칸 이동한 경로와 도착 칸">
-      <defs><marker id="hd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9Z" fill="var(--hit)"/></marker></defs>
-      <circle cx="220" cy="220" r="110" fill="none" stroke="var(--line)" stroke-width="2"/>
-      <g id="path"></g>
-      <g id="dots"></g>
-    </svg>
-    <div class="read">
-      <div class="row"><span>시계로 본 나머지 (수학)</span><span class="num" id="cMod">—</span></div>
-      <div class="row"><span>바퀴 수 <code>⌊a / N⌋</code></span><span class="num" id="cLap">—</span></div>
-      <div class="row" id="cRemRow"><span>C++ · C# <code>a % N</code></span><span class="num" id="cRem">—</span></div>
-      <div class="row"><span>시계처럼 고친 식 <code>((a % N) + N) % N</code></span><span class="num" id="cFix">—</span></div>
-      <pre id="cEq" style="font-size:13px">—</pre>
-      <p class="sub">a를 음수로 내려 보세요. 시계는 거꾸로 돌아 양수 칸에 도착하는데, <code>%</code> 연산자는 음수를 돌려줍니다.</p>
-    </div>
-  </div>
-</section>
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section>
   <h2>3. 왜 음수가 나오나: %는 /의 짝꿍이다</h2>
@@ -369,10 +383,10 @@ CurrentIndex = (CurrentIndex + 1) % Num;</pre>
 </section>
 
 <section>
-  <h2>7. 수학에서의 위치</h2>
+  <h2>7. 수학에서 부르는 이름</h2>
   <ul>
-    <li><code>⌊x⌋</code> 기호: 한국 고등 수학 문제에서는 가우스 기호 <code>[x]</code>로 나옵니다. 정식 교과 단원인지는 확실치 않아요</li>
-    <li>시계 산수(모듈러 산술, modular arithmetic): 학교 교과 밖. <b style="font-weight:500">대학 이산수학·정수론</b>. 강의의 시계 그림이 이 분야의 표준 그림입니다</li>
+    <li><code>⌊x⌋</code> 기호: 바닥 함수(floor function)라고 부릅니다. 한국에서는 가우스 기호 <code>[x]</code>로도 씁니다</li>
+    <li>시계 산수: 모듈러 산술(modular arithmetic)이라고 부릅니다. 강의의 시계 그림이 이 분야의 표준 그림입니다</li>
   </ul>
 </section>
 
@@ -380,7 +394,13 @@ CurrentIndex = (CurrentIndex + 1) % Num;</pre>
   <h2>8. 직접 해 볼 것</h2>
   <p>GameMathLab에서 X = -30, CellSize = 100으로 <code>(int32)(X / CellSize)</code>와 <code>FMath::FloorToInt(X / CellSize)</code>를 각각 <code>UE_LOG</code>로 찍어 보세요. 값이 갈라지는 걸 눈으로 보면 3절이 손에 붙습니다.</p>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../game-math/distance-speed-time.html"><span>이전 노트</span>1보다 작은 수로 나누면 왜 커지나?</a>
+<a class="n-next" href="../game-math/square-area.html"><span>다음 노트</span>제곱은 왜 정사각형인가?</a>
+</nav>
+</div></main>
 
 <script>
 (() => {
@@ -559,5 +579,6 @@ CodeTips({
   "IDIV": "x86 CPU의 부호 있는 정수 나눗셈 명령. 몫을 0 쪽으로 버림"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

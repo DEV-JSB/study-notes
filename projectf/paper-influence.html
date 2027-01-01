@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>발에 반응하는 종이</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>발이 지나간 걸 종이는 어떻게 아나?</title>
 <style>
 /* layout: one reading column; the pipeline first, then two labs (how wide the sphere reaches the floor, where the kick sends a paper), then the code in three chunks with hand checks */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --fwd:#2f6fd0; --foot:#178a66; --kick:#d2552a; --up:#7a4cc8; --paper:#e9a07a; --hit:#d2552a; --floor:#b9bfc9;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --fwd:#2d5a8a; --foot:#3f6b4f; --kick:#a5541f; --up:#64508c; --paper:#d3a27f; --hit:#a5541f; --floor:#c4c1b3;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --foot:#4cc79c; --kick:#f08a5d; --up:#b48cf0; --paper:#c98463; --hit:#f08a5d; --floor:#4a5361; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --foot:#4cc79c; --kick:#f08a5d; --up:#b48cf0; --paper:#c98463; --hit:#f08a5d; --floor:#4a5361; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
@@ -56,12 +51,44 @@ ul{margin:0;padding-left:20px}
 .box .s{font-size:13px;color:var(--muted)}
 input:focus-visible{outline:2px solid var(--fwd);outline-offset:2px}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unreal">언리얼</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">발이 지나간 걸 종이는 어떻게 아나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>캐릭터가 달려 지나가면 바닥의 종이가 떠올라 뒤집히게 만들고 싶었다. 따라 만들던 게임의 영상에서는 가만히 선 발에는 반응이 없고, 휘두른 발이 지나간 종이만 일어섰다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">종이 쪽이 매 프레임 발의 위치를 읽어 와서, 종이마다 발과의 거리가 정해 둔 반지름 안인지 재 보고 안다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">FootRadius를 8까지 줄였다가 20으로 늘려 보면서, 크게 표시되는 점(발에 닿은 종이)이 몇 개로 늘어나는지 보세요.</p>
+<section class="lab" aria-labelledby="l1">
+  <h2 id="l1">실험 1 · 구는 바닥에 얼마나 닿나</h2>
+  <p class="sub">발목 뼈(<code>foot_l</code>)는 바닥에서 약 8.7cm 위(PIE에서 FootPos Z로 확인). 판정은 종이 <b>가운데 점</b>으로 하니, 바닥 높이에서 구가 덮는 폭 안에 가운데가 들어온 종이만 걸립니다.</p>
+  <div class="ctrl"><label for="rad">FootRadius</label><input id="rad" type="range" min="5" max="40" step="1" value="20"><span class="num" id="oRad" style="min-width:60px"></span></div>
+  <div class="ctrl"><label for="ank">발목 높이</label><input id="ank" type="range" min="0" max="30" step="0.1" value="8.7"><span class="num" id="oAnk" style="min-width:60px"></span></div>
+  <svg id="reach" viewBox="0 0 680 262" role="img" aria-label="옆에서 본 발목 구와 바닥, 구가 바닥에 닿는 폭과 그 안에 가운데가 들어온 종이"></svg>
+  <div class="cards">
+    <div class="card"><div class="k">바닥에서 닿는 폭</div><div class="v" id="cW"></div></div>
+    <div class="card"><div class="k">반지름 (FootRadius)</div><div class="v" id="cR"></div></div>
+    <div class="card"><div class="k">발목 높이</div><div class="v" id="cH"></div></div>
+    <div class="card" style="grid-column:1/-1"><div class="k">계산</div><div class="v" id="cF" style="font-size:15px"></div></div>
+  </div>
+  <p class="sub">피타고라스: 반폭 = √(반지름² − 높이²). 반지름 15 → 약 12cm, 20 → 약 18cm. 반지름이 발목 높이보다 작으면 바닥 종이는 영영 안 걸립니다.</p>
+  <p><b>이 폭은 코드에 없습니다.</b> 코드는 <code>length(FootPos - Pos) ≤ FootRadius</code>, 즉 3D 거리만 봅니다. 바닥 종이는 높이가 0이라 그 3D 거리 안에 발목 높이 8.7이 섞여 있고, 풀어 쓰면 "옆으로 √(20² − 8.7²) ≈ 18cm 이내"가 됩니다. 반지름을 고를 때 쓰는 손 계산이에요. 공중에 뜬 종이는 그냥 3D 구 안이면 걸립니다.</p>
+</section>
+</div>
+<div class="n-parts">
+<div><h2>누가 무엇을 하나</h2><p>캐릭터는 자기 발의 위치와 속도만 계산하고, 종이가 있는지는 모른다. 종이 쪽이 그 값을 읽어 와서 닿았는지 판단한다.</p></div>
+<div><h2>닿으면 생기는 일</h2><p>종이의 속도를 발이 가는 방향과 위쪽을 합친 속도로 바꾼다. 서 있는 발은 빠르기가 0이라 아무 일도 없다. 뒤집히는 것은 먼저 만들어 둔 회전 코드가 한다.</p></div>
+<div><h2>잘 안 걸렸던 이유</h2><p>발목 뼈가 바닥에서 약 8.7cm 위에 있다. 그래서 반지름이 15cm일 때 바닥에서는 옆으로 약 12cm까지만 닿았다. 20cm로 키우니 약 18cm까지 닿는다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">ProjectF · 4-1a · 2026-10-30</span>
-  <h1>발에 반응하는 종이</h1>
+  <h2>발에 반응하는 종이</h2>
   <p class="lead">달리는 발이 지나가면 근처 종이가 떠올라 뒤집힙니다. 새로 만든 건 "발 근처 종이의 속도를 바꾸기"뿐이고, 뒤집히는 건 3단계에서 만든 공기저항·펄럭임이 해 줍니다.</p>
 </header>
 
@@ -91,21 +118,7 @@ input:focus-visible{outline:2px solid var(--fwd);outline-offset:2px}
   </div>
 </section>
 
-<section class="lab" aria-labelledby="l1">
-  <h2 id="l1">실험 1 · 구는 바닥에 얼마나 닿나</h2>
-  <p class="sub">발목 뼈(<code>foot_l</code>)는 바닥에서 약 8.7cm 위(PIE에서 FootPos Z로 확인). 판정은 종이 <b>가운데 점</b>으로 하니, 바닥 높이에서 구가 덮는 폭 안에 가운데가 들어온 종이만 걸립니다.</p>
-  <div class="ctrl"><label for="rad">FootRadius</label><input id="rad" type="range" min="5" max="40" step="1" value="20"><span class="num" id="oRad" style="min-width:60px"></span></div>
-  <div class="ctrl"><label for="ank">발목 높이</label><input id="ank" type="range" min="0" max="30" step="0.1" value="8.7"><span class="num" id="oAnk" style="min-width:60px"></span></div>
-  <svg id="reach" viewBox="0 0 680 220" role="img" aria-label="옆에서 본 발목 구와 바닥, 구가 바닥에 닿는 폭과 그 안에 가운데가 들어온 종이"></svg>
-  <div class="cards">
-    <div class="card"><div class="k">바닥에서 닿는 폭</div><div class="v" id="cW"></div></div>
-    <div class="card"><div class="k">반지름 (FootRadius)</div><div class="v" id="cR"></div></div>
-    <div class="card"><div class="k">발목 높이</div><div class="v" id="cH"></div></div>
-    <div class="card" style="grid-column:1/-1"><div class="k">계산</div><div class="v" id="cF" style="font-size:15px"></div></div>
-  </div>
-  <p class="sub">피타고라스: 반폭 = √(반지름² − 높이²). 반지름 15 → 약 12cm, 20 → 약 18cm. 반지름이 발목 높이보다 작으면 바닥 종이는 영영 안 걸립니다.</p>
-  <p><b>이 폭은 코드에 없습니다.</b> 코드는 <code>length(FootPos - Pos) ≤ FootRadius</code>, 즉 3D 거리만 봅니다. 바닥 종이는 높이가 0이라 그 3D 거리 안에 발목 높이 8.7이 섞여 있고, 풀어 쓰면 "옆으로 √(20² − 8.7²) ≈ 18cm 이내"가 됩니다. 반지름을 고를 때 쓰는 손 계산이에요. 공중에 뜬 종이는 그냥 3D 구 안이면 걸립니다.</p>
-</section>
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section class="lab" aria-labelledby="l2">
   <h2 id="l2">실험 2 · 차인 종이는 어디로 가나</h2>
@@ -206,7 +219,7 @@ Touched = w;</pre>
     <thead><tr><th>INPUT</th><th>값</th><th>메모</th></tr></thead>
     <tbody>
       <tr><td><code>FootPos (Position)</code>, <code>FootVel (Vector)</code></td><td>User에 Link</td><td>위치만 Position, 속도는 Vector</td></tr>
-      <tr><td><code>FootRadius (float)</code></td><td>20</td><td>15에서 "대부분 반응 안 함" → 바닥 폭 12cm가 원인. 20으로 18cm</td></tr>
+      <tr><td><code>FootRadius (float)</code></td><td>20</td><td>15에서 "대부분 반응 안 함" → 바닥 반폭 12cm가 원인. 20으로 18cm</td></tr>
       <tr><td><code>PushStrength (float)</code></td><td>0.5</td><td>처음 이름 KickStrength</td></tr>
       <tr><td><code>LiftStrength (float)</code></td><td>0.6</td><td>처음 이름 LiftRatio — 1보다 커도 되는데 "비율"처럼 읽혀서 짝 맞춰 개명</td></tr>
       <tr><td><code>WakeSpeed (float)</code></td><td>100</td><td>0이면 0으로 나누기</td></tr>
@@ -229,7 +242,13 @@ Touched = w;</pre>
     <li><a href="https://github.com/DEV-JSB/study-notes/blob/main/projectf/devlog/2026-10-30-ProjectF.md">2026-10-30 개발 일지</a></li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../projectf/slope-settle.html"><span>이전 노트</span>경사면에서는 어떻게 눕나?</a>
+<a class="n-next" href="../projectf/paper-bend.html"><span>다음 노트</span>종이 끝은 어떻게 휘나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -240,10 +259,10 @@ Touched = w;</pre>
     const r=+$('rad').value,h=+$('ank').value;
     $('oRad').textContent=r+' cm';$('oAnk').textContent=h.toFixed(1)+' cm';
     const g=$('reach');g.innerHTML='';
-    const S=4,cx=340,fy=180,cy=fy-h*S;
+    const S=3,cx=340,fy=170,cy=fy-h*S,halo={'paint-order':'stroke',stroke:'var(--panel)','stroke-width':5,'stroke-linejoin':'round'};
     g.appendChild(el('line',{x1:20,y1:fy,x2:660,y2:fy,stroke:'var(--floor)','stroke-width':2}));
     const half=r>h?Math.sqrt(r*r-h*h):0;
-    for(let i=-9;i<=9;i++){
+    for(let i=-13;i<=13;i++){
       const px=cx+i*8*S;
       const dx=Math.abs(px-cx)/S;
       const hit=half>0&&dx<=half;
@@ -257,10 +276,10 @@ Touched = w;</pre>
     g.appendChild(el('text',{x:cx-6,y:(cy+fy)/2+4,'font-size':11,fill:'var(--muted)','text-anchor':'end'},'높이 '+h.toFixed(1)));
     if(half>0){
       g.appendChild(el('line',{x1:cx,y1:cy,x2:cx+half*S,y2:fy,stroke:'var(--foot)','stroke-width':2}));
-      g.appendChild(el('text',{x:cx+half*S/2+8,y:(cy+fy)/2-4,'font-size':11,fill:'var(--foot)'},'반지름 '+r));
+      g.appendChild(el('text',Object.assign({},halo,{x:cx+r*S+10,y:cy+4,'font-size':12,fill:'var(--foot)'}),'반지름 '+r));
       g.appendChild(el('line',{x1:cx-half*S,y1:fy+12,x2:cx+half*S,y2:fy+12,stroke:'var(--hit)','stroke-width':2}));
-      g.appendChild(el('text',{x:cx+half*S/2,y:fy+26,'font-size':11,fill:'var(--hit)','text-anchor':'middle'},'반폭 '+half.toFixed(1)));
-      g.appendChild(el('text',{x:cx,y:fy+40,'font-size':12,fill:'var(--hit)','text-anchor':'middle'},'닿는 폭 '+(2*half).toFixed(1)+' cm'));
+      g.appendChild(el('text',Object.assign({},halo,{x:cx+half*S/2,y:fy+30,'font-size':12,fill:'var(--hit)','text-anchor':'middle'}),'반폭 '+half.toFixed(1)));
+      g.appendChild(el('text',Object.assign({},halo,{x:cx,y:fy+54,'font-size':13,fill:'var(--hit)','text-anchor':'middle'}),'닿는 폭 '+(2*half).toFixed(1)+' cm'));
     } else {
       g.appendChild(el('text',{x:cx,y:fy+30,'font-size':12,fill:'var(--hit)','text-anchor':'middle'},'바닥에 안 닿음'));
     }
@@ -347,5 +366,6 @@ CodeTips({
   "Vector": "Niagara 자료형. 숫자 세 개짜리 화살표. FootVel처럼 위치가 아닌 값(속도)에 씀"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

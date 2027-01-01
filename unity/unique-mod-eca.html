@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>유니크 ECA와 SO 표</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>능력 하나를 표 한 줄로 만들 수 있나?</title>
 <style>
 /* layout: intro → before (one class per unique, colored by role) → ECA split → pieces + assembler → SO table (try-it: row → assembled → run) → base attack order (try-it) → before/after → checker → summary */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#c2551f;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --ok:#3f6b4f; --bad:#a03035; --info:#2d5a8a; --warn:#a5541f;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
 h1{font-size:30px;font-weight:600;margin:0;line-height:1.4;text-wrap:balance}
@@ -54,7 +49,7 @@ pre .ev,pre .cd,pre .ac{background:color-mix(in srgb,var(--role) 16%,transparent
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pill{font:13px var(--sans);padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 .pill:hover{border-color:var(--muted)}
-.pill[aria-pressed="true"]{background:var(--info);border-color:var(--info);color:#fff}
+.pill[aria-pressed="true"]{background:var(--info);border-color:var(--info);color:#faf9f5}
 .pill:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 .rowhead{font-size:14px;color:var(--muted);margin-top:4px}
 .log{font:13.5px/1.8 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
@@ -106,12 +101,44 @@ svg .s-key{stroke:currentColor;stroke-width:2}
   .piece{flex-wrap:wrap;gap:2px 10px}
 }
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#code">코드 설계</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">능력 하나를 표 한 줄로 만들 수 있나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>특수 능력(유니크)을 class로 하나씩 떼어 냈더니, 비슷한 판단을 class마다 다시 짜야 했다. 예를 들어 다섯 번째 치명타에 발동하는 능력을 세 번째로 바꾸려면, 코드를 고치고 다시 빌드해야 했다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">능력을 언제, 어떤 조건에서, 무엇을 하는지로 쪼개 두면 표 한 줄로 조립할 수 있다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">유니크(장비에 붙는 특수 능력)와 상황을 바꿔 보면서, 표의 줄 하나가 어떤 조각으로 조립되고 어떻게 돌아가는지 보세요.</p>
+<section class="card" aria-labelledby="try1">
+  <h2 id="try1">직접 눌러 보기 — 표의 줄 하나가 조립되고 돌아가는 모습</h2>
+  <p>유니크를 고르면 표의 줄 → 조립된 조각 → 사건이 왔을 때 <code>UniqueMod.OnTriggered</code>가 하는 일이 차례로 나옵니다. 읽는 법을 잘못 적으면 어디서 멈추는지도 보세요.</p>
+  <p id="noJs" class="bad">이 칸은 스크립트로 계산합니다. 값이 나오지 않으면 파일을 브라우저에서 직접 열어 주세요.</p>
+  <div class="rowhead">유니크</div>
+  <div class="pills" id="uniquePills" role="group" aria-label="유니크 고르기"></div>
+  <div class="rowhead">표의 읽는 법 칸</div>
+  <div class="pills" id="paramPills" role="group" aria-label="읽는 법 칸 고르기"></div>
+  <div class="tbl" id="rowView"></div>
+  <div class="rowhead">조립된 조각 (UniqueModFactory.Create)</div>
+  <div class="pieces" id="pieceView"></div>
+  <div class="rowhead">상황</div>
+  <div class="pills" id="situationPills" role="group" aria-label="상황 고르기"></div>
+  <div class="log" id="runLog" aria-live="polite"></div>
+</section>
+</div>
+<div class="n-parts">
+<div><h2>세 조각으로 쪼개기</h2><p>사건은 언제 반응하는지, 조건은 발동해도 되는지, 효과는 무엇을 하는지를 맡는다. <code>UniqueMod</code> 하나가 사건을 받으면 조건을 확인하고 효과를 실행한다.</p></div>
+<div><h2>표로 옮기면</h2><p>조각의 조합과 숫자를 <code>ScriptableObject</code> 에셋의 표에 적는다. 있는 조각을 새로 섞은 능력은 이름 하나와 표 한 줄만 더하면 된다. 새로운 판단이나 효과는 코드를 더 짜야 한다.</p></div>
+<div><h2>헷갈리기 쉬운 곳</h2><p>조건은 값을 읽기만 한다. 조건이 발동 횟수까지 적으면, 뒤의 조건이 거짓이라 발동하지 않았는데도 횟수가 올라간다. 횟수는 효과를 실행한 뒤에 적는다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">Unity · C# 설계 · 2026-11-30</span>
-  <h1>유니크 하나 = 표의 줄 하나 — 사건 · 조건 · 효과(ECA)로 쪼개고 SO 표에서 조립하기</h1>
+  <h2>유니크 하나 = 표의 줄 하나 — 사건 · 조건 · 효과(ECA)로 쪼개고 SO 표에서 조립하기</h2>
   <p class="lead">유니크 하나 = class 하나였던 구조를 세 조각으로 쪼개고, 범용 조립기와 SO 표로 바꾼 노트. 한 줄 결론: <b>유니크를 "언제(사건) / 발동해도 되나(조건) / 무엇을 하나(효과)" 세 조각으로 나누고, 범용 UniqueMod가 조각을 조립해 돌린다. 어떤 조각을 어떤 값으로 끼울지는 SO 표의 줄 하나에 적는다.</b></p>
   <p class="src">글 버전 <a href="unique-mod-eca.md">unique-mod-eca.md</a> · 앞 노트 <a href="unique-mod-observer.html">유니크가 늘 때마다 if가 쌓인다</a> · <a href="damage-mediator.html">피해는 어디로 들어오나</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/08.SkillFeatureRefactor">unity-study / 08.SkillFeatureRefactor</a></p>
 </header>
@@ -438,7 +465,7 @@ public class UniqueParam
       <tr><td>표는 관리자가 들고 줄도 관리자가 찾는다</td><td>팩토리는 "줄을 넣으면 UniqueMod가 나온다"만 하는 상태 없는 함수로 남는다</td></tr>
     </tbody>
   </table></div>
-  <p>장착은 네 줄이 됐습니다.</p>
+  <p>장착은 다섯 줄이 됐습니다.</p>
 <pre><code>public static void EquipUniqueMod(Hero hero, ulong itemUniqueId, EUniqueType uniqueType)
 {
     UniqueModRowData uniqueModRow = FindUniqueModRow(uniqueType);        // 표에 줄이 없으면 예외
@@ -503,21 +530,7 @@ public class UniqueParam
   </figure>
 </section>
 
-<section class="card" aria-labelledby="try1">
-  <h2 id="try1">직접 눌러 보기 — 표의 줄 하나가 조립되고 돌아가는 모습</h2>
-  <p>유니크를 고르면 표의 줄 → 조립된 조각 → 사건이 왔을 때 <code>UniqueMod.OnTriggered</code>가 하는 일이 차례로 나옵니다. 읽는 법을 잘못 적으면 어디서 멈추는지도 보세요.</p>
-  <p id="noJs" class="bad">이 칸은 스크립트로 계산합니다. 값이 나오지 않으면 파일을 브라우저에서 직접 열어 주세요.</p>
-  <div class="rowhead">유니크</div>
-  <div class="pills" id="uniquePills" role="group" aria-label="유니크 고르기"></div>
-  <div class="rowhead">표의 읽는 법 칸</div>
-  <div class="pills" id="paramPills" role="group" aria-label="읽는 법 칸 고르기"></div>
-  <div class="tbl" id="rowView"></div>
-  <div class="rowhead">조립된 조각 (UniqueModFactory.Create)</div>
-  <div class="pieces" id="pieceView"></div>
-  <div class="rowhead">상황</div>
-  <div class="pills" id="situationPills" role="group" aria-label="상황 고르기"></div>
-  <div class="log" id="runLog" aria-live="polite"></div>
-</section>
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section>
   <h2>5. 평타 순서 — 사건을 알린 뒤 한 번만 계산한다</h2>
@@ -680,7 +693,13 @@ public DamageContext BaseAttack(Hero attacker, Hero target)
     <li><a href="damage-mediator.html">피해는 어디로 들어오나 — 중재자와 HealthController</a> — 피해가 체력에 닿는 문을 하나로 모은 단계</li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../unity/damage-mediator.html"><span>이전 노트</span>피해 계산은 누가 맡아야 하나?</a>
+<a class="n-next" href="../unity/bit-flag.html"><span>다음 노트</span>칸 여덟 개를 숫자 하나에 담으려면?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -914,5 +933,6 @@ CodeTips({
   "DamageApplying": "피해를 체력에 적용하기 직전에 울리는 사건"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

@@ -124,6 +124,8 @@ MonoBehaviour를 `new`로 만들면 그런 부탁이 없어서 본체 주소(`m_
 | 처음부터 | 있음 | **없음** | `new NullTestEnemy()` |
 | 둘 다 없음 | 없음 | 지워짐 | `Destroy` 뒤에 `enemy = null`로 놓아주고, GC가 돈 뒤 |
 
+본체가 살아 있는 동안에는 변수가 하나도 없어도 GC가 껍데기를 치우지 않는다. 씬에 있는 스크립트는 대부분 아무 변수도 가리키지 않는데 `Update`가 계속 돌고 필드 값도 그대로다. 엔진이 껍데기를 붙잡고 있다는 뜻이다 (따져 본 것이고, 직접 재 보지는 않았다).
+
 09 실습에서 Destroy 뒤 상태를 값으로 찍어 봤다. 적을 만들고, `Destroy(enemy.gameObject)`를 부르고, 같은 프레임과 다음 프레임에 `enemy?.TakeDamage(10)`을 불렀다. `TakeDamage`는 아래 세 줄이다.
 
 ```csharp

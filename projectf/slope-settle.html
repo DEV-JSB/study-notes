@@ -1,18 +1,37 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>경사면에 눕기 (faceSign)</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>경사면에서는 어떻게 눕나?</title>
 <style>
-body{margin:0;padding:18px;background:#1e1e1e;color:#eee;font:15px/1.6 "Malgun Gothic",sans-serif}
-svg{display:block;width:100%;max-width:760px;background:#262626;border-radius:8px}
+body{margin:0;padding:18px;background:#f5f4ed;color:#141413;font:15px/1.6 "Malgun Gothic",sans-serif}
+svg{display:block;width:100%;max-width:760px;background:#f5f4ed;border-radius:8px}
 .row{display:flex;align-items:center;gap:10px;max-width:760px;margin-top:8px}
 .row span:first-child{min-width:150px}
-#out{margin-top:12px;font-family:Consolas,monospace;font-size:14px;max-width:760px;background:#262626;padding:10px 12px;border-radius:8px;line-height:1.8}
-.k{color:#ffcc55}.g{color:#5fd38d}.r{color:#ff7a59}.b{color:#4aa3ff}
-</style></head><body><h2 style="margin:0 0 6px;font-size:20px">경사면에 눕기 — faceSign은 "덜 도는 쪽 고르기"</h2><p style="max-width:760px;color:#bbb;margin:0 0 10px">ProjectF · 2026-11-02 · PaperAero settle. 종이 각도를 20° → 160°로 밀어 보세요. 90°를 넘는 순간 목표(flatN)가 바닥 법선 반대쪽으로 뒤집힌다. 바닥 경사를 바꾸면 목표도 경사를 따라 기운다. 글 버전: <a style="color:#4aa3ff" href="slope-settle.md">slope-settle.md</a></p>
-<svg id="s" viewBox="0 0 760 360"></svg>
+#out{margin-top:12px;font-family:var(--mono);font-size:14px;max-width:760px;background:#f5f4ed;padding:10px 12px;border-radius:8px;line-height:1.8}
+.k{color:#8a661a}.g{color:#3f6b4f}.r{color:#a5541f}.b{color:#2d5a8a}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
+</head><body><div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unreal">언리얼</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">경사면에서는 어떻게 눕나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>기울어진 바닥에 떨어진 종이가 바닥을 따라 눕지 않고 늘 수평으로 누웠다. 고치고 나서도 앞면과 뒷면 중 어느 쪽으로 돌지 고르는 코드가 이해되지 않아서 다시 풀어 봤다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">바닥 면의 기울기를 목표로 삼고, 앞면과 뒷면 중 덜 돌아도 되는 쪽으로 돌아서 눕는다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">종이 각도를 20°에서 160°로 밀어서, 90°를 넘는 순간 목표 화살표(flatN)가 반대쪽으로 뒤집히는지 보세요.</p>
+<div><svg id="s" viewBox="0 0 760 360"></svg>
 <div class="row"><span>종이 각도</span><input type="range" id="pa" min="-180" max="180" value="20" style="flex:1"><span id="pal"></span></div>
 <div class="row"><span>바닥 경사</span><input type="range" id="fa" min="-35" max="35" value="0" style="flex:1"><span id="fal"></span></div>
 <div id="out"></div>
-<h3 style="margin:18px 0 6px;font-size:16px">누가 무엇을 정하나</h3>
-<pre style="max-width:760px;background:#262626;padding:12px;border-radius:8px;font:13px/1.7 Consolas,monospace;overflow-x:auto">float  faceSign = step(0.0f, dot(N, FloorN)) * 2.0f - 1.0f;  // 앞면/뒷면 중 덜 도는 쪽 (+1 / -1)
+</div>
+</div>
+<div class="n-parts">
+<div><h2>무엇을 바꿨나</h2><p>눕는 목표를 하늘 방향에서 바닥 면에 수직인 방향(<code>FloorN</code>)으로 바꾼 것이 전부다. 평평한 바닥에서는 예전과 똑같이 눕는다.</p></div>
+<div><h2>덜 도는 쪽 고르기</h2><p>160도 뒤집혀 떨어진 종이는 뒷면이 위로 오게 누우면 20도만 돌면 된다. 이 쪽을 고르는 값이 <code>faceSign</code>이고, 없으면 바닥에서 160도를 돈다.</p></div>
+<div><h2>저절로 멈춘다</h2><p>목표와 많이 벌어져 있을수록 빨리 돌고, 가까워질수록 느려진다. 다 누우면 도는 빠르기가 0이 된다.</p></div>
+<div><h2>아직 안 되는 것</h2><p>바닥을 종이 가운데 한 점에서만 잰다. 그래서 절벽 끝에 절반 걸친 종이도 전부 바닥 위에 있다고 보고 수평으로 떠 있다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+<h2 style="margin:0 0 6px;font-size:20px">경사면에 눕기 — faceSign은 "덜 도는 쪽 고르기"</h2><p style="max-width:760px;color:#504e49;margin:0 0 10px">ProjectF · 2026-11-02 · PaperAero settle. 종이 각도를 20° → 160°로 밀어 보세요. 90°를 넘는 순간 목표(flatN)가 바닥 법선 반대쪽으로 뒤집힌다. 바닥 경사를 바꾸면 목표도 경사를 따라 기운다. 글 버전: <a style="color:#2d5a8a" href="slope-settle.md">slope-settle.md</a></p>
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p><h3 style="margin:18px 0 6px;font-size:16px">누가 무엇을 정하나</h3>
+<pre style="max-width:760px;background:#f5f4ed;padding:12px;border-radius:8px;font:13px/1.7 var(--mono);overflow-x:auto">float  faceSign = step(0.0f, dot(N, FloorN)) * 2.0f - 1.0f;  // 앞면/뒷면 중 덜 도는 쪽 (+1 / -1)
 float3 flatN    = FloorN * faceSign;                          // 목표: 바닥 법선 또는 그 반대
 float3 settle   = cross(N, flatN) * SettleSpeed;              // 축 = 외적 방향, 빠르기 = 외적 길이 × 8
 
@@ -20,8 +39,14 @@ float3 settle   = cross(N, flatN) * SettleSpeed;              // 축 = 외적 �
 어느 쪽으로 (앞/뒷면)   faceSign  ← 10-29 꼬챙이 노트의 "내적 부호 = 앞뒤"와 같은 것
 얼마나 빨리            cross 길이(벌어질수록 김, 평행하면 0) × SettleSpeed → 다 누우면 저절로 멈춤
 이번 프레임에 얼마나    그 속도 × DeltaTime (쿼터니언 누적 줄)</pre>
-<p style="max-width:760px;color:#bbb">작업자 문장 (11-02): "종이 법선과 바닥 법선을 외적해서 돌릴 축을 정하고, faceSign으로 어느 쪽으로 돌릴지 정한다." — cross(N, FloorN × s) = s × cross(N, FloorN) 이라 코드와 같은 뜻.</p>
-<script>
+<p style="max-width:760px;color:#504e49">작업자 문장 (11-02): "종이 법선과 바닥 법선을 외적해서 돌릴 축을 정하고, faceSign으로 어느 쪽으로 돌릴지 정한다." — cross(N, FloorN × s) = s × cross(N, FloorN) 이라 코드와 같은 뜻.</p>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../projectf/paper-aero-map.html"><span>이전 노트</span>종이를 움직이는 코드는 어떻게 생겼나?</a>
+<a class="n-next" href="../projectf/paper-influence.html"><span>다음 노트</span>발이 지나간 걸 종이는 어떻게 아나?</a>
+</nav>
+</div></main><script>
 const cx=380,cy=230,L=110;
 const d2r=a=>a*Math.PI/180;
 function arrow(x1,y1,x2,y2,col,w){const a=Math.atan2(y2-y1,x2-x1),h=12;
@@ -42,23 +67,24 @@ const angOther=180-ang;
 let s='';
 // floor
 const fx=Math.cos(d2r(fa)),fy=Math.sin(d2r(fa));
-s+=`<line x1="${cx-330*fx}" y1="${cy+40+330*fy}" x2="${cx+330*fx}" y2="${cy+40-330*fy}" stroke="#777" stroke-width="3"/>`;
-s+=T(30,340,'바닥','#999');
+s+=`<line x1="${cx-330*fx}" y1="${cy+40+330*fy}" x2="${cx+330*fx}" y2="${cy+40-330*fy}" stroke="#86847b" stroke-width="3"/>`;
+s+=T(30,340,'바닥','#6b6a64');
 // paper (perpendicular to N)
 const px=N[1],py=-N[0];
-s+=`<line x1="${cx-90*px}" y1="${cy+90*py}" x2="${cx+90*px}" y2="${cy-90*py}" stroke="#e8e4d8" stroke-width="6"/>`;
+s+=`<line x1="${cx-90*px}" y1="${cy+90*py}" x2="${cx+90*px}" y2="${cy-90*py}" stroke="#b9b4a6" stroke-width="6"/>`;
 // front face marker
-s+=`<line x1="${cx-90*px+5*N[0]}" y1="${cy+90*py-5*N[1]}" x2="${cx+90*px+5*N[0]}" y2="${cy-90*py-5*N[1]}" stroke="#5fd38d" stroke-width="3"/>`;
+s+=`<line x1="${cx-90*px+5*N[0]}" y1="${cy+90*py-5*N[1]}" x2="${cx+90*px+5*N[0]}" y2="${cy-90*py-5*N[1]}" stroke="#3f6b4f" stroke-width="3"/>`;
 // arrows
-s+=arrow(cx,cy,cx+F[0]*L*0.9,cy-F[1]*L*0.9,'#4aa3ff',3)+T(cx+F[0]*L*0.9+8,cy-F[1]*L*0.9,'FloorN','#4aa3ff');
-s+=arrow(cx,cy,cx+N[0]*L,cy-N[1]*L,'#5fd38d',4)+T(cx+N[0]*L+8,cy-N[1]*L+18,'N (앞면)','#5fd38d');
-s+=arrow(cx,cy,cx+flat[0]*L*1.3,cy-flat[1]*L*1.3,'#ff7a59',2)+T(cx+flat[0]*L*1.3+8,cy-flat[1]*L*1.3-6,'flatN (목표)','#ff7a59');
+s+=arrow(cx,cy,cx+F[0]*L*0.9,cy-F[1]*L*0.9,'#2d5a8a',3)+T(cx+F[0]*L*0.9+8,cy-F[1]*L*0.9,'FloorN','#2d5a8a');
+s+=arrow(cx,cy,cx+N[0]*L,cy-N[1]*L,'#3f6b4f',4)+T(cx+N[0]*L+(N[0]<0?-66:8),cy-N[1]*L+18,'N (앞면)','#3f6b4f');
+s+=arrow(cx,cy,cx+flat[0]*L*1.3,cy-flat[1]*L*1.3,'#a5541f',2)+T(cx+flat[0]*L*1.3+8,cy-flat[1]*L*1.3-6,'flatN (목표)','#a5541f');
 document.getElementById('s').innerHTML=s;
 document.getElementById('out').innerHTML=
 `<span class="k">dot(N, FloorN)</span> = ${dot.toFixed(2)}  ← N의 그림자가 FloorN 쪽으로 얼마나 드리우나 (${dot>=0?'+ : 앞면이 바닥 위쪽을 봄':'− : 앞면이 바닥 쪽(아래)을 봄'})<br>`+
 `<span class="k">step(0, dot)</span> = ${dot>=0?1:0}  →  <span class="k">× 2 − 1</span> = <b>faceSign = ${sgn>0?'+1':'−1'}</b><br>`+
 `<span class="r">flatN = FloorN × ${sgn>0?'+1':'−1'}</span>  →  ${sgn>0?'바닥 법선 그대로 (앞면이 위로 누움)':'바닥 법선 반대 (뒷면이 위로 누움)'}<br>`+
 `N → flatN 까지 돌 각도: <b>${ang}°</b>   (faceSign이 없었다면 항상 FloorN으로 → <b>${sgn>0?ang:angOther}°</b>)<br>`+
-`<span style="color:#999">→ faceSign = "앞면으로 눕기 / 뒷면으로 눕기 중 덜 도는 쪽 고르기"</span>`;}
+`<span style="color:#6b6a64">→ faceSign = "앞면으로 눕기 / 뒷면으로 눕기 중 덜 도는 쪽 고르기"</span>`;}
 document.getElementById('pa').oninput=draw;document.getElementById('fa').oninput=draw;draw();
-</script></body></html>
+</script><script src="../assets/note.js"></script>
+</body></html>

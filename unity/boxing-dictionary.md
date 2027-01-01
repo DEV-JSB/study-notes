@@ -234,7 +234,7 @@ public struct SlotKey : IEquatable<SlotKey>
 ## 5. 결론
 
 - Dictionary에 struct를 넣는 것도, foreach도 박싱을 만들지 않는다
-- 문제는 struct **키** + 구현 누락뿐이고, 두 줄이면 0
+- 문제는 struct **키** + 구현 누락뿐이고, 두 줄을 더하면 0일 것으로 예상 (아직 재지 않음)
 - 제안한 리팩터링은 그대로 진행됐고 리뷰어도 정정했다
 - 내 기준 (취향 · 바꿔도 됨): struct를 키로 쓰면 `IEquatable<T>` + `GetHashCode()`를 **반드시 같이** 만든다
 

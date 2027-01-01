@@ -3,23 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>오카리나 리메이크 리뷰 해석</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap">
+<title>게임 리뷰를 원문으로 읽어 보기</title>
 <style>
 /* layout: one reading column. 원문 → 덩어리별 비교(원문 / 내 해석 / 모범 해석 / 짚을 점) → 고칠 점 요약 */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --accent:#178a66; --mine:#2f6fd0; --warn:#d2552a; --soft:#eef1f5;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --accent:#3f6b4f; --mine:#2d5a8a; --warn:#a5541f; --soft:#f0eee6;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
   --serif:"IBM Plex Serif",Georgia,serif;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --accent:#4cc79c; --mine:#6aa3f0; --warn:#f08a5d; --soft:#222a35; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --accent:#4cc79c; --mine:#6aa3f0; --warn:#f08a5d; --soft:#222a35; color-scheme:dark}
+
+
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 72px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
@@ -77,12 +72,27 @@ code{font-family:var(--mono);font-size:.92em}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../../index.html">공부 노트</a><a href="../../index.html#eng">영어</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">게임 리뷰를 원문으로 읽어 보기</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>젤다의 전설 리메이크 리뷰 한 문단을 영어 원문으로 읽고 직접 해석해 봤다. 단어를 순서대로 이어 붙이다 보니 뜻이 반대로 뒤집힌 곳도 있어서, 어디서 틀렸는지 적어 두었다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">주어와 동사를 먼저 찾고, 함께 쓰이는 표현은 한 덩어리로 읽어야 뜻이 뒤집히지 않는다.</p></div>
+</div>
+<div class="n-parts">
+<div><h2>뜻이 반대가 된 곳</h2><p>'keep A from -ing'는 'A가 ~하지 못하게 하다'라는 뜻인데 '~할 수 있도록'으로 읽었다. 그래서 당분간 다시 손이 가지 않을 것 같다는 말이 정반대가 됐다.</p></div>
+<div><h2>단어를 헷갈린 곳</h2><p>'tale'(이야기)을 꼬리로, 'among'(~ 사이에서)을 '~ 동안'으로 읽었다. 'remains'도 여기서는 '남긴다'가 아니라 '여전히 ~이다'라는 뜻이다.</p></div>
+<div><h2>순서대로 옮긴 곳</h2><p>영어 순서 그대로 단어를 늘어놓아서 문장이 이어지지 않았다. 주어와 동사부터 찾고, 쉼표마다 끊어 읽은 뒤 한국어 순서로 다시 놓는다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow"><a href="../../index.html">study-notes</a> / english / 원문 해석 · 2026-11-04</span>
-  <h1>시간의 오카리나 리메이크 리뷰 한 문단</h1>
+  <h2>시간의 오카리나 리메이크 리뷰 한 문단</h2>
   <p class="lead">게임 리뷰의 결론 문단. 처음엔 영어 어순 그대로 단어를 늘어놓았고, 그중 한 곳은 뜻이 정반대가 됐다. 덩어리마다 내 해석과 모범 해석을 나란히 놓고 무엇이 달랐는지 짚는다.</p>
 </header>
 
@@ -225,7 +235,12 @@ code{font-family:var(--mono);font-size:.92em}
   <h2 id="h-voc">이번에 나온 표현</h2>
   <p>14개를 <a href="../vocab.html">단어장</a>에 넣었다. 단어장에서 뜻을 가리고 혼자 시험해 볼 수 있다.</p>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-next" href="../../english/vocab.html"><span>다음 노트</span>해석하다 막힌 표현 모음</a>
+</nav>
+</div></main>
 
 <script src="../vocab.js"></script>
 <script src="../word-tips.js"></script>
@@ -249,5 +264,6 @@ code{font-family:var(--mono);font-size:.92em}
   paint();
 })();
 </script>
+<script src="../../assets/note.js"></script>
 </body>
 </html>

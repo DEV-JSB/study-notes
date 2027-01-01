@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>프레임 vs 시간</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>프레임이 다르면 왜 피해 횟수가 달라지나?</title>
 <style>
 /* layout: one reading column. Every interactive block outputs number tables (a one-line-per-frame trace), not graphs */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --fwd:#2f6fd0; --a:#178a66; --b:#d2552a; --hlA:#e3f3ec; --hlB:#fbe9e1; --hlC:#e6eefb; --coin:#e3a71f;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --fwd:#2d5a8a; --a:#3f6b4f; --b:#a5541f; --hlA:#e1e9e0; --hlB:#f1e3d7; --hlC:#e4ecf5; --coin:#c9973a;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --a:#4cc79c; --b:#f08a5d; --hlA:#1c3a31; --hlB:#3d2820; --hlC:#1f2c42; --coin:#d9a43a; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --a:#4cc79c; --b:#f08a5d; --hlA:#1c3a31; --hlB:#3d2820; --hlC:#1f2c42; --coin:#d9a43a; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
 main{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
@@ -74,7 +69,7 @@ li+li{margin-top:4px}
 .bk-stage{position:relative;height:124px}
 .bk-tube{position:absolute;left:0;right:0;top:58px;height:40px;border:2px solid var(--line);border-radius:8px;background:var(--bg);z-index:0}
 .bk-cap{position:absolute;left:4px;top:38px;font-size:12px;color:var(--muted)}
-.bk-blk{position:absolute;height:36px;border-radius:5px;display:flex;align-items:center;justify-content:center;font:12px var(--mono);color:#fff;overflow:hidden;white-space:nowrap;z-index:2;
+.bk-blk{position:absolute;height:36px;border-radius:5px;display:flex;align-items:center;justify-content:center;font:12px var(--mono);color:#faf9f5;overflow:hidden;white-space:nowrap;z-index:2;
   transition:left .5s ease,top .5s ease,width .4s ease,opacity .45s ease,transform .5s ease}
 .bk-in{background:var(--fwd)}
 .bk-coin{background:var(--coin);color:#2b1d00}
@@ -83,21 +78,50 @@ li+li{margin-top:4px}
 .bk-slot{position:absolute;top:58px;height:40px;border-left:1.5px dashed var(--muted);opacity:.55;z-index:4;pointer-events:none}
 .bk-tick{position:absolute;top:102px;font:11px var(--mono);color:var(--muted);transform:translateX(-50%);z-index:4}
 .bk-tray{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:28px}
-.bk-tray .bill{background:var(--a);color:#fff;font:12px var(--mono);padding:3px 8px;border-radius:4px;animation:pop .3s ease}
-.bk-tray .drop{background:var(--b);color:#fff;font:12px var(--mono);padding:3px 8px;border-radius:4px;animation:pop .3s ease}
+.bk-tray .bill{background:var(--a);color:#faf9f5;font:12px var(--mono);padding:3px 8px;border-radius:4px;animation:pop .3s ease}
+.bk-tray .drop{background:var(--b);color:#faf9f5;font:12px var(--mono);padding:3px 8px;border-radius:4px;animation:pop .3s ease}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 .bk-say{min-height:3.4em;font-size:15px}
 #dCtl button{font-family:var(--sans);font-size:14px}
 #dCtl button:disabled{opacity:.45;cursor:default}
 @media (prefers-reduced-motion: reduce){.bk-blk,.bk-empty,.lamp{transition:none}.bk-tray .bill,.bk-tray .drop{animation:none}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#time">시간과 숫자</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">프레임이 다르면 왜 피해 횟수가 달라지나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>회사 프로젝트에는 30, 45, 60FPS를 고르는 옵션이 있었다. 그런데 0.02초마다 피해를 주는 코드가 고른 FPS에 따라 다른 횟수로 돌았다. 왜 그런지 언리얼에서 똑같이 만들어 확인했다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">피해를 준 뒤 넘친 시간을 버리고 0부터 다시 세면, 버리는 양이 프레임 길이마다 다르기 때문이다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">FPS 버튼을 바꿔 가며, 맨 아래 표에서 두 방식의 1초당 횟수가 어떻게 다른지 보세요.</p>
+<div class="lab" aria-labelledby="lb">
+    <h3 id="lb">프레임마다 따라가기</h3>
+    <div class="chiprow"><span class="lbl">FPS</span><div class="chips" id="bFps"></div></div>
+    <div class="chiprow"><span class="lbl">간격 (초)</span><div class="chips" id="bIv"></div></div>
+    <div class="two">
+      <div><span class="cap bad">리셋</span><div class="tbl" id="bReset"></div></div>
+      <div><span class="cap ok">넘김</span><div class="tbl" id="bCarry"></div></div>
+    </div>
+    <span class="cap">1초에 몇 번 — FPS별로</span>
+    <div class="tbl" id="bSum"></div>
+  </div>
+</div>
+<div class="n-parts">
+<div><h2>얼마나 달랐나</h2><p>0.02초마다 피해를 주는 효과는 1초에 50번 돌아야 한다. 그런데 60FPS와 30FPS에서는 30번, 45FPS에서는 45번만 돈다. FPS가 낮을수록 불리한 것도 아니다.</p></div>
+<div><h2>왜 그런가</h2><p>코드는 프레임이 올 때만 돌아서, 정한 시간을 조금 넘긴 뒤에야 알아챈다. 60FPS에서는 0.0333초에 피해가 나가고, 넘친 0.0133초는 버려진다. 반복하면 이 손해가 쌓인다.</p></div>
+<div><h2>어떻게 고치나</h2><p>모은 시간을 0으로 되돌리지 않고 간격만큼만 뺀다. 남은 시간이 다음으로 넘어가서 어느 FPS에서도 50번이 된다. 한 프레임에 두 번 나갈 때도 있어서 <code>while</code>로 돌린다.</p></div>
+<div><h2>헷갈리기 쉬운 곳</h2><p>항상 0.02초 단위로 도는 <code>FixedUpdate</code>로 옮겨도, 간격이 0.02초가 아니면 남은 시간을 넘겨야 한다. 간격이 0이면 <code>while</code>이 끝나지 않으니 먼저 검사한다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">게임 루프 · 2026-12-02 다시 씀 (처음 2026-11-10)</span>
-  <h1>프레임 vs 시간 — 넘친 시간을 버리지 않기</h1>
+  <h2>프레임 vs 시간 — 넘친 시간을 버리지 않기</h2>
   <p class="lead">30 · 45 · 60FPS 옵션이 있는 게임에서 "0.02초마다 피해", "0.5초마다 평타" 같은 반복 로직이 FPS마다 다른 횟수로 돌았다. 원인과 고치는 법을 <b>숫자 한 줄 추적</b>으로 정리했다. 모든 그림은 버튼을 바꾸면 표가 다시 계산된다.</p>
 </header>
 
@@ -160,24 +184,14 @@ li+li{margin-top:4px}
 <section aria-labelledby="s3">
   <h2 id="s3">3 · 반복하면 버린 시간이 쌓인다 — 0.02초마다 피해</h2>
   <p>점화·출혈처럼 0.02초마다 피해를 주는 효과(설계: 1초에 50번)를 두 방식으로 짠다. 차이는 한 줄이다.</p>
-<pre>// ❌ 리셋: 틱이 나가면 0으로 — 넘친 시간까지 버림
+<pre>// 리셋: 틱이 나가면 0으로 — 넘친 시간까지 버림
 if (_elapsed &gt;= _interval) { _elapsed = 0f; Tick(); }
 
-// ✅ 넘김: 간격만큼만 빼고 남은 건 들고 있음
+// 넘김: 간격만큼만 빼고 남은 건 들고 있음
 while (_elapsed &gt;= _interval) { _elapsed -= _interval; Tick(); }</pre>
   <p class="sub">두 방식 모두 매 프레임 <code>_elapsed += Time.deltaTime</code> 한 뒤에 위 줄을 실행한다. 넘김 쪽이 <code>while</code>인 이유는 표에 나온다(한 프레임에 틱 2번이 필요할 때가 있다).</p>
 
-  <div class="lab" aria-labelledby="lb">
-    <h3 id="lb">프레임마다 따라가기</h3>
-    <div class="chiprow"><span class="lbl">FPS</span><div class="chips" id="bFps"></div></div>
-    <div class="chiprow"><span class="lbl">간격 (초)</span><div class="chips" id="bIv"></div></div>
-    <div class="two">
-      <div><span class="cap bad">❌ 리셋</span><div class="tbl" id="bReset"></div></div>
-      <div><span class="cap ok">✅ 넘김</span><div class="tbl" id="bCarry"></div></div>
-    </div>
-    <span class="cap">1초에 몇 번 — FPS별로</span>
-    <div class="tbl" id="bSum"></div>
-  </div>
+  <p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
   <ul>
     <li><b>"FPS가 낮을수록 불리하다"가 아니다.</b> 간격 0.02에서 리셋 방식은 60FPS 30번, <b>45FPS 45번</b>, 30FPS 30번이다. 45FPS가 가장 많다.</li>
@@ -195,7 +209,7 @@ while (_elapsed &gt;= _interval) { _elapsed -= _interval; Tick(); }</pre>
 
   <div class="two">
     <div>
-      <span class="cap bad">❌ 예전 — 대기를 줄줄이</span>
+      <span class="cap bad">예전 — 대기를 줄줄이</span>
 <pre>yield return new WaitForSeconds(preTime);
 yield return new WaitForSeconds(actionTime);
 yield return new WaitForSeconds(postTime);
@@ -203,7 +217,7 @@ AttackEnd();
 // 다음 공격은 다음 프레임 Update에서 시작</pre>
     </div>
     <div>
-      <span class="cap ok">✅ 지금 — 시계 하나, 목표는 미리</span>
+      <span class="cap ok">지금 — 시계 하나, 목표는 미리</span>
 <pre>// FixedUpdate에서 0.02초마다
 _cycleElapsed += Time.deltaTime;
 float actionEnd = preTime + actionTime;
@@ -223,11 +237,11 @@ if (_cycleElapsed &gt;= cycleEnd)
     <div class="chiprow"><span class="lbl">FPS</span><div class="chips" id="cFps"></div></div>
     <p class="num sub" id="cInfo"></p>
 
-    <span class="cap bad">❌ 예전 — 다음 목표 = <u>실제로 끝난 시각</u> + 다음 단계 길이</span>
+    <span class="cap bad">예전 — 다음 목표 = <u>실제로 끝난 시각</u> + 다음 단계 길이</span>
     <div class="tbl" id="cOld"></div>
     <p class="sub" id="cOldNote"></p>
 
-    <span class="cap ok">✅ 지금 — 목표는 공격 시작 때 다 정해 둠. 시계 <code>_cycleElapsed</code>는 0.02씩 (FPS와 무관)</span>
+    <span class="cap ok">지금 — 목표는 공격 시작 때 다 정해 둠. 시계 <code>_cycleElapsed</code>는 0.02씩 (FPS와 무관)</span>
     <div class="tbl" id="cNew"></div>
 
     <div class="box">
@@ -438,7 +452,13 @@ DamageCount += AttackCount;</pre>
 
 <p class="aside">사담 — 예전/지금 비교가 처음에 안 읽혔던 건 30FPS의 Update 주기(0.033)와 10번째 Update 시각(0.333)을 섞어서였다. 0.333 다음이 0.367이라는 게 보이자 표가 바로 읽혔다. 저금통에서는 동전도 버린다고 잠깐 생각했는데, 버려지는 건 입구에서 걸리는 0.333 초과분뿐이다.</p>
 
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../unity/float-precision.html"><span>이전 노트</span>게임을 오래 켜 두면 왜 캐릭터가 멈추나?</a>
+<a class="n-next" href="../game-math/distance-speed-time.html"><span>다음 노트</span>1보다 작은 수로 나누면 왜 커지나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -507,7 +527,7 @@ DamageCount += AttackCount;</pre>
     $('bCarry').innerHTML=table(['<code>Update</code> 시각','남은 것 + 이번 = 누적','틱','남은 것'],
       s.rC.map(r=>({c:[tf(r.t),t4(r.prev)+' + '+tf(U/B.fps)+' = '+t4(r.acc),r.n>1?'<b>'+r.n+'</b>':String(r.n),t4(r.left)],n:[0,1,3],cls:r.n>1?'hlA':''})));
     const want=U/B.iv;
-    $('bSum').innerHTML=table(['FPS','한 프레임','❌ 리셋','✅ 넘김','설계'],
+    $('bSum').innerHTML=table(['FPS','한 프레임','리셋','넘김','설계'],
       [60,45,30].map(f=>{const x=simB(f,B.iv,f*100);   // 100초 돌려서 1초 평균
         return {c:[String(f),tf(U/f),'<span class="bad">'+r1(x.cR/100)+'번</span>','<span class="ok">'+r1(x.cC/100)+'번</span>',r1(want)+'번'],n:[0,1,2,3,4],cls:f===B.fps?'hlC':''};}));
   }
@@ -716,5 +736,6 @@ CodeTips({
   "DamageCount": "지금까지 실행한 횟수"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

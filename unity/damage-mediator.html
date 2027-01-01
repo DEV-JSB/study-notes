@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>피해 중재자와 HealthController</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>피해 계산은 누가 맡아야 하나?</title>
 <style>
 /* layout: intro → before (one function, five jobs) → three roles → mediator → HealthController → one door (try-it) → checker → also fixed → summary */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --ok:#3f6b4f; --bad:#a03035; --info:#2d5a8a; --warn:#a5541f;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
 h1{font-size:30px;font-weight:600;margin:0;line-height:1.4;text-wrap:balance}
@@ -45,7 +40,7 @@ ul,ol{margin:0;padding-left:20px}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pill{font:13px var(--sans);padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 .pill:hover{border-color:var(--muted)}
-.pill[aria-pressed="true"]{background:var(--info);border-color:var(--info);color:#fff}
+.pill[aria-pressed="true"]{background:var(--info);border-color:var(--info);color:#faf9f5}
 .pill:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 .rowhead{font-size:14px;color:var(--muted);margin-top:4px}
 .log{font:13.5px/1.8 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
@@ -65,12 +60,42 @@ ul,ol{margin:0;padding-left:20px}
   .node .what{flex-basis:100%;order:3}
 }
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#code">코드 설계</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">피해 계산은 누가 맡아야 하나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>특수 능력 코드를 떼어 낸 뒤에도, 영웅의 <code>TakeDamage</code> 함수가 피해를 계산하는 일까지 하고 있었다. 이름은 피해를 받는다는 뜻인데, 계산 규칙이 새로 생길 때마다 이 함수가 늘어나는 구조였다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">때리는 쪽과 맞는 쪽을 모두 아는 계산 담당 하나가 맡고, 체력을 깎는 일과 연출은 따로 나눈다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">들어오는 길을 'Battle이 Health.ApplyDamage를 바로 부름'으로 바꿔 보고, 흐려지는 단계와 남은 체력을 보세요.</p>
+<section class="card" aria-labelledby="try1">
+  <h2 id="try1">직접 눌러 보기 — 피해가 체력에 닿는 길</h2>
+  <p>체력 100인 영웅이 장비 하나를 끼고 피해를 받습니다. 피해가 어느 길로 들어오는지 바꿔 보세요. 흐린 칸은 그 길에서 건너뛰는 단계입니다.</p>
+  <p id="noJs" class="bad">이 칸은 스크립트로 계산합니다. 값이 나오지 않으면 파일을 브라우저에서 직접 열어 주세요.</p>
+  <div class="rowhead">들어오는 길</div>
+  <div class="pills" id="doorPills" role="group" aria-label="들어오는 길 고르기"></div>
+  <div class="rowhead">영웅이 낀 장비</div>
+  <div class="pills" id="gearPills" role="group" aria-label="장비 고르기"></div>
+  <div class="rowhead">들어오는 피해</div>
+  <div class="pills" id="hitPills" role="group" aria-label="피해 고르기"></div>
+  <div class="path" id="pathView"></div>
+  <div class="log" id="pathLog" aria-live="polite"></div>
+</section>
+</div>
+<div class="n-parts">
+<div><h2>어떻게 나눴나</h2><p><code>DamageCalculator</code>가 정해진 순서로 최종 피해를 계산한다. <code>HealthController</code>는 체력을 깎고 쓰러졌는지 판정한다. 영웅은 맞았다는 알림을 받아 연출을 맡는다.</p></div>
+<div><h2>왜 알림으로 하나</h2><p>체력 쪽이 영웅의 함수를 직접 부르면 영웅을 알아야 한다. 쓰러졌다고 알리기만 하면 주인이 누구인지 몰라도 되니, 같은 <code>HealthController</code>를 몬스터에도 붙일 수 있다.</p></div>
+<div><h2>조심할 곳</h2><p>피해가 체력에 닿는 입구는 하나만 둔다. 계산 담당을 건너뛰고 체력을 바로 깎으면, 받는 피해 감소처럼 장비에 붙는 특수 능력(유니크)이 끼어들지 못한다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">Unity · C# 설계 · 2026-11-24</span>
-  <h1>피해는 어디로 들어오나 — Hero.TakeDamage를 중재자와 HealthController로 나누기</h1>
+  <h2>피해는 어디로 들어오나 — Hero.TakeDamage를 중재자와 HealthController로 나누기</h2>
   <p class="lead">한 함수가 하던 피해 계산 · 체력 처리를 세 역할로 나눈 노트. 한 줄 결론: <b>피해 계산 순서는 중재자(DamageCalculator)가, 체력 규칙은 HealthController가 맡고, 영웅은 알림을 받아 연출만 한다. 피해가 체력에 닿는 문은 하나만 둔다.</b></p>
   <p class="src">글 버전 <a href="damage-mediator.md">damage-mediator.md</a> · 앞 노트 <a href="unique-mod-observer.html">유니크가 늘 때마다 if가 쌓인다</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/08.SkillFeatureRefactor">unity-study / 08.SkillFeatureRefactor</a></p>
 </header>
@@ -241,19 +266,7 @@ public Hero(string heroName, float startHp, float attackPower)
   </table></div>
 </section>
 
-<section class="card" aria-labelledby="try1">
-  <h2 id="try1">직접 눌러 보기 — 피해가 체력에 닿는 길</h2>
-  <p>체력 100인 영웅이 장비 하나를 끼고 피해를 받습니다. 피해가 어느 길로 들어오는지 바꿔 보세요. 흐린 칸은 그 길에서 건너뛰는 단계입니다.</p>
-  <p id="noJs" class="bad">이 칸은 스크립트로 계산합니다. 값이 나오지 않으면 파일을 브라우저에서 직접 열어 주세요.</p>
-  <div class="rowhead">들어오는 길</div>
-  <div class="pills" id="doorPills" role="group" aria-label="들어오는 길 고르기"></div>
-  <div class="rowhead">영웅이 낀 장비</div>
-  <div class="pills" id="gearPills" role="group" aria-label="장비 고르기"></div>
-  <div class="rowhead">들어오는 피해</div>
-  <div class="pills" id="hitPills" role="group" aria-label="피해 고르기"></div>
-  <div class="path" id="pathView"></div>
-  <div class="log" id="pathLog" aria-live="polite"></div>
-</section>
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section>
   <h2>6. 검사기는 부르는 모양만 바꾼다</h2>
@@ -291,7 +304,13 @@ private static void DealDamage(Hero target, float damage)
     <li><a href="unique-mod-observer.html">유니크가 늘 때마다 if가 쌓인다 — Observer 구독으로 옮기기</a> — 이 노트의 앞 단계. 사건을 두 단계로 나눈 이유, 사건에 넘기는 상자</li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../unity/unique-mod-observer.html"><span>이전 노트</span>능력이 늘 때마다 if가 쌓이면?</a>
+<a class="n-next" href="../unity/unique-mod-eca.html"><span>다음 노트</span>능력 하나를 표 한 줄로 만들 수 있나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -381,5 +400,6 @@ CodeTips({
   "UniqueModHandler": "장비 → 유니크 모드 객체를 관리하는 static 관리자. 사용 기록도 들고 있다"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

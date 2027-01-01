@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>거리 · 속력 · 시간</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>1보다 작은 수로 나누면 왜 커지나?</title>
 <style>
 /* layout: one reading column; integers first (highway signs), then dividing by numbers smaller than 1, then frames, then the two directions in code */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --fwd:#2f6fd0; --a:#178a66; --b:#d2552a; --c:#7a4cc8; --cellA:#cfeee2; --cellB:#e3e6eb;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --fwd:#2d5a8a; --a:#3f6b4f; --b:#a5541f; --c:#64508c; --cellA:#d5e1d6; --cellB:#e5e3d8;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --a:#4cc79c; --b:#f08a5d; --c:#b48cf0; --cellA:#1f4a3c; --cellB:#2b323d; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --a:#4cc79c; --b:#f08a5d; --c:#b48cf0; --cellA:#1f4a3c; --cellB:#2b323d; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
@@ -55,12 +50,49 @@ ul{margin:0;padding-left:20px}
 .steps span.n{display:inline-block;min-width:26px;color:var(--muted)}
 input:focus-visible{outline:2px solid var(--fwd);outline-offset:2px}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#time">시간과 숫자</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">1보다 작은 수로 나누면 왜 커지나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>캐릭터의 발이 빠르게 지나갈수록 바닥의 종이가 세게 날리게 하려고 발의 속도를 구하고 있었다. 발이 한 프레임(약 0.017초)에 2cm를 움직였다면 속도는 2 ÷ 0.017, 약 120이 나온다. 2를 나눴는데 왜 120으로 커지는지에서 막혔다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">나눗셈은 몇 번 들어가는지 세는 것이라, 나누는 수가 작을수록 더 많이 들어가기 때문이다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">슬라이더를 오른쪽으로 밀어 나누는 수를 줄이면서, 길이 1인 막대에 칸이 몇 번 들어가는지 보세요.</p>
+<section class="lab" aria-labelledby="l3">
+  <h2 id="l3">3 · 1보다 작은 수로 나누면 커진다</h2>
+  <p>나눗셈은 <b>"몇 번 들어가나"</b>입니다. <code>1 ÷ 0.25</code> = "1 안에 0.25가 몇 번 들어가나" = 4번. 나누는 수가 작을수록 많이 들어가서 결과가 커져요.</p>
+  <div class="ctrl"><label for="dv">나누는 수</label><input id="dv" type="range" min="0" max="7" step="1" value="3"><span class="num" id="oDv" style="min-width:70px"></span></div>
+  <svg id="fit" viewBox="0 0 680 70" role="img" aria-label="길이 1인 막대 안에 나누는 수 크기의 칸이 몇 번 들어가는지 보여 주는 그림"></svg>
+  <p class="num" id="fitT" style="font-size:16px"></p>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>식</th><th>몇 번 들어가나</th><th>곱셈으로 확인</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1 ÷ 0.5</td><td>2번</td><td class="num">0.5 × 2 = 1</td></tr>
+      <tr><td class="num">1 ÷ 0.25</td><td>4번</td><td class="num">0.25 × 4 = 1</td></tr>
+      <tr><td class="num">1 ÷ 0.1</td><td>10번</td><td class="num">0.1 × 10 = 1</td></tr>
+      <tr><td class="num">1 ÷ 0.017</td><td>약 60번</td><td class="num">0.017 × 60 ≈ 1.02</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="sub">헷갈렸던 곳: <code>17 ÷ 1000 = 0.017</code>은 60이 아니다(맞음). 계산하려는 건 그 반대인 <code>1 ÷ 0.017 = 1000 ÷ 17 ≈ 58.8</code>. 사실 0.017은 <code>1 ÷ 60 = 0.01666…</code>을 반올림한 수라서, 원래 값으로 나누면 정확히 60이에요. 1초를 60조각으로 자른 걸 다시 세는 것뿐입니다.</p>
+</section>
+</div>
+<div class="n-parts">
+<div><h2>숫자로 보면</h2><p>1 안에 0.5는 2번, 0.25는 4번, 0.1은 10번 들어간다. 그래서 1을 0.1로 나누면 10이 된다.</p></div>
+<div><h2>1초로 늘려 보면</h2><p>1초에는 0.017초짜리 프레임이 약 60번 있다. 한 번에 2cm씩 60번 움직이면 120cm다. 2 ÷ 0.017은 그 짧은 시간의 빠르기로 1초 내내 가면 얼마나 가는지 묻는 계산이라 답이 커진다.</p></div>
+<div><h2>왜 1초로 맞추나</h2><p>한 프레임에 60FPS는 2cm, 30FPS는 4cm를 움직여도, 1초로 맞추면 둘 다 120cm다. 그래서 컴퓨터가 느려도 같은 속력이 나온다.</p></div>
+<div><h2>조심할 곳</h2><p>첫 프레임에는 이전 위치가 (0,0,0)이라 순간이동한 것처럼 계산된다. 시작할 때 이전 위치를 지금 위치로 맞춘다. 한 프레임의 시간인 <code>DeltaTime</code>이 0이면 나누지 않는다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">기초 다지기 · 2026-10-29</span>
-  <h1>거리 · 속력 · 시간</h1>
+  <h2>거리 · 속력 · 시간</h2>
   <p class="lead">발 속도를 <code>(지금 위치 − 이전 위치) / DeltaTime</code>으로 구하다가 막혔던 날의 정리입니다. 막힌 건 거속시 자체가 아니라 <b>소수로 나누기</b>였어요. 그래서 정수로 먼저, 소수는 그다음에 봅니다.</p>
 </header>
 
@@ -97,25 +129,7 @@ input:focus-visible{outline:2px solid var(--fwd);outline-offset:2px}
   <p style="margin-top:8px">세 사람 다 같은 빠르기예요. 나누는 건 전부 "1초 기준"으로 맞춰서 비교하려는 것입니다.</p>
 </section>
 
-<section class="lab" aria-labelledby="l3">
-  <h2 id="l3">3 · 1보다 작은 수로 나누면 커진다</h2>
-  <p>나눗셈은 <b>"몇 번 들어가나"</b>입니다. <code>1 ÷ 0.25</code> = "1 안에 0.25가 몇 번 들어가나" = 4번. 나누는 수가 작을수록 많이 들어가서 결과가 커져요.</p>
-  <div class="ctrl"><label for="dv">나누는 수</label><input id="dv" type="range" min="0" max="7" step="1" value="3"><span class="num" id="oDv" style="min-width:70px"></span></div>
-  <svg id="fit" viewBox="0 0 680 70" role="img" aria-label="길이 1인 막대 안에 나누는 수 크기의 칸이 몇 번 들어가는지 보여 주는 그림"></svg>
-  <p class="num" id="fitT" style="font-size:16px"></p>
-  <div class="tbl">
-  <table>
-    <thead><tr><th>식</th><th>몇 번 들어가나</th><th>곱셈으로 확인</th></tr></thead>
-    <tbody>
-      <tr><td class="num">1 ÷ 0.5</td><td>2번</td><td class="num">0.5 × 2 = 1</td></tr>
-      <tr><td class="num">1 ÷ 0.25</td><td>4번</td><td class="num">0.25 × 4 = 1</td></tr>
-      <tr><td class="num">1 ÷ 0.1</td><td>10번</td><td class="num">0.1 × 10 = 1</td></tr>
-      <tr><td class="num">1 ÷ 0.017</td><td>약 60번</td><td class="num">0.017 × 60 ≈ 1.02</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p class="sub">헷갈렸던 곳: <code>17 ÷ 1000 = 0.017</code>은 60이 아니다(맞음). 계산하려는 건 그 반대인 <code>1 ÷ 0.017 = 1000 ÷ 17 ≈ 58.8</code>. 사실 0.017은 <code>1 ÷ 60 = 0.01666…</code>을 반올림한 수라서, 원래 값으로 나누면 정확히 60이에요. 1초를 60조각으로 자른 걸 다시 세는 것뿐입니다.</p>
-</section>
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section class="lab" aria-labelledby="l4">
   <h2 id="l4">4 · 게임은 1초를 프레임으로 자른다</h2>
@@ -146,7 +160,7 @@ input:focus-visible{outline:2px solid var(--fwd);outline-offset:2px}
   <table>
     <thead><tr><th>컴퓨터</th><th>DeltaTime</th><th>한 프레임 이동</th><th>÷ DeltaTime</th></tr></thead>
     <tbody>
-      <tr><td>60fps</td><td class="num">0.016초</td><td class="num">2 cm</td><td class="num">120 cm/s</td></tr>
+      <tr><td>60fps</td><td class="num">0.017초</td><td class="num">2 cm</td><td class="num">120 cm/s</td></tr>
       <tr><td>30fps</td><td class="num">0.033초</td><td class="num">4 cm</td><td class="num">120 cm/s</td></tr>
     </tbody>
   </table>
@@ -185,7 +199,13 @@ input:focus-visible{outline:2px solid var(--fwd);outline-offset:2px}
     <li><a href="https://github.com/DEV-JSB/study-notes/blob/main/projectf/devlog/2026-10-29-ProjectF.md">2026-10-29 개발 일지</a></li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../game-math/frame-rate-independence.html"><span>이전 노트</span>프레임이 다르면 왜 피해 횟수가 달라지나?</a>
+<a class="n-next" href="../game-math/rounding-and-modulo.html"><span>다음 노트</span>음수의 나머지는 어떻게 되나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -258,7 +278,7 @@ input:focus-visible{outline:2px solid var(--fwd);outline-offset:2px}
 <script src="../assets/code-tips.js?v=3"></script>
 <script>
 CodeTips({
-  "DeltaTime": "한 프레임에 걸린 시간(초). 60fps면 약 0.016초, 30fps면 약 0.033초. 이걸로 나누면 '1초에 얼마'(속력)가 됨",
+  "DeltaTime": "한 프레임에 걸린 시간(초). 60fps면 약 0.017초, 30fps면 약 0.033초. 이걸로 나누면 '1초에 얼마'(속력)가 됨",
   "OutPos": "종이 위치 (PaperSim). 매 프레임 OutVel × DeltaTime만큼 이어 붙여 움직임",
   "OutVel": "종이 속도 (cm/s, 1초 기준). DeltaTime을 곱하면 이번 프레임에 갈 거리",
   "FootVel": "4단계에서 만들 발 속도 (cm/s). 한 프레임 이동 ÷ DeltaTime",
@@ -267,5 +287,6 @@ CodeTips({
   "Vel": "종이 속도 (cm/s). 발 속도도 1초 단위로 구해야 이것과 단위가 맞음"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

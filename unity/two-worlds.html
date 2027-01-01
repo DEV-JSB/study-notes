@@ -4,23 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>유니티 오브젝트는 왜 둘인가?</title>
 <style>
 /* layout: intro → two worlds → calls both ways during play → shell + body → who cleans → try-it 2 (lifecycle) → summary */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a;
-  --cs:#6a55c9; --cpp:#c2562a;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --ok:#3f6b4f; --bad:#a03035; --info:#2d5a8a; --warn:#a5541f;
+  --cs:#64508c; --cpp:#a5541f;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --cs:#a596f0; --cpp:#f08a5d; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --cs:#a596f0; --cpp:#f08a5d; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
 h1{font-size:30px;font-weight:600;margin:0;line-height:1.4;text-wrap:balance}
@@ -50,7 +45,7 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pill{font:13px var(--mono);padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 .pill:hover{border-color:var(--muted)}
-.pill[aria-pressed="true"]{background:var(--info);border-color:var(--info);color:#fff}
+.pill[aria-pressed="true"]{background:var(--info);border-color:var(--info);color:#faf9f5}
 .pill:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 .rowhead{font-size:14px;color:var(--muted);margin-top:4px}
 .log{font:13.5px/1.75 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere;min-height:3.5em}
@@ -68,12 +63,54 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
 .obj.pending{border-style:dashed}
 .state{font-size:15px;font-weight:500}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unity">유니티 속사정</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">유니티 오브젝트는 왜 둘인가?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>유니티 오브젝트에는 <code>?.</code>를 쓰지 않는다는 나만의 규칙이 있었다. 그런데 이유를 물으면 '유니티의 null은 null이 아니라서'까지만 말할 수 있었다. 왜 그런지 파고들다 보니 이 구조가 나왔다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">엔진은 C++로, 스크립트는 C#으로 만들어서, 오브젝트 하나가 양쪽 메모리에 하나씩 생기기 때문이다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">AddComponent로 만들기, Destroy, Update 루프 끝을 차례로 누르고, C++ 본체가 지워진 뒤에도 C# 껍데기가 남는 것을 보세요.</p>
+<section class="card" aria-labelledby="try2">
+  <h2 id="try2">직접 눌러 보기 — 껍데기와 본체가 생기고 사라지기</h2>
+  <p>버튼을 순서대로 눌러 보면 <code>enemy</code> 변수, C# 껍데기, C++ 본체가 각각 어떻게 되는지 나온다. 순서를 바꿔 눌러 봐도 된다 (예: <code>Destroy</code> 전에 GC 누르기).</p>
+  <div class="pills" role="group" aria-label="만들기">
+    <button type="button" class="pill" data-act="add">AddComponent로 만들기</button>
+    <button type="button" class="pill" data-act="new">new NullTestEnemy()</button>
+  </div>
+  <div class="pills" role="group" aria-label="치우기">
+    <button type="button" class="pill" data-act="destroy">Destroy(enemy.gameObject)</button>
+    <button type="button" class="pill" data-act="frame">Update 루프 끝</button>
+    <button type="button" class="pill" data-act="release">enemy = null</button>
+    <button type="button" class="pill" data-act="gc">GC 돌리기</button>
+  </div>
+  <div class="world cs">
+    <div class="wt">C# 세계 (managed) — GC가 치운다</div>
+    <div class="objs"><div class="obj" id="varBox"></div><div class="obj" id="shellBox"></div></div>
+  </div>
+  <div class="world cpp">
+    <div class="wt">C++ 세계 (native) — Destroy가 지운다</div>
+    <div class="objs"><div class="obj" id="bodyBox"></div></div>
+  </div>
+  <div class="state" id="lifeState" aria-live="polite"></div>
+  <div class="log" id="lifeLog"></div>
+</section>
+</div>
+<div class="n-parts">
+<div><h2>양쪽에 무엇이 있나</h2><p>C# 쪽에는 내가 만든 필드와 C++ 쪽을 찾아가는 주소가 있다. C++ 쪽에는 위치나 렌더러 같은 엔진 데이터가 있다. 노트에서는 C# 쪽을 껍데기, C++ 쪽을 본체라고 부른다.</p></div>
+<div><h2>어떻게 같이 도나</h2><p>엔진이 매 프레임 <code>Update</code>를 부른다. 그 안에서 <code>transform.position</code>을 읽거나 쓰면 이번에는 C#이 엔진의 함수를 부른다.</p></div>
+<div><h2>왜 한쪽만 남나</h2><p>C++ 쪽은 <code>Destroy</code>가 지우고, C# 쪽은 안 쓰는 메모리를 치우는 GC가 따로 치운다. 변수가 C# 쪽을 가리키고 있으면 GC도 치우지 못한다.</p></div>
+<div><h2>직접 해 본 결과</h2><p>적에게 <code>Destroy</code>를 부르고 다음 프레임에 피해 함수를 불렀다. 체력은 에러 없이 60에서 50으로 깎였고, <code>transform</code>을 쓰는 줄에서야 예외가 났다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">Unity · 엔진 구조 · 2026-12-08</span>
-  <h1>Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</h1>
+  <h2>Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</h2>
   <p class="lead">"Unity 오브젝트에는 <code>?.</code>를 쓰지 않는다"는 컨벤션의 이유를 파다가 바닥에서 만난 구조를 정리한 노트. 한 줄 결론: <b>Unity 오브젝트 하나는 C# 세계의 껍데기와 C++ 세계의 본체, 두 개로 나뉘어 있다. 껍데기는 런타임의 GC가, 본체는 엔진의 Destroy가 따로 치운다. 그래서 한쪽만 남는 상태가 생긴다.</b></p>
   <p class="src">글 버전 <a href="two-worlds.md">two-worlds.md</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/09.UnityNull">unity-study / 09.UnityNull</a> · C# 코드가 IL과 JIT를 거쳐 실행되는 이야기는 따로 나눴다: <a href="csharp-execution.html">C# 코드가 실행되기까지 — 컴파일은 두 번, JIT와 AOT</a></p>
 </header>
@@ -174,7 +211,7 @@ public extern Vector3 position { get; set; }      // extern: 본문이 C#에 없
     <tr><td>Destroy 뒤</td><td><b>있음</b></td><td>지워짐</td><td><code>Destroy</code>는 본체만 지운다. 껍데기는 <code>enemy</code> 변수가 붙잡고 있다</td></tr>
     <tr><td>처음부터</td><td>있음</td><td><b>없음</b></td><td><code>new NullTestEnemy()</code></td></tr>
     <tr><td>둘 다 없음</td><td>없음</td><td>지워짐</td><td><code>Destroy</code> 뒤에 <code>enemy = null</code>로 놓아주고, GC가 돈 뒤</td></tr>
-  </table></div>
+  </table></div><p>본체가 살아 있는 동안에는 변수가 하나도 없어도 GC가 껍데기를 치우지 않는다. 씬에 있는 스크립트는 대부분 아무 변수도 가리키지 않는데 <code>Update</code>가 계속 돌고 필드 값도 그대로다. 엔진이 껍데기를 붙잡고 있다는 뜻이다 (따져 본 것이고, 직접 재 보지는 않았다).</p>
   <p>09 실습에서 Destroy 뒤 상태를 값으로 찍어 봤다. 적을 만들고, <code>Destroy(enemy.gameObject)</code>를 부르고, 같은 프레임과 다음 프레임에 <code>enemy?.TakeDamage(10)</code>을 불렀다. <code>TakeDamage</code>는 아래 세 줄이다.</p>
 <pre><code>_hp -= damage;                                    // 껍데기의 필드
 Debug.Log($"[NullTestEnemy] 남은 체력 {_hp}");      // 껍데기의 필드
@@ -193,30 +230,7 @@ transform.position += Vector3.up * 0.1f;          // 본체에게 물어봐야 �
   <p>이 "껍데기만 남은" 상태를 Unity가 <code>==</code>로 어떻게 다루는지, 그리고 <code>?.</code>가 왜 그걸 못 거르는지는 <a href="unity-null.html">Unity null 노트</a>에서 다룬다.</p>
 </section>
 
-<section class="card" aria-labelledby="try2">
-  <h2 id="try2">직접 눌러 보기 — 껍데기와 본체가 생기고 사라지기</h2>
-  <p>버튼을 순서대로 눌러 보면 <code>enemy</code> 변수, C# 껍데기, C++ 본체가 각각 어떻게 되는지 나온다. 순서를 바꿔 눌러 봐도 된다 (예: <code>Destroy</code> 전에 GC 누르기).</p>
-  <div class="pills" role="group" aria-label="만들기">
-    <button type="button" class="pill" data-act="add">AddComponent로 만들기</button>
-    <button type="button" class="pill" data-act="new">new NullTestEnemy()</button>
-  </div>
-  <div class="pills" role="group" aria-label="치우기">
-    <button type="button" class="pill" data-act="destroy">Destroy(enemy.gameObject)</button>
-    <button type="button" class="pill" data-act="frame">Update 루프 끝</button>
-    <button type="button" class="pill" data-act="release">enemy = null</button>
-    <button type="button" class="pill" data-act="gc">GC 돌리기</button>
-  </div>
-  <div class="world cs">
-    <div class="wt">C# 세계 (managed) — GC가 치운다</div>
-    <div class="objs"><div class="obj" id="varBox"></div><div class="obj" id="shellBox"></div></div>
-  </div>
-  <div class="world cpp">
-    <div class="wt">C++ 세계 (native) — Destroy가 지운다</div>
-    <div class="objs"><div class="obj" id="bodyBox"></div></div>
-  </div>
-  <div class="state" id="lifeState" aria-live="polite"></div>
-  <div class="log" id="lifeLog"></div>
-</section>
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section>
   <h2>정리</h2>
@@ -241,7 +255,12 @@ transform.position += Vector3.up * 0.1f;          // 본체에게 물어봐야 �
     <li>Unity 문서 (6000.0): <a href="https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/object/destroy">Object.Destroy</a></li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-next" href="../unity/unity-null.html"><span>다음 노트</span>지워진 적에게 ?. 를 쓰면 왜 통과하나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -292,7 +311,7 @@ transform.position += Vector3.up * 0.1f;          // 본체에게 물어봐야 �
     frame(){
       if (life.body === 'pending') {
         life.body = 'gone';
-        lifeMessage = 'Update 루프 끝: 본체가 지워졌다. 껍데기는 enemy 변수가 붙잡고 있어서 그대로 남는다. 이 상태에서 _hp 는 만져지고 transform 은 MissingReferenceException.';
+        lifeMessage = !life.variable ? 'Update 루프 끝: 본체가 지워졌다. 이제 껍데기를 붙잡는 것이 없어서, GC 가 돌면 껍데기도 치워진다.' : 'Update 루프 끝: 본체가 지워졌다. 껍데기는 enemy 변수가 붙잡고 있어서 그대로 남는다. 이 상태에서 _hp 는 만져지고 transform 은 MissingReferenceException.';
       } else {
         lifeMessage = '프레임이 넘어갔다. 지울 예정인 본체가 없어서 바뀐 것은 없다.';
       }
@@ -300,17 +319,17 @@ transform.position += Vector3.up * 0.1f;          // 본체에게 물어봐야 �
     release(){
       if (!life.variable) { lifeMessage = '이미 놓아줬다.'; return; }
       life.variable = false;
-      lifeMessage = 'enemy = null: 변수가 껍데기를 놓아줬다. 이제 아무도 껍데기를 가리키지 않는다. 아직 GC 가 돌기 전이라 껍데기는 메모리에 있다.';
+      lifeMessage = 'enemy = null: 변수가 껍데기를 놓아줬다. ' + (life.body === 'alive' || life.body === 'pending' ? '그래도 본체가 살아 있는 동안은 엔진이 껍데기를 붙잡고 있다.' : '이제 아무도 껍데기를 가리키지 않는다. 아직 GC 가 돌기 전이라 껍데기는 메모리에 있다.');
     },
     gc(){
       if (!life.shell) { lifeMessage = 'GC 가 돌았다. 치울 껍데기가 없다.'; return; }
       if (life.variable) { lifeMessage = '<span class="bad">GC 가 돌았지만 enemy 변수가 껍데기를 붙잡고 있어서 못 치웠다.</span> 몇 번을 돌려도 같다.'; return; }
-      life.shell = false;
       if (life.body === 'alive' || life.body === 'pending') {
-        lifeMessage = 'GC 가 껍데기를 치웠다. 본체는 GC 가 모르는 C++ 세계에 있어서 그대로 남는다 (씬에는 오브젝트가 계속 보인다).';
-      } else {
-        lifeMessage = 'GC 가 아무도 안 가리키는 껍데기를 치웠다.';
+        lifeMessage = '<span class="bad">GC 가 돌았지만 껍데기를 못 치웠다.</span> 변수는 없어도, 본체가 살아 있는 동안은 엔진이 껍데기를 붙잡고 있다.';
+        return;
       }
+      life.shell = false;
+      lifeMessage = 'GC 가 아무도 안 가리키는 껍데기를 치웠다.';
     }
   };
 
@@ -331,5 +350,6 @@ CodeTips({
   "AddComponent": "GameObject 에 컴포넌트를 붙이는 메서드. 엔진에게 부탁해서 껍데기와 본체를 둘 다 만든다"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

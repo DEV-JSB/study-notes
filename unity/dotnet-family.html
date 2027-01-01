@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>닷넷은 왜 이름이 여러 개인가?</title>
+<style>
+.n-body table{width:100%;border-collapse:collapse}
+.n-body th,.n-body td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
+.n-body section{display:flex;flex-direction:column;gap:16px}
+.n-body p,.n-body ul{margin:0}
+.n-body ul{padding-left:1.2em}
+.wide{overflow-x:auto}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
+</head>
+<body>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unity">유니티 속사정</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">닷넷은 왜 이름이 여러 개인가?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>개념 학습</h2><p>유니티가 Mono를 떠나 CoreCLR로 옮긴다는 이야기를 들으면서도, 닷넷과 Mono와 CoreCLR이 서로 어떤 사이인지는 몰랐다. 2027년 새해 첫날, 닷넷이 무엇인지부터 잡고 이름을 하나씩 정리했다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">처음 닷넷은 윈도우에서만 돌아서 다른 기기용 닷넷이 따로 만들어졌고, .NET 5부터 다시 한 줄기로 모였기 때문이다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">연도를 눌러서, 그때 어떤 닷넷이 있었는지 보세요.</p>
+<div class="dn">
+<style>
+.dn-pick{display:flex;flex-wrap:wrap;gap:8px}
+.dn-pick button{font:inherit;font-weight:500;min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
+.dn-pick button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#faf9f5}
+.dn-big{font-size:clamp(20px,3vw,24px);font-weight:500;line-height:1.45;margin:24px 0 4px}
+.dn-why{min-height:3.5em;margin:0 0 16px}
+.dn table{width:100%;border-collapse:collapse;table-layout:fixed}
+.dn th,.dn td{text-align:left;vertical-align:top;padding:14px 12px 6px 0;border:0}
+.dn thead th{padding-top:0;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.dn tbody th{font-size:16px;color:var(--fg)}
+.dn tbody th small{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+.dn .bar td{padding:0 0 14px;border-bottom:1px solid var(--line)}
+.dn .tr{position:relative;height:10px;background:var(--code);border-radius:5px;overflow:hidden}
+.dn .tr i{position:absolute;inset-block:0;background:var(--brand)}
+.dn .tr i.rest{background:#b9c4d2}
+.dn .off{opacity:.38}
+.dn .new{color:var(--brand);font-weight:500}
+</style>
+<div class="dn-pick" id="dnPick"></div>
+<p class="dn-big" id="dnBig" aria-live="polite"></p><p class="dn-why" id="dnWhy"></p>
+<table><thead><tr><th scope="col">이름</th><th scope="col">도는 곳</th><th scope="col" id="dnCol"></th></tr></thead><tbody id="dnBody"></tbody></table>
+<script>
+{
+const $=i=>document.getElementById(i),A=2001,Z=2027;
+const Y=[
+ [2002,'2002년','윈도우용 닷넷이 나왔어요','마이크로소프트가 .NET Framework를 냈어요. 윈도우에서만 돌아서, 다른 기기에서 C#을 돌릴 정식 방법은 아직 없어요.'],
+ [2004,'2004년','윈도우 밖에서도 C#이 돌아요','다른 개발자들이 공개된 규격을 보고 따로 만든 Mono 1.0이 나왔어요.'],
+ [2016,'2016년','마이크로소프트도 여러 기기용을 새로 만들었어요','.NET Framework를 고친 게 아니라 .NET Core를 따로 냈어요. 같은 해에 Mono를 맡던 회사도 사들였어요.'],
+ [2020,'2020년','이름을 .NET 하나로 정리했어요','.NET Core 3.1의 다음이 .NET 5예요. 4는 .NET Framework 4와 헷갈려서 건너뛰고, 이제 이게 본줄기라서 Core라는 말도 뺐어요.'],
+ [2027,'지금','.NET만 해마다 새로 나와요','.NET Framework는 4.8.1에서 유지만 해요. 처음의 Mono 프로젝트는 WineHQ가 맡고, 마이크로소프트는 갈라낸 Mono를 지금의 .NET 안에 두고 있어요.']];
+// 이름, 버전, 도는 곳, 나온 해, 새 버전이 끝난 해, 그 뒤의 상태
+const R=[
+ ['.NET Framework','1.0 ~ 4.8.1','윈도우만',2002,2022,'유지만 함'],
+ ['Mono','1.0부터','윈도우, 맥, 리눅스 등',2004,2024,'새 주인에게 넘어감'],
+ ['.NET Core','1.0 ~ 3.1','윈도우, 맥, 리눅스',2016,2020,'.NET 5로 이어짐'],
+ ['.NET','5, 6, 7 …','윈도우, 맥, 리눅스. 지금은 휴대폰도',2020,2099,'']];
+const p=y=>(y-A)/(Z-A)*100;
+const set=k=>{const y=Y[k][0];
+ [...$('dnPick').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+ $('dnBig').textContent=Y[k][2];$('dnWhy').textContent=Y[k][3];$('dnCol').textContent=Y[k][1]==='지금'?'지금은':Y[k][1]+'에는';
+ $('dnBody').innerHTML=R.map(r=>{const on=y>=r[3],fresh=y===r[3],end=Math.min(y,r[4]),s=!on?'아직 없음':fresh?'새로 나옴':y>=r[4]?r[5]:'계속 나옴';
+  return `<tr class="${on?'':'off'}"><th scope="row">${r[0]}<small>${r[1]}</small></th><td>${r[2]}</td><td class="${fresh?'new':''}">${s}</td></tr><tr class="bar" aria-hidden="true"><td colspan="3"><div class="tr">${on?`<i style="left:${p(r[3])}%;width:${Math.max(p(end)-p(r[3]),1.6)}%"></i>${y>r[4]&&r[0]!=='.NET Core'?`<i class="rest" style="left:${p(r[4])}%;width:${p(y)-p(r[4])}%"></i>`:''}`:''}</div></td></tr>`}).join('')};
+$('dnPick').innerHTML=Y.map((b,j)=>`<button type="button" data-i="${j}">${b[1]}</button>`).join('');
+$('dnPick').onclick=e=>{if(e.target.dataset.i)set(+e.target.dataset.i)};
+set(4);
+}
+</script>
+</div>
+
+</div>
+<div class="n-parts">
+<div><h2>닷넷이란</h2><p>C#으로 짠 코드를 돌려 주는 것 전체다. C#을 IL로 바꾸는 컴파일러, IL을 실행하는 런타임, <code>List</code> 같은 기본 라이브러리가 들어 있다. 언어는 C#이고, 닷넷은 C#이 돌아가는 바탕이다.</p></div>
+<div><h2>Mono란</h2><p>공개된 C# 규격을 보고 다른 개발자들이 따로 만든 닷넷이다. 윈도우 밖에서도 돌아서, 여러 기기에서 돌아야 하는 유니티가 가져다 고쳐 썼다.</p></div>
+<div><h2>왜 합쳤나</h2><p>윈도우용 .NET Framework, 새로 만든 .NET Core, Mono가 나란히 있으면 무엇을 써야 할지 헷갈린다. 그래서 앞으로는 하나만 이어 가기로 하고, .NET Core에 Mono의 좋은 점을 더해 .NET 5라고 불렀다.</p></div>
+<div><h2>헷갈리기 쉬운 곳</h2><p>.NET Framework가 .NET 5로 바뀐 것은 아니다. 4.8.1에서 멈춘 채 따로 남아 있다. CoreCLR은 닷넷의 버전이 아니라, .NET Core와 지금의 .NET 안에서 IL을 실행하는 런타임의 이름이다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<section>
+<h2>닷넷을 이루는 세 덩어리</h2>
+<p>닷넷이라고 하면 이 세 가지를 묶어서 부르는 말이다. Mono도 이 세 가지를 모두 따로 만들었다. 그런데 "Mono냐 CoreCLR이냐"라고 할 때는 보통 가운데 줄, 실행을 맡는 런타임을 가리킨다.</p>
+<div class="wide"><table>
+<tr><th>덩어리</th><th>하는 일</th><th>지금의 .NET</th><th>유니티 6</th></tr>
+<tr><td>컴파일러</td><td>C#을 IL로 바꾼다</td><td>Roslyn</td><td>Roslyn</td></tr>
+<tr><td>런타임</td><td>IL을 기계어로 바꿔 실행하고, 안 쓰는 메모리를 치운다(GC)</td><td>주로 CoreCLR</td><td>Mono 또는 IL2CPP. GC는 둘 다 Boehm</td></tr>
+<tr><td>기본 라이브러리</td><td><code>List</code>, 문자열, 파일 읽기 같은 기본 기능</td><td>.NET의 라이브러리</td><td>.NET Framework 4.x나 .NET Standard 2.1 수준</td></tr>
+</table></div>
+<p>IL의 규칙이 공개된 규격이라서, 어느 컴파일러가 만든 IL이든 규칙만 맞으면 다른 런타임에서도 돈다. 그래서 유니티처럼 부품을 섞어 쓸 수 있다.</p>
+</section>
+<section>
+<h2>있었던 일을 순서대로</h2>
+<div class="wide"><table>
+<tr><th>언제</th><th>무슨 일</th></tr>
+<tr><td>2001년 6월</td><td>Mono 프로젝트를 시작한다고 알렸다</td></tr>
+<tr><td>2002년</td><td>.NET Framework 1.0이 나왔다. 윈도우에서만 돈다</td></tr>
+<tr><td>2004년 6월</td><td>Mono 1.0이 나왔다</td></tr>
+<tr><td>2016년</td><td>마이크로소프트가 Mono를 맡던 Xamarin을 샀다. 6월에는 .NET Core 1.0이 나왔다</td></tr>
+<tr><td>2019년</td><td>4월에 .NET Framework 4.8이 나왔다. 5월에는 앞으로 닷넷을 하나만 이어 가겠다고 알렸다</td></tr>
+<tr><td>2020년 11월</td><td>.NET 5가 나왔다. .NET Core 3.1의 다음 버전이다</td></tr>
+<tr><td>2022년 8월</td><td>.NET Framework 4.8.1이 나왔다. 그 뒤로 새 버전이 없고 유지만 한다</td></tr>
+</table></div>
+</section>
+<section>
+<h2>Mono는 끝난 것인가</h2>
+<p>아니다. 처음의 Mono 프로젝트는 WineHQ가 이어받았다. 마이크로소프트는 Mono의 런타임을 갈라내서 지금의 .NET 저장소 안에 두고 있다. 그래서 지금의 .NET에는 런타임이 하나만 있는 것이 아니다. 유니티가 쓰는 Mono는 이것들과 또 다른, 유니티가 오래전에 가져와 고친 것이다.</p>
+</section>
+<section>
+<h2>출처</h2>
+<ul>
+<li>공식 글: <a href="https://devblogs.microsoft.com/dotnet/introducing-net-5/">Introducing .NET 5</a>, <a href="https://devblogs.microsoft.com/dotnet/announcing-net-core-1-0/">Announcing .NET Core 1.0</a></li>
+<li>공식 문서: <a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-5">.NET 5의 새로운 점</a>(4를 건너뛰고 Core를 뺀 이유), <a href="https://learn.microsoft.com/en-us/dotnet/standard/glossary">.NET 용어집</a>, <a href="https://learn.microsoft.com/en-us/lifecycle/products/microsoft-net-framework">.NET Framework 지원 기간</a></li>
+<li>Mono 공식 사이트: <a href="https://www.mono-project.com/docs/about-mono/history/">Mono의 역사</a>, <a href="https://www.mono-project.com/">WineHQ로 넘긴다는 안내</a></li>
+</ul>
+</section>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../unity/csharp-execution.html"><span>이전 노트</span>C# 코드는 어떻게 실행되나?</a>
+<a class="n-next" href="../unity/coreclr.html"><span>다음 노트</span>유니티는 왜 CoreCLR로 옮기나?</a>
+</nav>
+</div></main>
+<script src="../assets/note.js"></script>
+</body>
+</html>

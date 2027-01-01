@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>내적은 숫자, 외적은 화살표</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>내적과 외적은 무엇이 다른가?</title>
 <style>
 /* layout: single reading column; arrow lab (cos = shadow, sin = sideways, mirrored 180-θ) first, then the curve lab that shows why sin repeats, then why cross is an arrow */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --fwd:#2f6fd0; --cos:#178a66; --sin:#d2552a; --mir:#8a5cd0;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --fwd:#2d5a8a; --cos:#3f6b4f; --sin:#a5541f; --mir:#64508c;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --cos:#4cc79c; --sin:#f08a5d; --mir:#b48cf0; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --cos:#4cc79c; --sin:#f08a5d; --mir:#b48cf0; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
@@ -66,19 +61,18 @@ ul{margin:0;padding-left:20px}
 .c-cos{color:var(--cos)} .c-sin{color:var(--sin)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
-<header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">GameMathLab · 과정 1 · 내적·외적 다지기 · 2026-10-28</span>
-  <h1>내적은 숫자, 외적은 화살표: cos와 sin으로 보기</h1>
-  <p class="lead">유도 미사일을 만든 다음 날, "왜 정반대면 외적이 0이지?"에서 시작해 이어진 질문들을 그림으로 정리합니다. 핵심은 하나예요. 화살표 하나를 앞 방향 기준으로 <b class="c-cos">그림자 조각</b>과 <b class="c-sin">옆 조각</b>으로 나누면, 그게 cos와 sin입니다.</p>
-</header>
-
-<section>
-  <p class="def">길이 1인 두 화살표에서 <b>내적 = cos(사이 각도)</b>, 숫자 하나. <b>외적 = 화살표</b>: 방향은 돌릴 축, 길이는 <b>sin(사이 각도)</b>. 그런데 sin은 30°와 150°가 같아서, <b>각도는 내적으로 구한다.</b></p>
-</section>
-
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#turn">방향과 회전</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">내적과 외적은 무엇이 다른가?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>유도 미사일에서 외적의 순서를 일부러 바꿔 봤더니, 미사일이 반대로 도망가다가 타겟을 정확히 등진 뒤로는 돌지 않고 직진했다. 왜 정반대면 외적이 0이 되는지 묻다가 내적과 외적의 차이까지 오게 됐다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">내적은 두 방향이 얼마나 벌어졌는지를 숫자 하나로, 외적은 어느 축으로 돌지를 화살표로 알려 준다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">30°와 150°를 번갈아 누르면서, 외적 길이는 그대로인데 내적은 부호가 바뀌는 것을 보세요.</p>
 <section class="lab" aria-labelledby="l1">
   <h2 id="l1">실험 1 · 그림자 조각과 옆 조각</h2>
   <p class="sub">파란 화살표가 "내 앞 방향"(미사일 정면)이고, 검은 화살표가 목표 방향(길이 1)입니다. 슬라이더로 사이 각도를 바꿔 보세요. 보라 점선은 <b>180° − θ</b>에 있는 화살표예요.</p>
@@ -133,6 +127,26 @@ ul{margin:0;padding-left:20px}
     </div>
   </div>
 </section>
+</div>
+<div class="n-parts">
+<div><h2>왜 결과가 다른가</h2><p>내적은 앞으로 얼마나 갔는지만 답하면 되니 숫자로 충분하다. 외적은 어느 옆인지도 답해야 하는데, 입체에서는 옆이 수없이 많아서 화살표가 필요하다.</p></div>
+<div><h2>각도는 내적으로</h2><p>외적의 길이는 30도와 150도가 똑같이 0.5라서 둘을 구별하지 못한다. 내적은 0.866과 -0.866으로 갈린다. 그래서 각도는 내적으로 구한다.</p></div>
+<div><h2>내적도 앞뒤는 안다</h2><p>내적이 양수면 같은 편이고 음수면 반대편이다. 종이 코드는 이 부호로 도는 축을 뒤집어서, 종이가 더 가까운 쪽으로 돌게 한다.</p></div>
+<div><h2>미사일 코드에서는</h2><p>내적을 <code>Acos</code>에 넣어 각도를 구하고, 외적으로 축을 구한다. 외적의 길이는 쓰지 않으므로 <code>GetSafeNormal()</code>로 방향만 남긴다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">GameMathLab · 과정 1 · 내적·외적 다지기 · 2026-10-28</span>
+  <h2>내적은 숫자, 외적은 화살표: cos와 sin으로 보기</h2>
+  <p class="lead">유도 미사일을 만든 다음 날, "왜 정반대면 외적이 0이지?"에서 시작해 이어진 질문들을 그림으로 정리합니다. 핵심은 하나예요. 화살표 하나를 앞 방향 기준으로 <b class="c-cos">그림자 조각</b>과 <b class="c-sin">옆 조각</b>으로 나누면, 그게 cos와 sin입니다.</p>
+</header>
+
+<section>
+  <p class="def">길이 1인 두 화살표에서 <b>내적 = cos(사이 각도)</b>, 숫자 하나. <b>외적 = 화살표</b>: 방향은 돌릴 축, 길이는 <b>sin(사이 각도)</b>. 그런데 sin은 30°와 150°가 같아서, <b>각도는 내적으로 구한다.</b></p>
+</section>
+
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section aria-labelledby="l2">
   <h2 id="l2">왜 외적 길이로는 30°와 150°를 구별 못 하나</h2>
@@ -345,7 +359,13 @@ float3 vt = Vel - vn;          // 그림자를 떼어낸 나머지 → sin 쪽 (
     <li><a href="https://github.com/DEV-JSB/study-notes/blob/main/gamemathlab/devlog/2026-10-28-GameMathLab.md">2026-10-28 개발 일지</a></li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../game-math/cross-product.html"><span>이전 노트</span>외적을 하면 무엇이 나오나?</a>
+<a class="n-next" href="../game-math/dot-cross-names.html"><span>다음 노트</span>내적과 외적, 이름이 자꾸 헷갈린다면?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -453,5 +473,6 @@ CodeTips({
   "B.Z": "둘째 화살표 B의 Z 칸 숫자"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

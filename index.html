@@ -2,117 +2,129 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>게임 개발 공부 노트</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공부 노트</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&display=swap">
 <style>
-/* layout: one reading column; folders as sections, each note a row with what it teaches */
-:root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4; --accent:#178a66;
-  --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){:root{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642; --accent:#4cc79c; color-scheme:dark}}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 64px}
-main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
-h1{font-size:28px;font-weight:500;margin:0}
-h2{font-size:13px;font-weight:500;letter-spacing:.06em;color:var(--muted);margin:0;font-family:var(--mono)}
-p{margin:0}
-.lead{color:var(--muted)}
-section{display:flex;flex-direction:column;gap:10px}
-.list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
-.list a{display:flex;flex-direction:column;gap:2px;padding:14px 18px;color:inherit;text-decoration:none;border-top:1px solid var(--line)}
-.list a:first-child{border-top:0}
-.list a:hover .t{color:var(--accent)}
-.list a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.t{font-weight:500}
-.d{font-size:14px;color:var(--muted)}
-.tag{font-family:var(--mono);font-size:12px;color:var(--muted)}
+/* Kami: warm paper, one serif, one ink-blue accent. Same tokens as assets/note.css */
+:root{color-scheme:light;--bg:#f5f4ed;--panel:#faf9f5;--ink:#141413;--soft:#504e49;--rule:#dedbcf;--brand:#1b365d;--brand-light:#2d5a8a;
+--c:#3d3d3a;--a:#1b365d;--b:#dcd8ca}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.75 "Noto Serif KR","Source Han Serif KR","Nanum Myeongjo",AppleMyungjo,Georgia,serif;word-break:keep-all;overflow-x:clip;font-synthesis:none;-webkit-font-smoothing:antialiased}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1056px;margin:0 auto}
+h1,h2,h3,p{margin:0;font-weight:400}h1,h2,h3{font-weight:500}a{color:inherit}
+:is(a,input):focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+.top .in{display:flex;gap:16px;align-items:center;justify-content:space-between;min-height:88px}
+.top a{font-weight:500;font-size:18px;text-decoration:none;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+.top input{width:min(260px,56vw);min-height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 16px;font:inherit;font-size:16px}
+.top input::placeholder{color:#6b6a64;opacity:1}
+.home{padding-bottom:88px}
+.home h1{font-size:clamp(32px,5vw,52px);line-height:1.25;padding-block:clamp(24px,5vw,56px) clamp(32px,4vw,48px);text-wrap:balance}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.tile{display:block;border:1px solid var(--rule);border-radius:8px;overflow:hidden;text-decoration:none;background:var(--panel)}
+.tile svg{display:block;width:100%;height:auto;color:var(--c)}
+.tile b{display:block;padding:0 24px 22px;font-size:clamp(17px,2.1vw,20px);line-height:1.4;font-weight:500}
+.foot{margin-top:48px;display:flex;flex-wrap:wrap;gap:8px 32px}
+.foot a,.back{color:var(--brand);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.sec{padding-block:16px 88px}
+.sec h2{font-size:clamp(22px,2.8vw,26px);line-height:1.4}
+.sec h2+.row,.list>.row:first-child{border-top:1px solid var(--rule)}
+.sec h2:not(:first-child){margin-bottom:16px}
+.head .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,240px);gap:24px;align-items:end}
+.head .txt{padding-block:16px 32px}.head svg{display:block;width:100%;height:auto;color:var(--c)}
+.head h1{font-size:clamp(32px,4.8vw,46px);line-height:1.25}
+.row{display:block;padding-block:22px;border-bottom:1px solid var(--rule);text-decoration:none}
+.row h3{font-size:clamp(18px,2.2vw,20px);line-height:1.5}
+.row p{color:var(--soft);font-size:15px;line-height:1.65;margin-top:2px}
+@media(hover:hover){.row:hover h3,.tile:hover b{color:var(--brand-light)}:is(.foot a,.back,.top a):hover{color:var(--brand-light)}}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile b{padding:0 16px 16px}.head .in{grid-template-columns:minmax(0,1fr) minmax(0,120px)}}
 </style>
 </head>
 <body>
-<main>
-<header style="display:flex;flex-direction:column;gap:8px">
-  <h1>게임 개발 공부 노트</h1>
-  <p class="lead">게임을 만들며 배운 수학과 엔진 지식. 그림을 직접 돌려 보는 노트와 날마다 쓴 개발 일지. 그리고 영어 원문을 직접 해석한 기록.</p>
-  <p><a href="map.html" style="color:var(--accent)">✦ 별자리 지도</a> <span class="d">— 게임 개발자 로드맵에서 어디까지 왔나. 노트가 있으면 켜지고, 복기를 통과할 때마다 밝아진다</span></p>
-</header>
+<header class="top band"><div class="in"><a href="#home">공부 노트</a><input id="find" type="search" placeholder="찾기: 멈춤, 내적, null" aria-label="노트 찾기" autocomplete="off"></div></header>
+<main id="main"></main>
+<script>
+{
+/* made from the note summaries: [{k: topic, l: [[question, name, path, answer], ...]}, ...] */
+const DATA=[
+{k:"unreal",l:[
+  ["종이 한 장은 태어나서 떨어지는 동안 무슨 일을 겪나?","종이 구현 정리","projectf/paper-guide","살짝 기운 채 태어나 중력으로 빨라지고, 공기저항에 속도가 깎이면서 옆으로 미끄러지며 떨어진다."],
+  ["종이는 왜 쇠구슬처럼 떨어지지 않나?","판 공기저항","projectf/paper-drag","공기가 종이 면을 미는 쪽 속도는 많이, 면을 따라가는 쪽 속도는 조금만 깎아서 방향이 옆으로 꺾이기 때문이다."],
+  ["종이를 움직이는 코드는 어떻게 생겼나?","PaperAero 한 장 지도","projectf/paper-aero-map","종이가 보는 방향을 구하고, 속도를 깎고, 얼마나 돌지 정하고, 그만큼 돌리는 네 덩어리로 되어 있다."],
+  ["경사면에서는 어떻게 눕나?","경사면에 눕기","projectf/slope-settle","바닥 면의 기울기를 목표로 삼고, 앞면과 뒷면 중 덜 돌아도 되는 쪽으로 돌아서 눕는다."],
+  ["발이 지나간 걸 종이는 어떻게 아나?","발에 반응하는 종이","projectf/paper-influence","종이 쪽이 매 프레임 발의 위치를 읽어 와서, 종이마다 발과의 거리가 정해 둔 반지름 안인지 재 보고 안다."],
+  ["종이 끝은 어떻게 휘나?","종이 휨","projectf/paper-bend","종이를 이루는 점마다 긴 쪽의 어디쯤인지 읽어서, 가운데는 그대로 두고 양 끝만 들어 올린다."],
+  ["분명 맞게 했는데 왜 안 되지?","언리얼 함정 모음","unreal/pitfalls","언리얼에서 막혔을 때, 눈에 보이는 증상으로 찾아 진짜 원인과 해결 방법을 확인하는 노트다."]
+]},
+{k:"turn",l:[
+  ["화살표를 더하고 빼면 무엇이 되나?","벡터 더하기, 빼기, 곱하기","game-math/vector-ops","더하면 두 화살표를 이어서 간 화살표가 되고, 빼면 한 조각을 떼어내고 남은 화살표가 된다. 숫자를 곱하면 길이가 바뀐다."],
+  ["두 방향은 얼마나 같은 쪽을 보나?","내적","game-math/dot-product","길이가 1인 두 화살표를 내적한 숫자로 알 수 있고, 1이면 같은 방향, 0이면 직각, -1이면 정반대다."],
+  ["적이 내 시야 안에 있나?","레이더 원뿔 판정","game-math/radar-cone","적 방향과 내 정면이 얼마나 같은 쪽인지를 숫자(내적)로 구해서, 그 값이 기준보다 크거나 같으면 시야 안이다."],
+  ["외적을 하면 무엇이 나오나?","외적은 벡터 하나","game-math/cross-product","두 화살표에 모두 직각인 화살표 하나가 나오고, 그 방향은 어느 축을 중심으로 돌면 되는지 알려 준다."],
+  ["내적과 외적은 무엇이 다른가?","내적은 숫자, 외적은 화살표","game-math/dot-cross","내적은 두 방향이 얼마나 벌어졌는지를 숫자 하나로, 외적은 어느 축으로 돌지를 화살표로 알려 준다."],
+  ["내적과 외적, 이름이 자꾸 헷갈린다면?","이름 외우기","game-math/dot-cross-names","점을 쓰는 dot은 숫자 하나가 나오는 내적이고, 십자를 쓰는 cross는 화살표가 나오는 외적이라고 외운다."],
+  ["미사일은 어느 쪽으로 얼마나 돌아야 하나?","타겟 쪽으로 돌기","game-math/homing-turn","미사일의 앞 방향과 타겟 방향을 외적해서 어느 쪽으로 돌지 구하고, 둘을 내적해서 얼마나 돌지 구한다."],
+  ["떨어지는 종이는 어느 축으로 도나?","꼬챙이로 보는 torque","game-math/torque-skewer","종이 면이 바라보는 방향과 종이가 떨어지는 방향, 이 둘에 모두 직각인 축을 중심으로 돈다."],
+  ["Pitch, Yaw, Roll은 어떤 동작인가?","회전","game-math/rotation-pyr","Pitch는 고개를 끄덕이는 동작, Yaw는 고개를 좌우로 돌리는 동작, Roll은 고개를 갸우뚱하는 동작이다."]
+]},
+{k:"time",l:[
+  ["게임을 오래 켜 두면 왜 캐릭터가 멈추나?","float 정밀도","unity/float-precision","좌표가 커질수록 float의 눈금이 넓어져서, 작은 걸음이 반올림으로 사라지기 때문이다."],
+  ["프레임이 다르면 왜 피해 횟수가 달라지나?","프레임과 시간","game-math/frame-rate-independence","피해를 준 뒤 넘친 시간을 버리고 0부터 다시 세면, 버리는 양이 프레임 길이마다 다르기 때문이다."],
+  ["1보다 작은 수로 나누면 왜 커지나?","거리, 속력, 시간","game-math/distance-speed-time","나눗셈은 몇 번 들어가는지 세는 것이라, 나누는 수가 작을수록 더 많이 들어가기 때문이다."],
+  ["음수의 나머지는 어떻게 되나?","어림수와 나머지","game-math/rounding-and-modulo","C#과 C++에서는 나머지도 음수로 나올 수 있어서, -1 % 4는 3이 아니라 -1이다."],
+  ["제곱은 왜 정사각형인가?","제곱과 넓이","game-math/square-area","같은 수를 두 번 곱하는 것은, 가로와 세로가 같은 사각형의 넓이를 구하는 것과 같기 때문이다."]
+]},
+{k:"unity",l:[
+  ["유니티 오브젝트는 왜 둘인가?","C# 세계와 C++ 세계","unity/two-worlds","엔진은 C++로, 스크립트는 C#으로 만들어서, 오브젝트 하나가 양쪽 메모리에 하나씩 생기기 때문이다."],
+  ["지워진 적에게 ?. 를 쓰면 왜 통과하나?","Unity null","unity/unity-null","유니티 오브젝트는 C#과 C++ 양쪽에 있는데, Destroy는 C++ 쪽만 지우고 ?.는 남아 있는 C# 쪽만 보기 때문이다."],
+  ["C# 코드는 어떻게 실행되나?","컴파일 두 번, JIT와 AOT","unity/csharp-execution","C# 코드는 먼저 IL이라는 중간 언어로 바뀌고, 그다음 CPU가 실행할 수 있는 기계어로 바뀌어서 실행된다."],
+  ["닷넷은 왜 이름이 여러 개인가?",".NET Framework, Mono, .NET Core","unity/dotnet-family","처음 닷넷은 윈도우에서만 돌아서 다른 기기용 닷넷이 따로 만들어졌고, .NET 5부터 다시 한 줄기로 모였기 때문이다."],
+  ["유니티는 왜 CoreCLR로 옮기나?","Mono와 CoreCLR","unity/coreclr","지금 쓰는 Mono가 낡았기 때문이다. C#을 실행하는 부분을 마이크로소프트가 계속 개발하는 CoreCLR로 바꾼다."],
+  ["struct를 Dictionary에 넣으면 쓰레기가 생기나?","박싱과 언박싱","unity/boxing-dictionary","보통은 안 생기고, struct를 키로 쓰면서 비교 함수와 해시 함수를 만들지 않았을 때 생긴다."],
+  ["문자열은 어떻게 만들어야 쓰레기가 적나?","문자열과 GC","unity/string-gc","만드는 방법보다 만드는 횟수가 중요해서, 값이 바뀌었을 때만 새로 만드는 것이 가장 효과가 크다."],
+  ["두 스레드가 같이 더하면 왜 값이 사라지나?","경쟁 상태와 lock","unity/race-condition","더하기 한 줄이 실제로는 읽기, 더하기, 쓰기 세 단계라서, 둘이 겹치면 한쪽이 쓴 값을 다른 쪽이 덮어쓰기 때문이다."]
+]},
+{k:"code",l:[
+  ["값이 바뀐 걸 어떻게 알리나?","상태 전파","unity/state-propagation","값을 가진 쪽은 바뀌었다고 알리기만 하고, 그 값이 필요한 쪽이 각자 알림을 신청해서 받는다."],
+  ["능력이 늘 때마다 if가 쌓이면?","Observer 구독","unity/unique-mod-observer","능력 코드를 하나씩 떼어 내고, 영웅은 사건만 알리고, 능력이 필요한 사건에 스스로 등록하게 한다."],
+  ["피해 계산은 누가 맡아야 하나?","중재자와 HealthController","unity/damage-mediator","때리는 쪽과 맞는 쪽을 모두 아는 계산 담당 하나가 맡고, 체력을 깎는 일과 연출은 따로 나눈다."],
+  ["능력 하나를 표 한 줄로 만들 수 있나?","사건, 조건, 효과","unity/unique-mod-eca","능력을 언제, 어떤 조건에서, 무엇을 하는지로 쪼개 두면 표 한 줄로 조립할 수 있다."],
+  ["칸 여덟 개를 숫자 하나에 담으려면?","비트 플래그","unity/bit-flag","숫자를 2진수로 보고 한 자리를 칸 하나로 삼아, 켜진 칸은 1, 꺼진 칸은 0으로 적는다."],
+  ["enum 두 개를 키 하나로 만들려면?","ulong 키","unity/ulong-key","2진수 64자리를 담는 정수 ulong을 반으로 나눠, 양쪽 32자리에 enum 번호를 하나씩 넣는다."],
+  ["정렬할 때 누가 앞인지는 어떻게 정하나?","CompareTo","unity/compare-to","두 개씩 비교해 음수면 앞, 양수면 뒤로 정하고, 이 비교를 여러 번 해서 전체 순서를 만든다."]
+]},
+{k:"eng",l:[
+  ["게임 리뷰를 원문으로 읽어 보기","시간의 오카리나 리메이크","english/reading/2026-11-04-ocarina-remake","주어와 동사를 먼저 찾고, 함께 쓰이는 표현은 한 덩어리로 읽어야 뜻이 뒤집히지 않는다."],
+  ["해석하다 막힌 표현 모음","영어 단어장","english/vocab","영어 원문을 직접 해석하다 막힌 표현을, 뜻과 원문 속 쓰임까지 함께 모아 둔 단어장이다."]
+]}
+];
+const LOOK={
+unreal:['언리얼','',`<ellipse cx="96" cy="186" rx="40" ry="8" fill="currentColor" opacity=".2"/><ellipse cx="214" cy="190" rx="34" ry="7" fill="currentColor" opacity=".2"/><path d="M58 44l62-14 10 40-62 14z" fill="var(--b)"/><path d="M176 78l38-22 24 40-38 22z" fill="var(--a)"/><path d="M236 22l56 14-8 20-56-14z" fill="var(--b)"/><path d="M104 122l70-10 6 16-70 10z" fill="var(--b)"/><path d="M28 186l62-8 20 16-62 8z" fill="var(--b)"/><path d="M226 180l64-5 14 16-64 5z" fill="var(--a)"/><path d="M130 196l60-4 12 14-60 4z" fill="var(--b)"/>`],
+turn:['방향과 회전','--a:#c4c1b3;--b:#1b365d',`<path d="M24 178h272" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M216 60v112" stroke="currentColor" stroke-width="4" stroke-dasharray="3 11" stroke-linecap="round"/><path d="M62 178h154" stroke="var(--a)" stroke-width="18" stroke-linecap="round"/><path d="M62 170L198 66" stroke="var(--b)" stroke-width="14" stroke-linecap="round"/><path d="M226 44l-46 10 30 38z" fill="var(--b)"/>`],
+time:['시간과 숫자','--k:#6b6a64',`<path d="M0 132h320v56H0z" fill="var(--b)"/><path d="M14 132v24M24 132v24M36 132v24M50 132v24M68 132v24M90 132v30M118 132v30M154 132v30M200 132v36M262 132v36" stroke="var(--k)" stroke-width="5"/><path d="M58 96q16-26 32 0" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="2 10"/><rect x="204" y="66" width="54" height="62" rx="18" fill="var(--a)"/><circle cx="222" cy="92" r="5" fill="var(--b)"/><circle cx="240" cy="92" r="5" fill="var(--b)"/><path d="M223 110h16" stroke="var(--b)" stroke-width="4" stroke-linecap="round"/>`],
+unity:['유니티 속사정','',`<rect x="38" y="52" width="108" height="120" rx="26" fill="none" stroke="currentColor" stroke-width="12"/><circle cx="92" cy="112" r="28" fill="var(--a)"/><rect x="182" y="52" width="108" height="120" rx="26" fill="none" stroke="currentColor" stroke-width="12" stroke-dasharray="22 15"/>`],
+code:['코드 설계','--c:#86847b',`<path d="M26 134h268v46H26z" fill="var(--b)"/><path d="M44 88h66v46H44z" fill="var(--a)"/><path d="M127 88h66v46h-66z" fill="currentColor"/><path d="M214 34h66v46h-66z" fill="var(--a)"/><path d="M247 92v28m-12-12l12 14 12-14" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`],
+eng:['영어','--k:#3d3d3a',`<path d="M160 62Q104 34 34 52v118q70-18 126 10z" fill="var(--b)"/><path d="M160 62q56-28 126-10v118q-70-18-126 10z" fill="var(--a)"/><text x="62" y="132" font-size="56" font-weight="500" fill="var(--k)">Aa</text><text x="196" y="132" font-size="52" font-weight="500" fill="#fff">가</text>`]};
+const draw=k=>`<svg viewBox="0 0 320 220" aria-hidden="true">${LOOK[k][2]}</svg>`;
+const row=r=>`<a class="row" href="${r[2]}.html"><h3>${r[0]}</h3><p>${r[1]}</p></a>`;
+const main=document.getElementById('main'),find=document.getElementById('find');
+const log='https://github.com/DEV-JSB/study-notes/tree/main/';
 
-<section>
-  <h2>game-math / 게임 수학</h2>
-  <div class="list">
-    <a href="game-math/dot-product.html"><span class="t">내적 (Dot Product)</span><span class="d">두 방향이 얼마나 같은 쪽을 보나. 그림자 길이로 이해하기</span><span class="tag">2026-10-19</span></a>
-    <a href="game-math/vector-ops.html"><span class="t">벡터 더하기·빼기·곱하기</span><span class="d">화살표 이어 붙이기, 떼어내기, 늘이고 줄이기. 직접 끌어 보기</span><span class="tag">2026-10-23</span></a>
-    <a href="game-math/radar-cone.html"><span class="t">레이더 원뿔 판정</span><span class="d">도는 터렛이 내적 하나로 "내 앞 원뿔 안인가"를 판단하기. 도 → 라디안 → cos, 손 계산 검증</span><span class="tag">2026-10-25</span></a>
-    <a href="game-math/rounding-and-modulo.html"><span class="t">어림수와 나머지</span><span class="d">floor·ceil·round는 수직선의 왼쪽·오른쪽, %는 시계 돌리기. 음수 함정과 UE·Unity 함수 대조</span><span class="tag">2026-10-26</span></a>
-    <a href="game-math/homing-turn.html"><span class="t">타겟 쪽으로 돌기 (외적·내적)</span><span class="d">유도 미사일이 외적으로 어느 쪽, 내적으로 얼마나 돌지 정하기. Min으로 지나치지 않기, 그날 겪은 버그 셋을 켜 보는 실험</span><span class="tag">2026-10-27</span></a>
-    <a href="game-math/dot-cross.html"><span class="t">내적은 숫자, 외적은 화살표</span><span class="d">내적 = cos(그림자 조각), 외적 길이 = sin(옆 조각). 왜 외적 길이로는 30°와 150°를 구별 못 하나</span><span class="tag">2026-10-28</span></a>
-    <a href="game-math/rotation-pyr.html"><span class="t">회전 Pitch · Yaw · Roll</span><span class="d">미사일을 세 동작으로 돌려 보기. 언리얼과 유니티의 축 글자, FRotator vs Details 칸 순서, Pitch 부호</span><span class="tag">2026-10-28</span></a>
-    <a href="game-math/torque-skewer.html"><span class="t">꼬챙이로 보는 torque</span><span class="d">외적은 N·V 평면에 수직으로 꽂는 꼬챙이, 내적 부호는 앞뒤. 종이가 더 가까운 쪽으로 도는 걸 3D로 돌려 보기</span><span class="tag">2026-10-29</span></a>
-    <a href="game-math/cross-product.html"><span class="t">외적은 벡터 하나</span><span class="d">외적 결과는 숫자가 아니라 벡터: 방향은 회전축, 길이는 sin(평행사변형 넓이). 3D 시뮬레이터와 "외적 크기로 돌리면 뒤쪽 타겟에서 덜 돈다" 실험</span><span class="tag">2026-10-31</span></a>
-    <a href="game-math/distance-speed-time.html"><span class="t">거리 · 속력 · 시간</span><span class="d">고속도로 이정표(정수)로 먼저, 1보다 작은 수로 나누기는 "몇 번 들어가나", 그리고 ÷ DeltaTime</span><span class="tag">2026-10-29</span></a>
-    <a href="game-math/frame-rate-independence.html"><span class="t">프레임 vs 시간 — 넘친 시간을 버리지 않기</span><span class="d">WaitForSeconds가 넘친 시간을 버려서 틱·평타가 FPS마다 덜 도는 이유. 리셋 vs 넘김, 평타 목표를 "실제로 끝난 시각"이 아니라 "끝났어야 할 시각"에 더하기, FixedUpdate 저금통, if vs while. 전부 프레임별 숫자 표</span><span class="tag">2026-12-02</span></a>
-    <a href="game-math/square-area.html"><span class="t">제곱은 정사각형 — 2.5²는 왜 4 + 4×½ + ¼인가</span><span class="d">²는 "×2"가 아니라 "×자기 자신". 2.5²를 넓이로 그리기, 2는 두 배와 제곱이 같은 유일한 수, 테두리 먼저 · 눈금은 나중에, (n + f)² = 토막끼리 모든 짝, 0.5²가 더 작은 이유, 픽셀 n² · 복셀 n³. 두 배와 제곱 겹쳐 보기 · 정사각형 쪼개 보기</span><span class="tag">2026-11-30</span></a>
-    <a href="game-math/dot-cross-names.html"><span class="t">내적·외적 이름 외우기 — 점은 숫자, 십자는 꼬챙이</span><span class="d">dot = 점(·) = 숫자 하나 = 내적, cross = 십자(×) = 꽂는 꼬챙이 = 외적. 무엇을 알려 주나, 이미 쓴 곳, 엔진·언어별 이름을 표로</span><span class="tag">2026-12-14</span></a>
-  </div>
-</section>
+const home=()=>{main.innerHTML=`<section class="home band"><div class="in"><h1>게임을 만들며 배운 것</h1><div class="tiles">${DATA.map(t=>`<a class="tile" style="${LOOK[t.k][1]}" href="#${t.k}">${draw(t.k)}<b>${LOOK[t.k][0]}</b></a>`).join('')}</div><div class="foot"><a href="#all">노트 전부 보기</a><a href="#devlog">개발 일지</a></div></div></section>`};
+const topic=t=>{main.innerHTML=`<section class="head band" style="${LOOK[t.k][1]}"><div class="in"><div class="txt"><a class="back" href="#home">처음으로</a><h1>${LOOK[t.k][0]}</h1></div>${draw(t.k)}</div></section><section class="band" style="padding-bottom:88px"><div class="in list">${t.l.map(row).join('')}</div></section>`};
+const all=()=>{main.innerHTML=`<section class="sec band"><div class="in"><a class="back" href="#home">처음으로</a>${DATA.map(t=>`<h2 style="margin-top:40px">${LOOK[t.k][0]}</h2>${t.l.map(row).join('')}`).join('')}</div></section>`};
+const devlog=()=>{main.innerHTML=`<section class="sec band"><div class="in"><a class="back" href="#home">처음으로</a><h2 style="margin-top:12px">개발 일지</h2><a class="row" href="${log}projectf/devlog"><h3>종이 연출을 만든 날들</h3><p>파레이돌리아 모작, 언리얼</p></a><a class="row" href="${log}gamemathlab/devlog"><h3>게임 수학을 직접 만들어 본 날들</h3><p>GameMathLab, 언리얼</p></a></div></section>`};
+const plain=s=>{const d=document.createElement('textarea');d.innerHTML=s.replace(/<[^>]*>/g,'');return d.value.toLowerCase()};
+const search=w=>{const words=w.toLowerCase().split(/\s+/),hit=DATA.flatMap(t=>t.l.filter(r=>{const s=plain(r.join(' ')+' '+LOOK[t.k][0]);return words.every(x=>s.includes(x)||(x==='멈춤'&&s.includes('멈추')))}));
+main.innerHTML=`<section class="sec band"><div class="in"><h2 id="sh"></h2>${hit.map(row).join('')}</div></section>`;
+document.getElementById('sh').textContent=hit.length?`찾은 노트 ${hit.length}개`:'찾은 노트가 없어요'};
 
-<section>
-  <h2>gamemathlab / 게임 수학 연습장</h2>
-  <div class="list">
-    <a href="https://github.com/DEV-JSB/study-notes/tree/main/gamemathlab/devlog"><span class="t">개발 일지</span><span class="d">수학을 작은 기능으로 직접 만들며 배운 것. 과정 1: 내적·외적·회전 (레이더 터렛), 11-03 궤도 큐브 앞뒤 판정 · 과정 2: 시간과 프레임 (fps 의존 버그 재현·몫과 나머지 보정)</span><span class="tag">GitHub</span></a>
-  </div>
-</section>
-
-<section>
-  <h2>unreal / 언리얼</h2>
-  <div class="list">
-    <a href="unreal/pitfalls.html"><span class="t">언리얼 함정 모음</span><span class="d">증상으로 찾기. 조용히 안 불리는 이벤트, 생성자 타이밍, Live Coding, 단위 섞기, 자동 include, 포인터 고르기</span><span class="tag">2026-10-25~</span></a>
-  </div>
-</section>
-
-<section>
-  <h2>unity / 유니티 · C# 연구실</h2>
-  <div class="list">
-    <a href="unity/boxing-dictionary.html"><span class="t">박싱 / 언박싱 — Dictionary와 struct</span><span class="d">"struct를 Dictionary에 넣으면 박싱 아니냐"를 Profiler로 재 보기. 박싱 1회 = 20 B, 키 조회의 두 경로(해시 · 비교), 박싱이 일어나는 네 순간</span><span class="tag">2026-08-08</span></a>
-    <a href="unity/string-gc.html"><span class="t">문자열과 GC</span><span class="d">+, $"", Format, StringBuilder 비교. 박싱을 피한 쪽이 더 컸던 이유(중간 문자열), 보간 = Format, 방법을 바꾸면 최대 15% · 값이 바뀔 때만 만들면 66배</span><span class="tag">2026-08-08</span></a>
-    <a href="unity/state-propagation.html"><span class="t">상태 전파 — event, static, ReactiveProperty</span><span class="d">야구 전광판을 다섯 구조로. 통지(event ↔ UniRx)와 접근(static ↔ 인스턴스 ↔ SO)은 별개의 축, 접근 축 트레이드오프</span><span class="tag">2026-08-09</span></a>
-    <a href="unity/float-precision.html"><span class="t">좌표가 커지면 캐릭터가 멈춘다 — float 정밀도</span><span class="d">오래 켜 둔 유저의 이동 문제를 빈 씬에서 다시 재 보기. float은 2진수 24자리, 좌표가 2배면 눈금 간격도 2배, 이동량이 간격의 절반보다 작으면 사라짐. 좌표와 Speed를 넣어 보는 그림</span><span class="tag">2026-11-10</span></a>
-    <a href="unity/race-condition.html"><span class="t">같은 변수를 두 스레드가 더하면 값이 사라진다 — 경쟁 상태와 lock</span><span class="d">두 워커 스레드가 같은 _count를 더하면 5번 중 2번 값이 사라짐. ++는 읽기·더하기·쓰기 세 단계, 임계 구역을 Interlocked · lock · SemaphoreSlim으로 지키기, 잠금 비용(쥐고 놓기 약 28% · 다투기 약 72%), await 측정 함정. 한 단계씩 넘겨 보는 표</span><span class="tag">2026-11-13</span></a>
-    <a href="unity/bit-flag.html"><span class="t">칸 8개를 int 하나에 담는다 — 비트 플래그와 8×8 격자</span><span class="d">비트 번호와 값(1 &lt;&lt; 번호), 2의 거듭제곱인 이유, 켜기 OR · 끄기 &amp; ~마스크 · 뒤집기 XOR · 확인 != 0, 연산 순서, 줄 전체를 0과 2ⁿ − 1로, 1이 n개인 2진수 = 2ⁿ − 1, 31번 부호 비트와 32번 시프트 함정. 직접 눌러 보는 한 줄 · 8×8 격자 · n 바꿔 보기</span><span class="tag">2026-11-17</span></a>
-    <a href="unity/ulong-key.html"><span class="t">enum 두 개를 ulong 키 하나로 — 숫자 그대로 넣기와 비트 하나씩 켜기</span><span class="d">튜플 대신 ulong MakeKey 다시 만들기. 왼쪽 32칸 · 오른쪽 32칸, 만들기 &lt;&lt; 32와 OR, 꺼내기는 몫(&gt;&gt; 32)과 나머지(마스크 · 밀었다 되돌리기 · 캐스트), 같은 ulong이라도 형식이 다르다, 실제로 걸린 함정 6개(1과 1UL, 연산 순서, == 1), 값이 하나면 packing · 여러 개면 flag. 직접 만들고 꺼내 보는 키 · 8칸 밀어 보기</span><span class="tag">2026-11-18</span></a>
-    <a href="unity/compare-to.html"><span class="t">CompareTo는 누가 앞인지만 정한다 — List.Sort에 비교 넘기기</span><span class="d">a.CompareTo(b)는 b를 0 자리에 세운 수평선, 약속은 부호뿐(== 1 대신 &gt; 0), 방향만 · 칸 수는 아님, 정렬 · 비교 함수 · enum 기본 순서의 세 층, 높은 순 = 괄호 안팎 바꾸기, 불안정 정렬과 2차 기준, 아무것도 안 넘긴 Sort()는 IComparable 약속을 본다. 수평선에 놓아 보기 · Sort가 비교를 부르는 모습 넘겨 보기</span><span class="tag">2026-11-19</span></a>
-    <a href="unity/unique-mod-observer.html"><span class="t">유니크가 늘 때마다 if가 쌓인다 — Observer 구독으로 옮기기</span><span class="d">유니크 if 분기를 Observer 구독으로 리팩토링한 1차. 검사기로 동작 고정 후 작게 커밋, 직접 만든 Observer와 event · UniRx 비교, 사건에 넘기는 class 상자, 같은 사건 안에서는 구독 순서가 실행 순서 → 피해 사건을 두 단계로, 숫자는 생성자로, 사용 기록은 static Dictionary를 영웅 키로, 람다 구독 해제 함정. 사건 순서 · 기록 위치를 직접 바꿔 보는 그림</span><span class="tag">2026-11-23</span></a>
-    <a href="unity/damage-mediator.html"><span class="t">피해는 어디로 들어오나 — Hero.TakeDamage를 중재자와 HealthController로 나누기</span><span class="d">유니크 리팩토링 이어서. 피해 계산 · 체력 처리 · 연출이 섞인 TakeDamage를 세 역할로: 계산 순서는 중재자(DamageCalculator), 체력 규칙은 HealthController, 영웅은 Damaged · Died 알림을 구독. 체력에 닿는 문은 하나, 검사기는 부르는 모양만 바꾸기. 피해가 들어오는 길을 직접 바꿔 보는 그림</span><span class="tag">2026-11-24</span></a>
-    <a href="unity/unique-mod-eca.html"><span class="t">유니크 하나 = 표의 줄 하나 — 사건 · 조건 · 효과(ECA)로 쪼개고 SO 표에서 조립하기</span><span class="d">유니크 리팩토링 마무리. class 하나에 뭉쳐 있던 언제 · 발동해도 되나 · 무엇을 하나를 조각으로 나누고 범용 UniqueMod가 조립, 조건은 읽기만 · 기록은 효과 뒤에, 부를 때마다 달라지면 매개변수 · 안 바뀌면 생성자, SO 표(키 없이 줄 안에 조건 · 효과, 문자열 + 읽는 법, 읽는 법이 안 맞으면 장착 순간 예외), 상태 없는 팩토리, 평타 순서는 알린 뒤 한 번 계산(이중 적용 · -ing 약속 · 시간적 결합). 표의 줄이 조립되고 도는 모습 · 계산 순서를 바꿔 보는 그림</span><span class="tag">2026-11-30</span></a>
-    <a href="unity/two-worlds.html"><span class="t">Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</span><span class="d">"?.를 쓰지 않는다" 컨벤션의 바닥 구조. 엔진은 C++ · 스크립트는 C#, 플레이 중 두 세계는 서로 부른다(엔진이 매 프레임 Update · C#은 extern 엔진 함수로 transform.position), JIT는 연결이 아니라 실행 준비, 오브젝트 하나 = C# 껍데기 + C++ 본체(m_CachedPtr), 껍데기는 GC · 본체는 Destroy라서 껍데기만 남는 상태. 껍데기와 본체가 생기고 사라지는 그림</span><span class="tag">2026-12-08</span></a>
-    <a href="unity/csharp-execution.html"><span class="t">C# 코드가 실행되기까지 — 컴파일은 두 번, JIT와 AOT</span><span class="d">두 세계 노트 복기에서 나눈 실행 이야기. 저장할 때 C# → IL(같은 DLL 전부), 실행할 때 IL → 기계어, JIT(Mono)는 함수가 처음 실행될 때 그 함수만 · AOT(IL2CPP)는 빌드 때 전부, 코드를 고쳐 저장하면 기계어를 고치지 않고 전부 버린다(도메인 리로드), 미리 정해진 DLL과 asmdef, 런타임, 에디터는 항상 Mono JIT. 고치기 · 저장 · Play를 눌러 C#, IL, 기계어 칸이 바뀌는 그림</span><span class="tag">2026-12-09</span></a>
-    <a href="unity/unity-null.html"><span class="t">Unity null — ==는 본체를 묻고, ?. ?? is는 껍데기만 묻는다</span><span class="d">"Unity 오브젝트에 ?.를 쓰지 않는다"를 모의 면접으로 다시 꺼내고 막힌 곳을 채운 노트. Destroy는 심장(C++ 본체)만 비우고 내가 짠 필드는 껍데기에 남는다, Unity가 바꾼 건 == != 뿐이고 ?. ?? is는 C#이 오버로딩을 허락하지 않는다, 껍데기에 함수를 불러도 안 터져서 보상이 두 번 나간다, 같은 프레임에는 !=도 통과(_isDead), 인터페이스 변수의 !=, ?? 는 죽은 적을 고른다. 심장이 비고 껍데기만 남은 적을 때려 보는 그림</span><span class="tag">2026-12-09</span></a>
-  </div>
-</section>
-
-<section>
-  <h2>english / 영어 원문 해석</h2>
-  <div class="list">
-    <a href="english/vocab.html"><span class="t">영어 단어장</span><span class="d">해석하다 막힌 표현만 모은 목록. 검색, 단어·숙어·문법 거르기, 뜻 가리고 시험하기</span><span class="tag">2026-11-04~</span></a>
-    <a href="english/reading/2026-11-04-ocarina-remake.html"><span class="t">시간의 오카리나 리메이크 리뷰</span><span class="d">게임 리뷰 결론 문단. keep A from -ing를 반대로 읽은 실수, 분사구문·양보절·생략된 why. 덩어리별 내 해석 ↔ 모범 해석</span><span class="tag">2026-11-04</span></a>
-  </div>
-</section>
-
-<section>
-  <h2>projectf / 파레이돌리아 모작</h2>
-  <div class="list">
-    <a href="projectf/paper-guide.html"><span class="t">종이 구현 정리 (0~5장)</span><span class="d">종이 한 장의 일생 순서대로: 지도, 회전과 N, 태어날 때, 떨어지기, 판 공기저항(시계로 보는 두 조각), 펄럭임 미리 보기. 작업자 설명 그대로</span><span class="tag">2026-12-02</span></a>
-    <a href="projectf/slope-settle.html"><span class="t">경사면에 눕기 (faceSign)</span><span class="d">목표를 월드 위 대신 바닥 법선으로. faceSign은 앞·뒷면 중 덜 도는 쪽 고르기, 외적 길이가 빠르기. 종이 각도·경사 슬라이더</span><span class="tag">2026-11-02</span></a>
-    <a href="projectf/paper-bend.html"><span class="t">종이 휨 (WPO)</span><span class="d">머티리얼 노드 = HLSL 다섯 줄. UV로 가운데·끝을 알고 c²로 양 끝만 들기, Niagara Dynamic Parameter로 종이마다 다르게</span><span class="tag">2026-11-02</span></a>
-    <a href="projectf/paper-influence.html"><span class="t">발에 반응하는 종이</span><span class="d">발 컴포넌트 → BP → USER → PaperInfluence. 구가 바닥에 닿는 폭, 앞·위로 각자 곱하는 kick, 코드 세 덩어리와 C++ 대응</span><span class="tag">2026-10-30</span></a>
-    <a href="projectf/paper-aero-map.html"><span class="t">PaperAero 한 장 지도</span><span class="d">종이 모듈 21줄을 4덩어리로. 덩어리마다 그림, 코드, 이해 범위, 실험</span><span class="tag">2026-10-24</span></a>
-    <a href="projectf/paper-drag.html"><span class="t">판 공기저항</span><span class="d">종이가 종이처럼 떨어지는 이유. 속도를 쪼개서 따로 깎고 다시 더하기</span><span class="tag">2026-10-22</span></a>
-    <a href="https://github.com/DEV-JSB/study-notes/tree/main/projectf/devlog"><span class="t">개발 일지</span><span class="d">날마다 한 것, 배운 것, 막힌 것</span><span class="tag">GitHub</span></a>
-  </div>
-</section>
-</main>
+const go=()=>{const k=location.hash.slice(1),t=DATA.find(t=>t.k===k);t?topic(t):k==='all'?all():k==='devlog'?devlog():home();scrollTo(0,0)};
+addEventListener('hashchange',()=>{find.value='';go()});
+find.oninput=()=>{const w=find.value.trim();w?search(w):go()};
+go();
+}
+</script>
 </body>
 </html>

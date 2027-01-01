@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>문자열과 GC</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>문자열은 어떻게 만들어야 쓰레기가 적나?</title>
 <style>
 /* layout: measured table → string size (try it) → where the extra 20/30 bytes come from → findings → order of decisions */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --ok:#3f6b4f; --bad:#a03035; --info:#2d5a8a; --warn:#a5541f;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
 h1{font-size:28px;font-weight:500;margin:0;text-wrap:balance}
@@ -51,21 +46,18 @@ ul,ol{margin:0;padding-left:20px}
 .try input:focus-visible{outline:2px solid var(--info);outline-offset:1px}
 .try output{font-family:var(--mono);font-size:15px}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
-<header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">Unity · C# 런타임 · 2026-08-08</span>
-  <h1>문자열과 GC</h1>
-  <p class="lead"><code>+</code>, <code>$""</code>, <code>string.Format</code>, <code>StringBuilder</code> — 무엇이 박싱하고 무엇이 GC를 얼마나 만드나 직접 잰 기록. 한 줄 결론: <b>만드는 방법을 바꾸면 최대 15% 차이, 값이 바뀔 때만 만들면 66배 차이.</b></p>
-  <p class="src">글 버전 <a href="string-gc.md">string-gc.md</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/02.StringGC">unity-study / 02.StringGC</a> · 이어지는 편 <a href="boxing-dictionary.html">1편 박싱</a></p>
-</header>
-
-<section>
-  <h2>발단</h2>
-  <p>1편에서 박싱을 쟀지만 와닿지 않았습니다. <code>IEquatable</code> 없는 struct 키는 실무에서 거의 안 나오니까요. 그래서 게임 개발에서 <b>매일 쓰는 문자열</b>로 옮겼습니다. 문자열이 박싱·GC와 관계있다는 건 얕게 알았지만, 정확히 어떤 방식이 무엇을 만드는지는 몰랐습니다.</p>
-</section>
-
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unity">유니티 속사정</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">문자열은 어떻게 만들어야 쓰레기가 적나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>개념 학습</h2><p>앞에서 정리한 박싱은 일하면서 거의 만나지 않는 경우라 와닿지 않았다. 그래서 매일 쓰는 문자열로 옮겨서, 만드는 방법마다 쓰레기가 얼마나 생기는지 쟀다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">만드는 방법보다 만드는 횟수가 중요해서, 값이 바뀌었을 때만 새로 만드는 것이 가장 효과가 크다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">매번 만든 1번부터 4번까지의 막대와, 값이 바뀔 때만 만든 5번 막대의 길이를 비교해 보세요.</p>
 <section>
   <h2>1 · 측정 결과</h2>
   <p class="src">직접 측정 · Unity 6000.0.72f1 · 에디터(Mono) · Profiler GC Alloc · 프레임당 6,000회 · 1–4번은 <code>i</code>(0–5999), 5번은 <code>i / 60</code>(0–99)</p>
@@ -96,6 +88,28 @@ ul,ol{margin:0;padding-left:20px}
     </tbody>
   </table></div>
 </section>
+</div>
+<div class="n-parts">
+<div><h2>재 본 결과</h2><p>Unity 6000.0 에디터(Mono)에서 한 프레임에 6,000번 반복했다. 매번 만들면 384.6 KB에서 441.0 KB가 쌓였고, 값이 바뀔 때만 100번 만들면 6.6 KB였다.</p></div>
+<div><h2>방법끼리의 차이</h2><p><code>$""</code>와 <code>string.Format</code>은 똑같이 384.6 KB였고, <code>+</code>와 <code>StringBuilder</code>는 똑같이 441.0 KB였다. 방법을 바꿔서 생기는 차이는 15% 안쪽이었다.</p></div>
+<div><h2>박싱만 보면 안 된다</h2><p><code>+</code>는 숫자를 힙에 복사하는 박싱을 피하지만, 대신 숫자를 문자열로 한 번 더 만든다. 그래서 이 실험에서는 박싱을 하는 방법보다 메모리를 더 썼다.</p></div>
+<div><h2>어떻게 쓰나</h2><p>체력 글자라면 체력이 바뀐 프레임에만 새로 만든다. 만들 때는 읽기 쉬운 <code>$""</code>면 된다. 반복문에서 계속 이어 붙일 때는 <code>StringBuilder</code>가 낫다고 알려져 있지만 재지는 않았다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">Unity · C# 런타임 · 2026-08-08</span>
+  <h2>문자열과 GC</h2>
+  <p class="lead"><code>+</code>, <code>$""</code>, <code>string.Format</code>, <code>StringBuilder</code> — 무엇이 박싱하고 무엇이 GC를 얼마나 만드나 직접 잰 기록. 한 줄 결론: <b>만드는 방법을 바꾸면 최대 15% 차이, 값이 바뀔 때만 만들면 66배 차이.</b></p>
+  <p class="src">글 버전 <a href="string-gc.md">string-gc.md</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/02.StringGC">unity-study / 02.StringGC</a> · 이어지는 편 <a href="boxing-dictionary.html">1편 박싱</a></p>
+</header>
+
+<section>
+  <h2>발단</h2>
+  <p>1편에서 박싱을 쟀지만 와닿지 않았습니다. <code>IEquatable</code> 없는 struct 키는 실무에서 거의 안 나오니까요. 그래서 게임 개발에서 <b>매일 쓰는 문자열</b>로 옮겼습니다. 문자열이 박싱·GC와 관계있다는 건 얕게 알았지만, 정확히 어떤 방식이 무엇을 만드는지는 몰랐습니다.</p>
+</section>
+
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section class="card" aria-labelledby="size">
   <h2 id="size">2 · 문자열 하나는 몇 바이트 — 직접 넣어 보기</h2>
@@ -277,7 +291,7 @@ if (value != _lastValue)         <span class="ok">// 직전과 같으면 문자�
 
 <section>
   <h2>결론 — 판단 순서</h2>
-  <p><b>박싱은 방법에 따라 생기기도 안 생기기도 하지만, 문자열을 하나 만들면 그 문자열만큼의 힙 할당은 반드시 생깁니다.</b> 결과 문자열 45.6 B는 어떤 방법이든 남아요. 그래서 방법을 바꿔서 줄일 수 있는 건 최대 15%.</p>
+  <p><b>박싱은 방법에 따라 생기기도 안 생기기도 하지만, 문자열을 하나 만들면 그 문자열만큼의 힙 할당은 반드시 생깁니다.</b> 결과 문자열 45.6 B는 어떤 방법이든 남아요. 그래서 방법을 바꿔서 줄일 수 있는 건 최대 13%쯤.</p>
   <ol>
     <li><b>값이 바뀐 프레임에만 문자열을 만든다</b> — 이번 실험에서 66배. 대부분 여기서 끝</li>
     <li><b>만들어야 하면 읽기 좋은 방법을 쓴다</b> — 방법끼리 차이는 최대 15%라 가독성을 버릴 이유가 없다. <code>$""</code>가 제일 읽기 쉽고 측정상 제일 작기도 했다 <span class="src">(취향 · 바꿔도 됨)</span></li>
@@ -302,7 +316,13 @@ if (value != _lastValue)         <span class="ok">// 직전과 같으면 문자�
     <li><a href="state-propagation.html">상태 전파</a> — 3편. "값이 바뀔 때만 알린다"를 구조로 확장</li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../unity/boxing-dictionary.html"><span>이전 노트</span>struct를 Dictionary에 넣으면 쓰레기가 생기나?</a>
+<a class="n-next" href="../unity/race-condition.html"><span>다음 노트</span>두 스레드가 같이 더하면 왜 값이 사라지나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -323,5 +343,6 @@ CodeTips({
   "DefaultInterpolatedStringHandler": "C# 10부터 보간 문자열을 박싱 없이 만드는 구조체 (Unity의 C# 9에는 없음)"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

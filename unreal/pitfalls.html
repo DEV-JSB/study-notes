@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>언리얼 함정 모음</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>분명 맞게 했는데 왜 안 되지?</title>
 <style>
 /* layout: symptom index first (that is how you arrive here), then one card per pitfall: symptom, wrong guess, cause, fix */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --ok:#3f6b4f; --bad:#a03035; --info:#2d5a8a; --warn:#a5541f;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
 h1{font-size:28px;font-weight:500;margin:0;text-wrap:balance}
@@ -48,15 +43,18 @@ svg{width:100%;height:auto;display:block}
 ul{margin:0;padding-left:20px}
 .tag{font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
-<header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">Unreal · UE 5.4 · 겪을 때마다 한 줄씩</span>
-  <h1>언리얼 함정 모음</h1>
-  <p class="lead">처음 떠오르는 건 정답이 아니라 <b>증상</b>이라서, 증상으로 찾을 수 있게 모았습니다. 카드마다 증상 → 처음에 의심한 것 → 진짜 원인 → 해결 순서예요.</p>
-</header>
-
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unreal">언리얼</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">분명 맞게 했는데 왜 안 되지?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>언리얼에서 막힐 때마다 하나씩 적어 둔 모음이다. 문제가 생겼을 때 먼저 떠오르는 것은 원인이 아니라 증상이라서, 증상으로 찾을 수 있게 모았다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">언리얼에서 막혔을 때, 눈에 보이는 증상으로 찾아 진짜 원인과 해결 방법을 확인하는 노트다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">왼쪽 칸에서 지금 겪는 증상을 찾고, 오른쪽 링크를 눌러 원인과 해결을 보세요.</p>
 <section style="display:flex;flex-direction:column;gap:10px">
   <h2>증상으로 찾기</h2>
   <div class="tbl">
@@ -90,6 +88,22 @@ ul{margin:0;padding-left:20px}
   </table>
   </div>
 </section>
+</div>
+<div class="n-parts">
+<div><h2>이벤트가 안 불린다</h2><p>함수도 맞고 컴파일도 되는데 조용하다면, 이벤트에 함수를 연결하는 <code>AddDynamic</code>이 생성자에 있는지 본다. <code>BeginPlay</code>로 옮기니 불렸다.</p></div>
+<div><h2>바꾼 값이 안 먹는다</h2><p>Details 창에서 값을 바꿔도 그대로라면 생성자에서 그 값으로 계산했을 수 있다. 생성자는 Details 값보다 먼저 돈다. 계산을 <code>BeginPlay</code>로 옮긴다.</p></div>
+<div><h2>추가한 변수가 안 보인다</h2><p>헤더에 추가한 변수가 Details 창에 없다면, 에디터를 켠 채 코드를 반영하는 기능(Live Coding)이 실패했을 수 있다. 에디터를 끄고 IDE에서 빌드한다.</p></div>
+<div><h2>두 번째 실행부터 안 된다</h2><p>코드가 그대로라면 Details 창의 참조 칸이 비었는지 본다. 실행 중에 지정한 것은 멈추면 사라진다. 실행을 멈춘 상태에서 지정하고 저장한다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">Unreal · UE 5.4 · 겪을 때마다 한 줄씩</span>
+  <h2>언리얼 함정 모음</h2>
+  <p class="lead">처음 떠오르는 건 정답이 아니라 <b>증상</b>이라서, 증상으로 찾을 수 있게 모았습니다. 카드마다 증상 → 처음에 의심한 것 → 진짜 원인 → 해결 순서예요.</p>
+</header>
+
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <!-- 1 -->
 <article class="card" id="adddynamic">
@@ -507,7 +521,12 @@ Current value = None  은 둘 다 같다 (게임이 안 돌 때는 원래 None)<
     <li><a href="https://github.com/DEV-JSB/study-notes/blob/main/gamemathlab/devlog/2026-11-03-GameMathLab.md">2026-11-03 개발 일지</a> — 자동 include, 참조 None, 포인터 고르기</li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../projectf/paper-bend.html"><span>이전 노트</span>종이 끝은 어떻게 휘나?</a>
+</nav>
+</div></main>
 <script src="../assets/code-tips.js?v=3"></script>
 <script>
 CodeTips({
@@ -615,5 +634,6 @@ CodeTips({
   "RotateSpeedDeg": "초당 회전 각도(도). 이름 끝 Deg로 단위를 밝혀 두면 도·라디안 실수가 줄어듦"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

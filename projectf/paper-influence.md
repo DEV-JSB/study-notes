@@ -51,7 +51,7 @@ PaperAero → PaperSim (3단계 그대로)        떠오른 종이를 뒤집고,
 
 - 앞과 위는 **나눠 갖는 게 아니라 각자** 정함. 각도는 Lift ÷ Push, 세기는 두 값의 크기
 - Push 0.5, Lift 0.5면 250 : 250 → 45° (발 500일 때)
-- 대략 높이 = 위쪽 속도² ÷ (2 × 980). 180이면 약 16cm. 실제로는 3단계 `NormalDrag`가 판에 수직인 속도를 깎아서 더 낮게 뜸
+- 대략 높이 = 위쪽 속도² ÷ (2 × 980). 180이면 약 16.5cm. 실제로는 3단계 `NormalDrag`가 판에 수직인 속도를 깎아서 더 낮게 뜸
 - 발 빠르기 0이면 전부 0 → 서 있으면 반응 없음
 
 ## 코드: 세 덩어리
@@ -127,7 +127,7 @@ FVector PaperInfluence(const FVector& Pos, const FVector& Vel, const FVector& Fo
 | INPUT | 값 | 메모 |
 |---|---|---|
 | `FootPos (Position)`, `FootVel (Vector)` | User에 Link | 위치만 Position, 속도는 Vector |
-| `FootRadius (float)` | 20 | 15에서 바닥 폭 12cm가 원인 → 20으로 18cm |
+| `FootRadius (float)` | 20 | 15에서 바닥 반폭 12cm가 원인 → 20으로 18cm |
 | `PushStrength (float)` | 0.5 | 처음 이름 KickStrength |
 | `LiftStrength (float)` | 0.6 | 처음 이름 LiftRatio — 1보다 커도 되는데 "비율"처럼 읽혀서 짝 맞춰 개명 |
 | `WakeSpeed (float)` | 100 | 0이면 0으로 나누기 |

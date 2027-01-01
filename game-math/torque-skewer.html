@@ -4,22 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>꼬챙이로 보는 torque</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>떨어지는 종이는 어느 축으로 도나?</title>
 <style>
 /* layout: one reading column; a 3D lab (N, V, their plane, the cross skewer, the dot-flipped skewer) first, then the 50/130 flip, then where the same skewer shows up elsewhere */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --fwd:#2f6fd0; --n:#178a66; --v:#d2552a; --sk:#8a8f99; --fin:#7a4cc8; --plane:rgba(47,111,208,.12);
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --fwd:#2d5a8a; --n:#3f6b4f; --v:#a5541f; --sk:#86847b; --fin:#64508c; --plane:#e4ecf5;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --n:#4cc79c; --v:#f08a5d; --sk:#9aa1ad; --fin:#b48cf0; --plane:rgba(106,163,240,.16); color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --fwd:#6aa3f0; --n:#4cc79c; --v:#f08a5d; --sk:#9aa1ad; --fin:#b48cf0; --plane:rgba(106,163,240,.16); color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
@@ -65,12 +60,80 @@ ul{margin:0;padding-left:20px}
 .legend i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#turn">방향과 회전</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">떨어지는 종이는 어느 축으로 도나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>떨어지는 종이를 공중에서 뒤집는 코드 한 줄을 다시 읽다가 막혔다. 외적이 축이라는 말이 와닿지 않았고, 내적도 어느 쪽인지를 말하는 것 같아 헷갈렸다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">종이 면이 바라보는 방향과 종이가 떨어지는 방향, 이 둘에 모두 직각인 축을 중심으로 돈다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">130°를 누르고 '놓아 보기'를 누른 뒤, '내적 곱하기'를 끄고 다시 놓아서 종이가 도는 쪽을 견주어 보세요.</p>
+<section class="lab" aria-labelledby="l1">
+  <h2 id="l1">실험 2 · 평면과 꼬챙이</h2>
+  <p class="sub">그림을 끌어서 시점을 돌릴 수 있어요. 종이는 처음에 하늘을 보고 누워 있습니다(N = 위).</p>
+  <div class="stage">
+    <svg id="view" viewBox="0 0 400 360" role="img" aria-label="법선 N, 속도 V, 두 화살표가 놓인 평면, 외적 꼬챙이와 내적을 곱한 꼬챙이를 3D로 보여 주는 그림">
+      <defs>
+        <marker id="aN" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--n)"/></marker>
+        <marker id="aV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--v)"/></marker>
+        <marker id="aS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--sk)"/></marker>
+        <marker id="aF" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--fin)"/></marker>
+      </defs>
+      <g id="axes"></g>
+      <path id="plane" fill="var(--plane)" stroke="var(--fwd)" stroke-width="1" stroke-dasharray="3 3"/>
+      <path id="paper" fill="none" stroke="var(--fg)" stroke-width="2"/>
+      <line id="lVn" stroke="var(--v)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <line id="lV" stroke="var(--v)" stroke-width="2.5" marker-end="url(#aV)"/>
+      <line id="lS" stroke="var(--sk)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#aS)"/>
+      <line id="lF" stroke="var(--fin)" stroke-width="3" marker-end="url(#aF)"/>
+      <line id="lN" stroke="var(--n)" stroke-width="3" marker-end="url(#aN)"/>
+      <text id="tN" font-size="13" fill="var(--n)">N</text>
+      <text id="tV" font-size="13" fill="var(--v)">V</text>
+      <text id="tVn" font-size="12" fill="var(--v)">−V</text>
+      <text id="tS" font-size="12" fill="var(--sk)" paint-order="stroke" stroke="#faf9f5" stroke-width="4">외적만</text>
+      <text id="tF" font-size="12" fill="var(--fin)" paint-order="stroke" stroke="#faf9f5" stroke-width="4">× 내적</text>
+    </svg>
+    <div class="read">
+      <div class="row"><span>N과 V 사이</span><span class="num big" id="rAng">—</span></div>
+      <div class="row"><span>내적 dot(N, V)</span><span class="num" id="rDot">—</span></div>
+      <div class="row"><span>외적 길이 |cross(N, V)|</span><span class="num" id="rCr">—</span></div>
+      <div class="row"><span>꼬챙이 cross(N, V)</span><span class="num" id="rSk">—</span></div>
+      <div class="row"><span>× 내적 = torque 방향</span><span class="num" id="rT">—</span></div>
+      <p class="sub" id="rMsg"></p>
+    </div>
+  </div>
+  <div class="ctrl"><label for="sAng">N과 V 사이 각도</label><input id="sAng" type="range" min="0" max="180" step="1" value="50"><span class="num" id="oAng" style="min-width:44px">50°</span></div>
+  <div class="ctrl"><label for="sAz">V가 오는 방향 (둘레)</label><input id="sAz" type="range" min="0" max="359" step="1" value="0"><span class="num" id="oAz" style="min-width:44px">0°</span></div>
+  <div class="btns">
+    <button id="b50">50°</button><button id="b130">130°</button>
+    <button id="bPlay">놓아 보기</button><button id="bReset">처음으로</button>
+    <label class="chk"><input type="checkbox" id="cDot" checked> 내적 곱하기</label>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--n)"></i>N (종이 법선)</span>
+    <span><i style="background:var(--v)"></i>V (종이 속도) / −V 점선</span>
+    <span><i style="background:var(--sk)"></i>외적만 = N→V 꼬챙이</span>
+    <span><i style="background:var(--fin)"></i>× 내적 = 실제 꼬챙이</span>
+    <span><i style="background:var(--fwd)"></i>N·V 평면</span>
+  </div>
+  <p class="sub">해 볼 것: ① 50°에서 놓아 보기 → N이 V에 붙음 ② 130°에서 놓아 보기 → 보라 꼬챙이가 회색과 <b>반대로</b> 꽂혀서 N이 −V에 붙음 ③ "내적 곱하기"를 끄고 130°에서 놓아 보기 → 먼 V까지 130°를 돌아감 ④ 둘레 슬라이더를 움직이면 평면이 돌고 꼬챙이도 같이 돈다 — 꼬챙이는 언제나 평면에 수직</p>
+</section>
+</div>
+<div class="n-parts">
+<div><h2>축은 외적이 정한다</h2><p>torque는 떨어지며 맞는 공기가 종이를 비트는 힘이다. 면의 방향과 속도를 외적하면 도는 축이 나온다. 이 노트에서는 이 축을 꼬챙이라고 부른다.</p></div>
+<div><h2>내적은 왜 곱하나</h2><p>외적만 쓰면 늘 떨어지는 방향 쪽으로 돌아서, 먼 길로 반 바퀴를 돌기도 한다. 내적이 음수면 축이 뒤집혀서 더 가까운 쪽으로 돈다.</p></div>
+<div><h2>빼 보면</h2><p>torque를 빼면 종이는 기운 채 한쪽으로 쭉 미끄러진다. 내적만 빼면 통째로 뒤집히며 떨어진다. 둘 다 있을 때 좌우로 펄럭인다.</p></div>
+<div><h2>평평하면 안 돈다</h2><p>종이가 평평하게 누워 곧게 떨어지면 두 방향이 일직선이라 외적이 0이다. 도는 축이 없어서 펄럭이지 않는다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">ProjectF · PaperAero ③ 복습 · 2026-10-29</span>
-  <h1>꼬챙이로 보는 torque</h1>
+  <h2>꼬챙이로 보는 torque</h2>
   <p class="lead">종이가 공기를 맞아 뒤집히는 한 줄, <code>torque = dot(N, v) * cross(N, v) * FlipStrength</code>를 3D로 돌려 봅니다. 외적은 각도가 아니라 <b>꼬챙이</b>를 주고, 내적은 그 꼬챙이를 <b>앞으로 꽂을지 뒤로 꽂을지</b> 정합니다.</p>
 </header>
 
@@ -137,56 +200,7 @@ OutAngVel = (AngVel + torque * DeltaTime) * keepSpin * air + settle * Landed;</p
   <p class="sub">해 볼 것: 시작 기울기를 0°로 → 셋 다 똑같이 곧게 떨어짐. N과 v가 일직선이라 외적이 0 — "평평하게 떨어지는 종이는 안 펄럭임"이 이것입니다 (4단계에서 발이 기울여 주며 해결).</p>
 </section>
 
-<section class="lab" aria-labelledby="l1">
-  <h2 id="l1">실험 2 · 평면과 꼬챙이</h2>
-  <p class="sub">그림을 끌어서 시점을 돌릴 수 있어요. 종이는 처음에 하늘을 보고 누워 있습니다(N = 위).</p>
-  <div class="stage">
-    <svg id="view" viewBox="0 0 400 360" role="img" aria-label="법선 N, 속도 V, 두 화살표가 놓인 평면, 외적 꼬챙이와 내적을 곱한 꼬챙이를 3D로 보여 주는 그림">
-      <defs>
-        <marker id="aN" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--n)"/></marker>
-        <marker id="aV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--v)"/></marker>
-        <marker id="aS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--sk)"/></marker>
-        <marker id="aF" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--fin)"/></marker>
-      </defs>
-      <g id="axes"></g>
-      <path id="plane" fill="var(--plane)" stroke="var(--fwd)" stroke-width="1" stroke-dasharray="3 3"/>
-      <path id="paper" fill="none" stroke="var(--fg)" stroke-width="2"/>
-      <line id="lVn" stroke="var(--v)" stroke-width="1.5" stroke-dasharray="5 4"/>
-      <line id="lV" stroke="var(--v)" stroke-width="2.5" marker-end="url(#aV)"/>
-      <line id="lS" stroke="var(--sk)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#aS)"/>
-      <line id="lF" stroke="var(--fin)" stroke-width="3" marker-end="url(#aF)"/>
-      <line id="lN" stroke="var(--n)" stroke-width="3" marker-end="url(#aN)"/>
-      <text id="tN" font-size="13" fill="var(--n)">N</text>
-      <text id="tV" font-size="13" fill="var(--v)">V</text>
-      <text id="tVn" font-size="12" fill="var(--v)">−V</text>
-      <text id="tS" font-size="12" fill="var(--sk)">외적만</text>
-      <text id="tF" font-size="12" fill="var(--fin)">× 내적</text>
-    </svg>
-    <div class="read">
-      <div class="row"><span>N과 V 사이</span><span class="num big" id="rAng">—</span></div>
-      <div class="row"><span>내적 dot(N, V)</span><span class="num" id="rDot">—</span></div>
-      <div class="row"><span>외적 길이 |cross(N, V)|</span><span class="num" id="rCr">—</span></div>
-      <div class="row"><span>꼬챙이 cross(N, V)</span><span class="num" id="rSk">—</span></div>
-      <div class="row"><span>× 내적 = torque 방향</span><span class="num" id="rT">—</span></div>
-      <p class="sub" id="rMsg"></p>
-    </div>
-  </div>
-  <div class="ctrl"><label for="sAng">N과 V 사이 각도</label><input id="sAng" type="range" min="0" max="180" step="1" value="50"><span class="num" id="oAng" style="min-width:44px">50°</span></div>
-  <div class="ctrl"><label for="sAz">V가 오는 방향 (둘레)</label><input id="sAz" type="range" min="0" max="359" step="1" value="0"><span class="num" id="oAz" style="min-width:44px">0°</span></div>
-  <div class="btns">
-    <button id="b50">50°</button><button id="b130">130°</button>
-    <button id="bPlay">놓아 보기</button><button id="bReset">처음으로</button>
-    <label class="chk"><input type="checkbox" id="cDot" checked> 내적 곱하기</label>
-  </div>
-  <div class="legend">
-    <span><i style="background:var(--n)"></i>N (종이 법선)</span>
-    <span><i style="background:var(--v)"></i>V (종이 속도) / −V 점선</span>
-    <span><i style="background:var(--sk)"></i>외적만 = N→V 꼬챙이</span>
-    <span><i style="background:var(--fin)"></i>× 내적 = 실제 꼬챙이</span>
-    <span><i style="background:var(--fwd)"></i>N·V 평면</span>
-  </div>
-  <p class="sub">해 볼 것: ① 50°에서 놓아 보기 → N이 V에 붙음 ② 130°에서 놓아 보기 → 보라 꼬챙이가 회색과 <b>반대로</b> 꽂혀서 N이 −V에 붙음 ③ "내적 곱하기"를 끄고 130°에서 놓아 보기 → 먼 V까지 130°를 돌아감 ④ 둘레 슬라이더를 움직이면 평면이 돌고 꼬챙이도 같이 돈다 — 꼬챙이는 언제나 평면에 수직</p>
-</section>
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section aria-labelledby="l2">
   <h2 id="l2">50°와 130°: 외적만으로는 똑같다</h2>
@@ -228,7 +242,7 @@ torque      = (0, −12, 0) × FlipStrength → 꼬챙이가 뒤집혀 −V 쪽�
       <tr><td>꼬챙이</td><td>외적, 길이는 버림 (<code>GetSafeNormal</code>)</td><td>외적 그대로</td></tr>
       <tr><td>내적</td><td><code>Acos</code>로 <b>각도까지</b> 구함</td><td>각도는 안 구하고 <b>숫자 그대로 곱함</b> (부호 = 앞뒤, 크기 = 세기)</td></tr>
       <tr><td>결과</td><td>"이만큼 돌아"</td><td>"이 꼬챙이로 이만큼 빠르게 돌아" (각속도)</td></tr>
-      <tr><td>멈춤</td><td>남은 각도가 0</td><td>N이 V나 −V와 나란해지면 외적이 0 → 저절로 멈춤</td></tr>
+      <tr><td>멈춤</td><td>남은 각도가 0</td><td>N이 V나 −V와 나란해지면 외적이 0 → 비트는 힘이 0. 돌던 속도는 남아서 지나칠 수 있음</td></tr>
     </tbody>
   </table>
   </div>
@@ -275,7 +289,13 @@ torque      = (0, −12, 0) × FlipStrength → 꼬챙이가 뒤집혀 −V 쪽�
     <li><a href="https://github.com/DEV-JSB/study-notes/blob/main/projectf/devlog/2026-10-29-ProjectF.md">2026-10-29 개발 일지</a></li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../game-math/homing-turn.html"><span>이전 노트</span>미사일은 어느 쪽으로 얼마나 돌아야 하나?</a>
+<a class="n-next" href="../game-math/rotation-pyr.html"><span>다음 노트</span>Pitch, Yaw, Roll은 어떤 동작인가?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -331,11 +351,11 @@ torque      = (0, −12, 0) × FlipStrength → 꼬챙이가 뒤집혀 −V 쪽�
     setLine($('lV'),O,mul(Vv,1));setText($('tV'),mul(Vv,1.14),-4,4);
     setLine($('lVn'),O,mul(Vv,-1));setText($('tVn'),mul(Vv,-1.16),-8,4);
     const sk=mul(norm(c),Math.max(cl,0.001)*1.1), fk=mul(norm(t),Math.max(len(t),0.001)*1.1);
-    setLine($('lS'),O,sk);setText($('tS'),mul(norm(c),cl*1.1+0.12),-14,4);
+    setLine($('lS'),O,sk);setText($('tS'),mul(norm(c),cl*1.1+0.12),4,12);
     const showF=useDot&&len(t)>1e-3;
     $('lF').style.display=showF?'':'none';$('tF').style.display=showF?'':'none';
     $('lS').style.display=cl>1e-3?'':'none';$('tS').style.display=cl>1e-3?'':'none';
-    if(showF){setLine($('lF'),O,fk);setText($('tF'),mul(norm(t),len(t)*1.1+0.14),-14,14);}
+    if(showF){setLine($('lF'),O,fk);setText($('tF'),mul(norm(t),len(t)*1.1+0.14),-16,24);}
     const angNV=Math.acos(Math.max(-1,Math.min(1,d)))*180/Math.PI;
     $('rAng').textContent=Math.round(angNV)+'°';
     $('rDot').textContent=f(d);
@@ -497,5 +517,6 @@ CodeTips({
   "PaperAero": "ProjectF 종이의 Niagara 스크래치 모듈. ① 방향 → ② 공기저항 → ③ 회전 속도 → ④ 돌리기"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

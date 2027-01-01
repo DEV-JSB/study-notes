@@ -4,23 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>Unity null — ==는 본체를 묻고, ?. ?? is는 껍데기만 묻는다</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>지워진 적에게 ?. 를 쓰면 왜 통과하나?</title>
 <style>
 /* layout: intro → heart and shell → try-it (heart picture, attacks, checks) → six questions → why (overloading) → calling on a shell → same frame → interface → ?? → summary */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a;
-  --cs:#6a55c9; --cpp:#c2562a; --gold:#b8860b;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --ok:#3f6b4f; --bad:#a03035; --info:#2d5a8a; --warn:#a5541f;
+  --cs:#64508c; --cpp:#a5541f; --gold:#8a661a;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --cs:#a596f0; --cpp:#f08a5d; --gold:#e6b84a; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --cs:#a596f0; --cpp:#f08a5d; --gold:#e6b84a; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
 h1{font-size:30px;font-weight:600;margin:0;line-height:1.4;text-wrap:balance}
@@ -74,54 +69,18 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
 .gold{color:var(--gold);font-weight:500}
 .checks td:last-child{font-family:var(--mono);font-size:14px}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
-<header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">Unity · null 검사 · 2026-12-09</span>
-  <h1>Unity null — <code>==</code>는 본체를 묻고, <code>?.</code> <code>??</code> <code>is</code>는 껍데기만 묻는다</h1>
-  <p class="lead">"Unity 오브젝트에는 <code>?.</code>를 쓰지 않는다"는 컨벤션의 이유를 모의 면접으로 다시 꺼내 보고, 막힌 곳을 채운 노트. 한 줄 결론: <b>Unity가 바꿔 둔 건 <code>==</code>와 <code>!=</code>(그리고 <code>if (enemy)</code>)뿐이고, 이것들만 C++ 본체가 살아 있는지 묻는다. <code>?.</code> <code>??</code> <code>is</code>는 C# 언어가 바꾸는 걸 허락하지 않아서 C# 껍데기만 본다. 그런데 Destroy된 적도 껍데기는 멀쩡하니 함수가 에러 없이 돌아 버린다. 그리고 <code>==</code>조차 "생존 체크"는 아니다.</b></p>
-  <p class="src">글 버전 <a href="unity-null.md">unity-null.md</a> · 앞 노트 <a href="two-worlds.html">Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/09.UnityNull">unity-study / 09.UnityNull</a></p>
-</header>
-
-<section>
-  <h2>발단</h2>
-  <p>나만의 C# 컨벤션 중에 "Unity 오브젝트에는 <code>?.</code>를 쓰지 않는다"가 있다. 이유를 처음 빈손으로 꺼내 봤을 때(2026-12-08)는 이렇게 말했다.</p>
-  <blockquote>Destroy를 해도 GC Collect가 되어야 사라지니, null 체크를 안심하면 안 된다.</blockquote>
-  <p><a href="two-worlds.html">두 세계 노트</a>와 09 실습을 거친 다음 날, 노트를 덮고 모의 면접으로 다시 꺼냈다. "<code>?.</code>도 null 검사해 주는데 왜 쓰면 안 되나"에는 이렇게 답했다.</p>
-  <blockquote>진짜 게임 오브젝트는 Native 엔진 영역에 있다. Destroy를 하면 Update 루프가 끝나야 완전히 삭제되고, 그 이후에 Mono의 오브젝트가 삭제된다. Native에서만 사라졌을 때 <code>?.</code> 검사는 그걸 검사할 수 없어서 null이 아니라고 판정한다.</blockquote>
-  <p>"같은 상황에 <code>==</code>는 왜 잡아내나"에는 "<code>==</code>와 <code>!=</code>는 Unity가 연산자 오버로딩을 해 뒀고, <code>?.</code>와 <code>??</code>는 정의되어 있지 않다"고 답했다. 방향은 맞았다. 그런데 그다음 질문들에서 막혔다.</p>
-  <ul>
-    <li><code>?.</code>와 <code>??</code>는 Unity가 깜빡한 건가, 일부러 안 만든 건가 → 몰랐다</li>
-    <li>Destroy된 적에게 <code>?.</code>로 <code>TakeDamage</code>를 부르면 에러가 나나 → "안 나고, 실측했을 때 체력도 깎였는데 왜인지 모르겠다. 메모리가 터지지 않나?"</li>
-    <li>같은 프레임에 <code>!=</code>가 통과하면 실전에서 무슨 버그가 되나 → 몰랐다</li>
-    <li>인터페이스 타입 변수로 <code>!=</code>를 쓰면 막히나 → 몰랐다</li>
-    <li><code>enemy ?? boss</code>에 죽은 적을 넣으면 무엇이 골라지나 → "<code>enemy</code>가 null이면 <code>boss</code>, 아니면 <code>enemy</code>"까지만. 죽은 적에 적용하지 못했다</li>
-  </ul>
-  <p>게임 장면으로 옮기면 이렇다. 적을 죽이면 100골드를 준다. 적이 죽은 뒤에도 다른 스크립트가 <code>enemy?.TakeDamage(10)</code>을 부른다. <code>?.</code>가 걸러 줄 거라 믿었는데, 에러 한 줄 없이 사망 처리가 다시 돌고 100골드가 또 들어온다.</p>
-</section>
-
-<section>
-  <h2 id="s1">1. Destroy는 심장만 비운다 — 껍데기에 적힌 건 그대로다</h2>
-  <p><a href="two-worlds.html#s3">두 세계 노트</a>에서 본 대로, Unity 오브젝트 하나는 C# 껍데기와 C++ 본체 두 개다. 캐릭터 몸으로 그리면 본체는 <b>몸 안의 심장</b>이고, 껍데기는 <b>겉몸</b>이다. 바로 아래 <a href="#try1">직접 눌러 보기</a>에 그림이 있다.</p>
-  <p>복기하면서 하나를 잘못 알고 있던 게 드러났다. 오브젝트에 붙은 스크립트와 그 정보까지 전부 본체(C++)인 줄 알았다. 그래서 Destroy하면 다 사라진다고 생각했다. 실제로 C++에 있는 건 엔진이 다루는 데이터뿐이다.</p>
-  <div class="tbl"><table>
-    <tr><th></th><th>심장 = C++ 본체</th><th>겉몸 = C# 껍데기</th></tr>
-    <tr><td>들어 있는 것</td><td>Transform의 위치, Rigidbody 같은 물리, 렌더러, "이 스크립트가 어느 GameObject에 붙어 있나" 같은 엔진 쪽 연결</td><td><b>내가 짠 스크립트의 필드</b>(<code>_hp</code>, <code>_isDead</code>), 본체를 찾아가는 주소</td></tr>
-    <tr><td><code>Destroy</code> 뒤</td><td>현재 Update 루프가 끝나면 지워진다</td><td>그대로 있다. 필드 값도 그대로</td></tr>
-    <tr><td>누가 치우나</td><td>엔진 (<code>Destroy</code>)</td><td>GC. 단, <b>아무 변수도 가리키지 않을 때만</b></td></tr>
-  </table></div>
-  <p>그래서 Destroy된 적의 상태는 시점마다 이렇다.</p>
-  <div class="tbl"><table>
-    <tr><th>시점</th><th>겉몸 (C# 껍데기)</th><th>심장 (C++ 본체)</th></tr>
-    <tr><td>살아 있음</td><td>있음</td><td>있음</td></tr>
-    <tr><td><code>Destroy</code> 바로 뒤 (같은 프레임)</td><td>있음</td><td><b>아직 있음</b></td></tr>
-    <tr><td>다음 프레임</td><td>있음 (<code>enemy</code> 필드가 붙잡고 있다)</td><td>지워짐</td></tr>
-    <tr><td>코드가 <code>enemy = null;</code>을 넣은 뒤</td><td>붙잡는 변수가 없으니 언젠가 GC가 치운다</td><td>지워짐</td></tr>
-  </table></div>
-  <p>복기 뒤에 이런 질문이 나왔다. "껍데기가 계속 남는다면, <code>?.</code>는 평생 속는 거냐?" 답은 <b>변수가 껍데기를 붙잡고 있는 동안은 계속 속는다</b>이다. GC는 아무도 가리키지 않는 것만 치우고, 우리 변수를 null로 바꿔 주지 않는다 (C# 언어 표준). <code>?.</code>가 속지 않게 되는 건 코드가 직접 <code>enemy = null;</code>을 넣었을 때, 또는 <code>enemy</code> 필드를 가진 객체 자체가 사라졌을 때뿐이다.</p>
-</section>
-
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unity">유니티 속사정</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">지워진 적에게 ?. 를 쓰면 왜 통과하나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>유니티의 null을 배운 다음 날 노트를 덮고 다시 설명해 봤다. <code>?.</code>를 쓰면 안 되는 이유는 말했지만, <code>??</code>에 죽은 적을 넣으면 무엇이 나오는지, 인터페이스 변수는 어떻게 되는지에서 막혔다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">유니티 오브젝트는 C#과 C++ 양쪽에 있는데, Destroy는 C++ 쪽만 지우고 ?.는 남아 있는 C# 쪽만 보기 때문이다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">Destroy와 다음 프레임을 누른 뒤 enemy?.TakeDamage(10)을 여러 번 눌러서, 죽은 적에게서 골드가 계속 들어오는지 보세요.</p>
 <section class="card" aria-labelledby="try1">
   <h2 id="try1">직접 눌러 보기 — 심장이 비고 껍데기만 남은 적을 때리기</h2>
   <p>적의 체력은 10이고, 죽으면 100골드를 준다. 시점 버튼으로 적의 상태를 바꾸고, 공격 버튼으로 때려 보자. 추천 순서: <b>Destroy → 다음 프레임 → <code>?.</code>로 공격 여러 번</b>. 그다음엔 처음으로 돌아가 <b><code>!=</code>로 두 번 공격</b>(다음 프레임을 누르지 않으면 두 공격은 같은 프레임), 마지막으로 <b><code>_isDead</code> 검사를 켜고</b> 같은 순서를 다시.</p>
@@ -176,6 +135,61 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
   </table></div>
   <div class="log" id="nullLog" aria-live="polite"></div>
 </section>
+</div>
+<div class="n-parts">
+<div><h2>왜 답이 다른가</h2><p>유니티는 <code>==</code>와 <code>!=</code>가 C++ 쪽이 살아 있는지 확인하도록 바꿔 두었다. <code>?.</code>와 <code>??</code>, <code>is</code>는 C# 언어가 바꾸지 못하게 해서 C# 쪽만 본다.</p></div>
+<div><h2>왜 위험한가</h2><p>C# 쪽 필드는 남아 있어서 죽은 적의 함수가 에러 없이 돈다. <code>transform</code>처럼 C++ 쪽이 필요한 줄에서야 예외가 나는데, 그 전에 보상이 한 번 더 들어갈 수 있다.</p></div>
+<div><h2>!=도 통과하는 때</h2><p><code>Destroy</code>를 부른 바로 그 프레임에는 C++ 쪽이 아직 있어서 <code>!=</code>도 통과한다. 죽었는지는 <code>_isDead</code> 같은 값을 따로 두고 확인한다.</p></div>
+<div><h2>인터페이스 변수</h2><p>변수 타입이 인터페이스면 <code>!=</code>도 C# 쪽만 본다. 그래서 <code>UnityEngine.Object</code> 타입 변수에 옮겨 담아 확인한다. 언어 규칙과 유니티 소스로 정리한 내용이고, 직접 재 보지는 않았다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">Unity · null 검사 · 2026-12-09</span>
+  <h2>Unity null — <code>==</code>는 본체를 묻고, <code>?.</code> <code>??</code> <code>is</code>는 껍데기만 묻는다</h2>
+  <p class="lead">"Unity 오브젝트에는 <code>?.</code>를 쓰지 않는다"는 컨벤션의 이유를 모의 면접으로 다시 꺼내 보고, 막힌 곳을 채운 노트. 한 줄 결론: <b>Unity가 바꿔 둔 건 <code>==</code>와 <code>!=</code>(그리고 <code>if (enemy)</code>)뿐이고, 이것들만 C++ 본체가 살아 있는지 묻는다. <code>?.</code> <code>??</code> <code>is</code>는 C# 언어가 바꾸는 걸 허락하지 않아서 C# 껍데기만 본다. 그런데 Destroy된 적도 껍데기는 멀쩡하니 함수가 에러 없이 돌아 버린다. 그리고 <code>==</code>조차 "생존 체크"는 아니다.</b></p>
+  <p class="src">글 버전 <a href="unity-null.md">unity-null.md</a> · 앞 노트 <a href="two-worlds.html">Unity 오브젝트는 둘이다 — C# 세계와 C++ 세계</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/09.UnityNull">unity-study / 09.UnityNull</a></p>
+</header>
+
+<section>
+  <h2>발단</h2>
+  <p>나만의 C# 컨벤션 중에 "Unity 오브젝트에는 <code>?.</code>를 쓰지 않는다"가 있다. 이유를 처음 빈손으로 꺼내 봤을 때(2026-12-08)는 이렇게 말했다.</p>
+  <blockquote>Destroy를 해도 GC Collect가 되어야 사라지니, null 체크를 안심하면 안 된다.</blockquote>
+  <p><a href="two-worlds.html">두 세계 노트</a>와 09 실습을 거친 다음 날, 노트를 덮고 모의 면접으로 다시 꺼냈다. "<code>?.</code>도 null 검사해 주는데 왜 쓰면 안 되나"에는 이렇게 답했다.</p>
+  <blockquote>진짜 게임 오브젝트는 Native 엔진 영역에 있다. Destroy를 하면 Update 루프가 끝나야 완전히 삭제되고, 그 이후에 Mono의 오브젝트가 삭제된다. Native에서만 사라졌을 때 <code>?.</code> 검사는 그걸 검사할 수 없어서 null이 아니라고 판정한다.</blockquote>
+  <p>"같은 상황에 <code>==</code>는 왜 잡아내나"에는 "<code>==</code>와 <code>!=</code>는 Unity가 연산자 오버로딩을 해 뒀고, <code>?.</code>와 <code>??</code>는 정의되어 있지 않다"고 답했다. 방향은 맞았다. 그런데 그다음 질문들에서 막혔다.</p>
+  <ul>
+    <li><code>?.</code>와 <code>??</code>는 Unity가 깜빡한 건가, 일부러 안 만든 건가 → 몰랐다</li>
+    <li>Destroy된 적에게 <code>?.</code>로 <code>TakeDamage</code>를 부르면 에러가 나나 → "안 나고, 실측했을 때 체력도 깎였는데 왜인지 모르겠다. 메모리가 터지지 않나?"</li>
+    <li>같은 프레임에 <code>!=</code>가 통과하면 실전에서 무슨 버그가 되나 → 몰랐다</li>
+    <li>인터페이스 타입 변수로 <code>!=</code>를 쓰면 막히나 → 몰랐다</li>
+    <li><code>enemy ?? boss</code>에 죽은 적을 넣으면 무엇이 골라지나 → "<code>enemy</code>가 null이면 <code>boss</code>, 아니면 <code>enemy</code>"까지만. 죽은 적에 적용하지 못했다</li>
+  </ul>
+  <p>게임 장면으로 옮기면 이렇다. 적을 죽이면 100골드를 준다. 적이 죽은 뒤에도 다른 스크립트가 <code>enemy?.TakeDamage(10)</code>을 부른다. <code>?.</code>가 걸러 줄 거라 믿었는데, 에러 한 줄 없이 사망 처리가 다시 돌고 100골드가 또 들어온다.</p>
+</section>
+
+<section>
+  <h2 id="s1">1. Destroy는 심장만 비운다 — 껍데기에 적힌 건 그대로다</h2>
+  <p><a href="two-worlds.html#s3">두 세계 노트</a>에서 본 대로, Unity 오브젝트 하나는 C# 껍데기와 C++ 본체 두 개다. 캐릭터 몸으로 그리면 본체는 <b>몸 안의 심장</b>이고, 껍데기는 <b>겉몸</b>이다. 바로 아래 <a href="#try1">직접 눌러 보기</a>에 그림이 있다.</p>
+  <p>복기하면서 하나를 잘못 알고 있던 게 드러났다. 오브젝트에 붙은 스크립트와 그 정보까지 전부 본체(C++)인 줄 알았다. 그래서 Destroy하면 다 사라진다고 생각했다. 실제로 C++에 있는 건 엔진이 다루는 데이터뿐이다.</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>심장 = C++ 본체</th><th>겉몸 = C# 껍데기</th></tr>
+    <tr><td>들어 있는 것</td><td>Transform의 위치, Rigidbody 같은 물리, 렌더러, "이 스크립트가 어느 GameObject에 붙어 있나" 같은 엔진 쪽 연결</td><td><b>내가 짠 스크립트의 필드</b>(<code>_hp</code>, <code>_isDead</code>), 본체를 찾아가는 주소</td></tr>
+    <tr><td><code>Destroy</code> 뒤</td><td>현재 Update 루프가 끝나면 지워진다</td><td>그대로 있다. 필드 값도 그대로</td></tr>
+    <tr><td>누가 치우나</td><td>엔진 (<code>Destroy</code>)</td><td>GC. 단, <b>아무 변수도 가리키지 않을 때만</b></td></tr>
+  </table></div>
+  <p>그래서 Destroy된 적의 상태는 시점마다 이렇다.</p>
+  <div class="tbl"><table>
+    <tr><th>시점</th><th>겉몸 (C# 껍데기)</th><th>심장 (C++ 본체)</th></tr>
+    <tr><td>살아 있음</td><td>있음</td><td>있음</td></tr>
+    <tr><td><code>Destroy</code> 바로 뒤 (같은 프레임)</td><td>있음</td><td><b>아직 있음</b></td></tr>
+    <tr><td>다음 프레임</td><td>있음 (<code>enemy</code> 필드가 붙잡고 있다)</td><td>지워짐</td></tr>
+    <tr><td>그다음 코드가 <code>enemy = null;</code>을 넣은 뒤</td><td>붙잡는 변수가 없으니 언젠가 GC가 치운다</td><td>이미 지워져 있음</td></tr>
+  </table></div><p>본체를 지우는 것은 <code>Destroy</code>다. <code>Destroy</code> 없이 <code>enemy = null;</code>만 하면 변수만 비고, 본체는 그대로 살아 있다.</p>
+  <p>복기 뒤에 이런 질문이 나왔다. "껍데기가 계속 남는다면, <code>?.</code>는 평생 속는 거냐?" 답은 <b>변수가 껍데기를 붙잡고 있는 동안은 계속 속는다</b>이다. GC는 아무도 가리키지 않는 것만 치우고, 우리 변수를 null로 바꿔 주지 않는다 (C# 언어 표준). <code>?.</code>가 속지 않게 되는 건 코드가 직접 <code>enemy = null;</code>을 넣었을 때, 또는 <code>enemy</code> 필드를 가진 객체 자체가 사라졌을 때뿐이다.</p>
+</section>
+
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section>
   <h2 id="s2">2. 같은 적에게 여섯 가지로 물었다 — 09 실습</h2>
@@ -358,7 +372,13 @@ Print(boxedText);  // "object 버전" — 안에 든 건 같은 "hi"인데</code
     <li>Unity 문서 (6000.0): <a href="https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/object/destroy">Object.Destroy</a></li>
   </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../unity/two-worlds.html"><span>이전 노트</span>유니티 오브젝트는 왜 둘인가?</a>
+<a class="n-next" href="../unity/csharp-execution.html"><span>다음 노트</span>C# 코드는 어떻게 실행되나?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -372,6 +392,8 @@ Print(boxedText);  // "object 버전" — 안에 든 건 같은 "hi"인데</code
     released: 'enemy = null 뒤'
   };
   let stage = 'alive';
+  let keptHeart = false;      // enemy = null 을 눌렀을 때 본체가 아직 있었나
+  let keptPending = false;    // 그때 Destroy 가 예약돼 있었나
   let hp = START_HP;
   let isDead = false;
   let gold = 0;
@@ -379,7 +401,7 @@ Print(boxedText);  // "object 버전" — 안에 든 건 같은 "hi"인데</code
   let logLines = [];
 
   const $ = (id) => document.getElementById(id);
-  const hasHeart = () => stage === 'alive' || stage === 'sameFrame';
+  const hasHeart = () => stage === 'alive' || stage === 'sameFrame' || (stage === 'released' && keptHeart);
   const hasVariable = () => stage !== 'released';
 
   function pushLog(html){
@@ -420,7 +442,9 @@ Print(boxedText);  // "object 버전" — 안에 든 건 같은 "hi"인데</code
       pushLog('처음으로: 겉몸과 심장 둘 다 있음');
     },
     destroy(){
-      if (stage === 'alive') {
+      if (!hasVariable()) {
+        pushLog('enemy가 아무것도 가리키지 않아서 Destroy(enemy.gameObject)를 부를 대상이 없다');
+      } else if (stage === 'alive') {
         stage = 'sameFrame';
         pushLog('Destroy(enemy.gameObject): 심장은 <b>현재 Update 루프가 끝난 뒤</b> 지워진다. 지금은 아직 있음');
       } else if (stage === 'sameFrame') {
@@ -433,7 +457,10 @@ Print(boxedText);  // "object 버전" — 안에 든 건 같은 "hi"인데</code
       if (stage === 'sameFrame') {
         stage = 'nextFrame';
         pushLog('다음 프레임: <b>심장이 비었다</b>. 겉몸은 enemy 필드가 붙잡고 있어서 그대로');
-      } else if (stage === 'alive') {
+      } else if (stage === 'released' && keptHeart && keptPending) {
+        keptHeart = false;
+        pushLog('다음 프레임: 예약해 둔 Destroy가 실행돼서 <b>심장이 비었다</b>');
+      } else if (stage === 'alive' || (stage === 'released' && keptHeart)) {
         pushLog('다음 프레임: Destroy를 안 불렀으니 그대로 살아 있음');
       } else {
         pushLog('다음 프레임: 달라진 것 없음. GC는 우리 변수를 null로 바꿔 주지 않는다');
@@ -443,6 +470,8 @@ Print(boxedText);  // "object 버전" — 안에 든 건 같은 "hi"인데</code
       if (stage === 'released') { return; }
       if (hasHeart()) { pushLog('enemy = null: 변수를 비웠다. (심장은 Destroy를 불러야 지워진다)'); }
       else { pushLog('enemy = null: 겉몸을 붙잡던 변수가 없어졌다. 이제 GC가 언젠가 겉몸을 치울 수 있다'); }
+      keptHeart = hasHeart();
+      keptPending = stage === 'sameFrame';
       stage = 'released';
     },
     hitQ(){
@@ -454,7 +483,11 @@ Print(boxedText);  // "object 버전" — 안에 든 건 같은 "hi"인데</code
       takeDamage();
     },
     hitNe(){
-      if (!hasVariable() || !hasHeart()) {
+      if (!hasVariable()) {
+        pushLog('if (enemy != null): 변수가 진짜 null이라 <span class="ok">안 불림</span>');
+        return;
+      }
+      if (!hasHeart()) {
         pushLog('if (enemy != null): Unity의 != 가 심장을 확인 → 심장 없음 → <span class="ok">안 불림</span>');
         return;
       }
@@ -470,30 +503,31 @@ Print(boxedText);  // "object 버전" — 안에 든 건 같은 "hi"인데</code
   function render(){
     const heart = hasHeart();
     const variable = hasVariable();
+    const reached = heart && variable;   // 변수로 물었을 때 본체까지 닿나
     $('stStage').textContent = STAGE_TEXT[stage];
-    $('stShell').textContent = variable ? '있음 (enemy가 붙잡음)' : '붙잡는 변수 없음 → GC 대상';
-    $('stHeart').textContent = stage === 'alive' ? '있음' : stage === 'sameFrame' ? '아직 있음 (Destroy 예약)' : '지워짐';
+    $('stShell').textContent = variable ? '있음 (enemy가 붙잡음)' : heart ? '있음 (오브젝트가 아직 살아 있음)' : '붙잡는 변수 없음 → GC 대상';
+    $('stHeart').textContent = stage === 'alive' ? '있음' : stage === 'sameFrame' || (stage === 'released' && keptHeart && keptPending) ? '아직 있음 (Destroy 예약)' : heart ? '있음 (Destroy를 안 불렀음)' : '지워짐';
     $('stHp').textContent = String(hp);
     $('stDead').textContent = isGuardOn ? String(isDead) : '(검사 꺼짐)';
     $('stGold').textContent = `${gold}골드`;
 
     const heartPath = $('figHeart');
     heartPath.classList.toggle('empty', !heart);
-    heartPath.classList.toggle('pending', stage === 'sameFrame');
+    heartPath.classList.toggle('pending', stage === 'sameFrame' || (stage === 'released' && keptHeart && keptPending));
     $('figHeartText').textContent = heart ? (stage === 'sameFrame' ? '심장 (곧 지워짐)' : '심장 = C++ 본체') : '심장 비었음';
     $('figHp').textContent = `_hp = ${hp}`;
     $('figDead').textContent = isGuardOn ? `_isDead = ${isDead}` : '';
     $('figVarText').textContent = variable ? 'enemy' : 'enemy = null';
     $('figArrow').classList.toggle('faded', !variable);
     $('figArrow').style.opacity = variable ? '1' : '0';
-    $('figBody').classList.toggle('faded', !variable);
+    $('figBody').classList.toggle('faded', !variable && !heart);   // 본체가 살아 있으면 흐리게 하지 않는다
 
-    $('ckEq').innerHTML = heart ? 'false' : '<b>true</b>';
-    $('ckBool').innerHTML = heart ? '통과' : '막힘';
+    $('ckEq').innerHTML = reached ? 'false' : '<b>true</b>';
+    $('ckBool').innerHTML = reached ? '통과' : '막힘';
     $('ckIs').innerHTML = variable ? '<b>false</b>' : 'true';
     $('ckQ').innerHTML = variable ? (heart ? '불림' : '<span class="bad">불림 (죽은 적)</span>') : '안 불림';
     $('ckCo').innerHTML = variable ? (heart ? 'enemy' : '<span class="bad">enemy (죽은 적)</span>') : 'boss';
-    $('ckTern').innerHTML = heart ? 'enemy' : 'boss';
+    $('ckTern').innerHTML = reached ? 'enemy' : 'boss';
 
     const guardBtn = $('guardBtn');
     guardBtn.textContent = `_isDead 검사: ${isGuardOn ? '켜짐' : '꺼짐'}`;
@@ -523,5 +557,6 @@ CodeTips({
   "_playerWallet": "예시용 필드. 플레이어의 골드를 들고 있는 객체"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

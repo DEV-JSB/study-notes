@@ -4,23 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>CompareTo와 List.Sort</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<title>정렬할 때 누가 앞인지는 어떻게 정하나?</title>
 <style>
 /* layout: intro → try-it 1 (number line) → base line → sign only → direction not distance → three layers → pass a comparison → descending → tie-break → no argument → try-it 2 (watch Sort compare) → pitfalls → next → summary */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4;
-  --ok:#178a66; --bad:#d23b3b; --info:#2f6fd0; --warn:#d2552a;
-  --left:#6a55c9; --right:#178a66;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf;
+  --ok:#3f6b4f; --bad:#a03035; --info:#2d5a8a; --warn:#a5541f;
+  --left:#64508c; --right:#3f6b4f;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --left:#a596f0; --right:#4cc79c; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642;
-  --ok:#4cc79c; --bad:#f07070; --info:#6aa3f0; --warn:#f08a5d; --left:#a596f0; --right:#4cc79c; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;padding-inline:16px;padding-block:32px 56px}
 main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
 h1{font-size:30px;font-weight:600;margin:0;line-height:1.4;text-wrap:balance}
@@ -52,7 +47,7 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pill{font:13px var(--mono);padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 .pill:hover{border-color:var(--muted)}
-.pill[aria-pressed="true"]{background:var(--info);border-color:var(--info);color:#fff}
+.pill[aria-pressed="true"]{background:var(--info);border-color:var(--info);color:#faf9f5}
 .pill:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 .pill:disabled{opacity:.45;cursor:default}
 .rowhead{font-size:14px;color:var(--muted);margin-top:4px}
@@ -74,12 +69,43 @@ blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--warn);backgrou
 .log{font:13.5px/1.75 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
 @media (max-width:480px){.row{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
 </head>
 <body>
-<main>
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#code">코드 설계</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">정렬할 때 누가 앞인지는 어떻게 정하나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>회사 프로젝트에서 아이템을 등급순으로 정렬한 적이 있다. 그 방법을 기억만으로 꺼내 보니, 같을 때 나오는 0이 빠져 있었고, +1이면 바로 옆 칸이라는 뜻으로 잘못 알고 있었다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">두 개씩 비교해 음수면 앞, 양수면 뒤로 정하고, 이 비교를 여러 번 해서 전체 순서를 만든다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">a와 b의 등급을 바꿔 눌러 보고, a가 가운데 0의 왼쪽과 오른쪽 중 어디에 놓이는지 보세요.</p>
+<section class="card" aria-labelledby="try1">
+  <h2 id="try1">직접 눌러 보기 — 수평선 위에 놓기</h2>
+  <p>등급 두 개를 고르면 <code>a.CompareTo(b)</code>의 결과와, 그 결과가 수평선 어디에 떨어지는지 나옵니다. 0 자리에는 항상 <b>괄호 안</b>이 섭니다.</p>
+  <p id="noJs" class="bad">이 칸은 스크립트로 그립니다. 그림이 나오지 않으면 파일을 브라우저에서 직접 열어 주세요.</p>
+  <div class="rowhead">a (자리를 정할 대상)</div>
+  <div class="pills" id="aPills" role="group" aria-label="a 등급 고르기"></div>
+  <div class="rowhead">b (괄호 안, 기준)</div>
+  <div class="pills" id="bPills" role="group" aria-label="b 등급 고르기"></div>
+  <div class="pills"><button type="button" class="pill" id="swapBtn" aria-pressed="false">괄호 안팎 바꾸기 (높은 순)</button></div>
+  <div class="res" id="nlCode" aria-live="polite"></div>
+  <div class="nl" id="nl"></div>
+  <p class="mut" id="nlInfo"></p>
+</section>
+</div>
+<div class="n-parts">
+<div><h2>비교가 알려 주는 것</h2><p><code>a.CompareTo(b)</code>는 괄호 안의 b를 기준으로 a가 앞인지 뒤인지만 알려 준다. 음수면 앞이고 양수면 뒤다. 0이면 순서를 정하지 않는다.</p></div>
+<div><h2>최종 자리는 누가</h2><p>몇 번째 칸에 갈지는 비교 한 번으로 정해지지 않는다. <code>List.Sort</code>가 비교를 여러 번 불러서 정한다. 그래서 정렬은 맡기고 비교 함수만 넘긴다.</p></div>
+<div><h2>높은 순으로 바꾸기</h2><p>괄호 안과 밖을 서로 바꾸면 기준이 바뀌어 부호가 반대로 나온다. 등급이 같은 것끼리는 순서가 보장되지 않으니, 필요하면 이름 같은 다음 기준을 하나 더 넣는다.</p></div>
+<div><h2>헷갈리기 쉬운 곳</h2><p>결과가 꼭 1이나 -1로 나오는 것은 아니다. 숫자를 빼서 비교하면 3이 나오기도 한다. 그래서 1과 같은지가 아니라 0보다 큰지, 작은지로 확인한다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
 <header style="display:flex;flex-direction:column;gap:10px">
   <span class="eyebrow">Unity · C# 기초 · 2026-11-19</span>
-  <h1>CompareTo는 누가 앞인지만 정한다 — List.Sort에 비교 넘기기</h1>
+  <h2>CompareTo는 누가 앞인지만 정한다 — List.Sort에 비교 넘기기</h2>
   <p class="lead">회사에서 "수평선을 긋고 -1이면 왼쪽, +1이면 오른쪽"으로 외워 쓰던 CompareTo를 빈손으로 다시 꺼내 본 노트. 한 줄 결론: <b>CompareTo는 두 개를 놓고 "누가 앞이냐"의 방향만 정한다. 최종 칸 번호는 List.Sort가 비교를 여러 번 해서 만든다. 정렬은 List.Sort에 맡기고 비교만 넘긴다.</b></p>
   <p class="src">글 버전 <a href="compare-to.md">compare-to.md</a> · 실습 원본 <a href="https://github.com/DEV-JSB/unity-study/tree/main/Assets/Chapter/07.CompareTo">unity-study / 07.CompareTo</a> · 앞 노트 <a href="ulong-key.html">enum 두 개를 ulong 키 하나로</a></p>
 </header>
@@ -98,19 +124,7 @@ public class SortItem : IComparable&lt;SortItem&gt;
 }</code></pre>
 </section>
 
-<section class="card" aria-labelledby="try1">
-  <h2 id="try1">직접 눌러 보기 — 수평선 위에 놓기</h2>
-  <p>등급 두 개를 고르면 <code>a.CompareTo(b)</code>의 결과와, 그 결과가 수평선 어디에 떨어지는지 나옵니다. 0 자리에는 항상 <b>괄호 안</b>이 섭니다.</p>
-  <p id="noJs" class="bad">이 칸은 스크립트로 그립니다. 그림이 나오지 않으면 파일을 브라우저에서 직접 열어 주세요.</p>
-  <div class="rowhead">a (자리를 정할 대상)</div>
-  <div class="pills" id="aPills" role="group" aria-label="a 등급 고르기"></div>
-  <div class="rowhead">b (괄호 안, 기준)</div>
-  <div class="pills" id="bPills" role="group" aria-label="b 등급 고르기"></div>
-  <div class="pills"><button type="button" class="pill" id="swapBtn" aria-pressed="false">괄호 안팎 바꾸기 (높은 순)</button></div>
-  <div class="res" id="nlCode" aria-live="polite"></div>
-  <div class="nl" id="nl"></div>
-  <p class="mut" id="nlInfo"></p>
-</section>
+<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
 <section>
   <h2>1. 수평선 그림 — 기준은 괄호 안이다</h2>
@@ -289,7 +303,12 @@ items.Sort((leftItem, rightItem) =&gt; rightItem.grade.CompareTo(leftItem.grade)
   <ul>
     <li><a href="ulong-key.html">enum 두 개를 ulong 키 하나로</a> — 같은 ItemType · Grade enum을 키로 묶은 노트</li>  </ul>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../unity/ulong-key.html"><span>이전 노트</span>enum 두 개를 키 하나로 만들려면?</a>
+</nav>
+</div></main>
 
 <script>
 (function(){
@@ -429,5 +448,6 @@ CodeTips({
   "compareResult": "CompareTo가 돌려준 값. 부호만 의미가 있다"
 });
 </script>
+<script src="../assets/note.js"></script>
 </body>
 </html>

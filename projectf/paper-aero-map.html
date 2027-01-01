@@ -4,23 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}</style>
-<title>PaperAero 한 장 지도</title>
+<title>종이를 움직이는 코드는 어떻게 생겼나?</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* layout: same reading column as the other study notes; one map at the top, then one card per block (sentence, picture, code, line table, how-far, experiment) */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2230; --muted:#5d6676; --line:#d9dde4; --floor:#e9edf3;
-  --vel:#7d8590; --vn:#d2552a; --vt:#178a66; --n:#6a5acd; --res:#1b2230; --spin:#b0428a; --box:#8a8f98;
+  --bg:#f5f4ed; --panel:#faf9f5; --fg:#141413; --muted:#5f5d57; --line:#dedbcf; --floor:#eceadf;
+  --vel:#77756c; --vn:#a5541f; --vt:#3f6b4f; --n:#64508c; --res:#141413; --spin:#96466b; --box:#86847b;
   --sans:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,var(--mono);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642; --floor:#202833;
-  --vel:#8f98a6; --vn:#f08a5d; --vt:#4cc79c; --n:#a99cf5; --res:#e4e8ee; --spin:#e57ec0; --box:#7a8290; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#12161d; --panel:#1a2029; --fg:#e4e8ee; --muted:#98a2b2; --line:#2e3642; --floor:#202833;
-  --vel:#8f98a6; --vn:#f08a5d; --vt:#4cc79c; --n:#a99cf5; --res:#e4e8ee; --spin:#e57ec0; --box:#7a8290; color-scheme:dark}
+
+
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
 main{max-width:800px;margin:0 auto;display:flex;flex-direction:column;gap:48px}
@@ -62,22 +57,17 @@ ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 .bx{font-family:var(--sans);font-size:14px;font-weight:500}
 .bxs{font-family:var(--sans);font-size:12px}
 </style>
-
-<main>
-<header style="display:flex;flex-direction:column;gap:10px">
-  <span class="eyebrow">ProjectF · 종이 회고 · 2026-10-24</span>
-  <h1>PaperAero 한 장 지도</h1>
-  <p class="lead">종이가 종이처럼 떨어지게 만드는 모듈 하나를 21줄이 아니라 4덩어리로 읽습니다. 덩어리마다 한 문장, 그림, 코드, 줄별 뜻, 어디까지 알아야 하는지, 직접 해 볼 실험을 붙였습니다.</p>
-</header>
-
-<section>
-  <p class="def">매 프레임 종이 한 장마다: <b>어느 쪽을 보나</b> 구하고 → <b>공기가 속도를 깎고</b> → <b>얼마나 돌지</b> 정하고 → <b>그만큼 돌린다.</b></p>
-</section>
-
-<!-- overview -->
-<section>
-  <h2>한눈에 보기</h2>
-  <div class="tbl" style="overflow-x:auto">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../assets/note.css">
+<div class="n-top"><div><a href="../index.html">공부 노트</a><a href="../index.html#unreal">언리얼</a></div></div>
+<main class="n"><div class="n-wrap">
+<h1 class="n-q">종이를 움직이는 코드는 어떻게 생겼나?</h1>
+<div class="n-lead">
+<div class="n-why"><h2>배우게 된 계기</h2><p>종이를 움직이는 코드가 21줄이 됐다. 한 줄씩 읽는 대신 네 덩어리로 묶어서 보고, 덩어리마다 어디까지 이해해야 하는지 정해 두려고 만든 지도다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">종이가 보는 방향을 구하고, 속도를 깎고, 얼마나 돌지 정하고, 그만큼 돌리는 네 덩어리로 되어 있다.</p></div>
+</div>
+<div class="n-fig"><p class="n-hint">네 상자를 왼쪽부터 따라가며, 위에서 어떤 값이 들어와 아래로 어떤 값이 나가는지 보세요.</p>
+<div class="tbl" style="overflow-x:auto">
   <svg viewBox="0 0 760 300" role="img" aria-label="PaperAero 네 덩어리의 흐름: 입력이 들어와 방향 구하기, 공기저항, 회전 속도, 돌리기를 거쳐 출력으로 나간다" style="min-width:600px">
     <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
     <text class="sm" x="20" y="22">들어오는 값 (Map Get)</text>
@@ -119,6 +109,29 @@ ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
     <text class="sm" x="20" y="286">나가는 값 (Map Set) → 아래의 PaperSim이 중력·이동·바닥 감지를 한 뒤 다음 프레임으로</text>
   </svg>
   </div>
+</div>
+<div class="n-parts">
+<div><h2>앞의 두 덩어리</h2><p>회전값으로 종이가 보는 방향을 구한다. 그 방향을 기준으로 속도를 둘로 나눠, 면을 미는 쪽은 많이 깎고 면을 따라가는 쪽은 조금 깎는다.</p></div>
+<div><h2>뒤의 두 덩어리</h2><p>공중이면 바람이 비트는 만큼, 바닥이면 평평하게 눕는 쪽으로 회전 속도를 정한다. 그다음 이번 프레임 시간만큼 종이를 돌린다.</p></div>
+<div><h2>펄럭임은 어디서</h2><p>펄럭임을 혼자 만드는 줄은 없다. 미끄러지면 바람 방향이 바뀌고, 종이가 그쪽으로 돌다가 지나쳐서 반대로 미끄러진다. 이 일이 되풀이되어 펄럭인다.</p></div>
+<div><h2>어디까지 알면 되나</h2><p>속도를 나눠 깎는 부분은 직접 쓸 수 있어야 한다. 바람이 비트는 부분은 말로 설명하면 되고, 회전값을 다루는 공식은 지금은 넘어가도 된다.</p></div>
+</div>
+<details class="n-full"><summary>자세히 보기</summary><div class="n-body">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">ProjectF · 종이 회고 · 2026-10-24</span>
+  <h2>PaperAero 한 장 지도</h2>
+  <p class="lead">종이가 종이처럼 떨어지게 만드는 모듈 하나를 21줄이 아니라 4덩어리로 읽습니다. 덩어리마다 한 문장, 그림, 코드, 줄별 뜻, 어디까지 알아야 하는지, 직접 해 볼 실험을 붙였습니다.</p>
+</header>
+
+<section>
+  <p class="def">매 프레임 종이 한 장마다: <b>어느 쪽을 보나</b> 구하고 → <b>공기가 속도를 깎고</b> → <b>얼마나 돌지</b> 정하고 → <b>그만큼 돌린다.</b></p>
+</section>
+
+<!-- overview -->
+<section>
+  <h2>한눈에 보기</h2>
+  <p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
   <div class="tbl"><table>
     <thead><tr><th>덩어리</th><th>한 문장</th><th>이해해야 하나</th></tr></thead>
     <tbody>
@@ -252,7 +265,7 @@ OutVel = vn * keepN + vt * keepT;</pre>
   </ul>
   <div class="howfar">
     <b>알아야 할 것</b><span>이 다섯 줄 전부. 경사면 미끄러짐, 벽 타고 미끄러지기, 마찰에서 그대로 다시 나옵니다 (연습 3번).</span>
-    <b>더 보기</b><span><a href="https://dev-jsb.github.io/study-notes/projectf/paper-drag.html">판 공기저항 노트</a>, <a href="https://dev-jsb.github.io/study-notes/game-math/vector-ops.html">벡터 더하기·빼기·곱하기</a></span>
+    <b>더 보기</b><span><a href="paper-drag.html">판 공기저항 노트</a>, <a href="../game-math/vector-ops.html">벡터 더하기·빼기·곱하기</a></span>
   </div>
 </section>
 
@@ -364,7 +377,7 @@ OutAngVel = (AngVel + torque * DeltaTime) * keepSpin * air + settle * Landed;</p
       <thead><tr><th>줄</th><th>하는 일</th></tr></thead>
       <tbody>
         <tr><td><code>air = 1 - Landed</code></td><td>공중 1, 바닥 0</td></tr>
-        <tr><td><code>step(0, N.z)*2 - 1</code></td><td>위를 보면 +1, 뒤집혀 있으면 −1. 가까운 쪽으로 눕힘</td></tr>
+        <tr><td><code>step(0, N.z)*2 - 1</code></td><td>위를 보면 +1, 뒤집혀 있으면 −1. 가까운 쪽으로 눕힘. 나중에 경사면에도 눕도록 바닥 기울기(<code>FloorN</code>) 기준으로 바꿨다 → <a href="slope-settle.html">경사면 노트</a></td></tr>
         <tr><td><code>cross(N, flatN)</code></td><td>N을 flatN 쪽으로 넘어뜨릴 <b>경첩 축</b>. 많이 기울수록 길어 빨리 돌고, 거의 누우면 짧아져 멈춤</td></tr>
         <tr><td><code>* SettleSpeed</code></td><td>넘어가는 빠르기</td></tr>
         <tr><td><code>… * air + settle * Landed</code></td><td>0이나 1을 곱해 <b>둘 중 하나만</b> 남김. <code>if</code> 대신</td></tr>
@@ -375,7 +388,7 @@ OutAngVel = (AngVel + torque * DeltaTime) * keepSpin * air + settle * Landed;</p
     <b>알아야 할 것</b><span>회전 속도 = 축 화살표. 공중/바닥에 따라 넣는 회전 속도만 바꿔 끼운다. 0/1 곱해서 고르기. <code>cross</code>는 "경첩 축, 순서 바꾸면 반대".</span>
     <b>말로 설명할 수 있으면 됨</b><span><code>torque = dot × cross</code>: "얼마나 정면으로 받나 × 어느 축으로 비틀리나". 성분 계산은 지금은 넘어갑니다.</span>
     <b>Unity에선</b><span><code>rb.angularVelocity = Vector3.Cross(transform.up, Vector3.up) * strength;</code> — 넘어진 물체 일으키기와 같은 수법</span>
-    <b>더 보기</b><span><a href="https://dev-jsb.github.io/study-notes/game-math/torque-skewer.html">꼬챙이로 보는 torque</a> — N·V 평면에 수직으로 꽂는 꼬챙이(외적), 앞뒤는 내적 부호. 3D로 돌려 보기</span>
+    <b>더 보기</b><span><a href="../game-math/torque-skewer.html">꼬챙이로 보는 torque</a> — N·V 평면에 수직으로 꽂는 꼬챙이(외적), 앞뒤는 내적 부호. 3D로 돌려 보기</span>
   </div>
 </section>
 
@@ -515,7 +528,13 @@ if (Speed > KINDA_SMALL_NUMBER)
   </table></div>
   <p>2층은 연습 프로젝트 2번(맞은 방향: 외적의 부호)과 4번(포탑 회전: 외적 + 쿼터니언)을 C++로 짜 보면서 손에 붙입니다. 그 뒤에 이 지도를 다시 보면 ③이 훨씬 쉽게 읽힐 겁니다.</p>
 </section>
-</main>
+
+</div></details>
+<nav class="n-pager" aria-label="같은 주제의 노트">
+<a class="n-prev" href="../projectf/paper-drag.html"><span>이전 노트</span>종이는 왜 쇠구슬처럼 떨어지지 않나?</a>
+<a class="n-next" href="../projectf/slope-settle.html"><span>다음 노트</span>경사면에서는 어떻게 눕나?</a>
+</nav>
+</div></main>
 <script>
 (function(){
   var sN=document.getElementById('dgN'),sT=document.getElementById('dgT'),sS=document.getElementById('dgS');
@@ -676,3 +695,5 @@ CodeTips({
   "strength": "세기 숫자. 여기의 SettleSpeed 자리"
 });
 </script>
+
+<script src="../assets/note.js"></script>
