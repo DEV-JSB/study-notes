@@ -19,4 +19,12 @@
     d.addEventListener('toggle', function () { if (d.open) dispatchEvent(new Event('resize')); });
   });
   reveal();
+  // fonts and folded drawings change the height after the first jump, so jump once more unless the reader has moved
+  if (location.hash) {
+    let moved = false;
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (t) { addEventListener(t, function () { moved = true; }, { once: true, passive: true }); });
+    addEventListener('load', function () {
+      document.fonts.ready.then(function () { setTimeout(function () { if (!moved) reveal(); }, 60); });
+    });
+  }
 })();

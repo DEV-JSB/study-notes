@@ -119,7 +119,7 @@ ul{margin:0;padding-left:20px}
 </section>
 </div>
 <div class="n-parts">
-<div><h2>왜 그런가</h2><p>컴퓨터는 몫을 먼저 정하고, 남은 것을 나머지로 준다. C#과 C++은 몫의 소수점 아래를 0 쪽으로 버린다. 그래서 -1을 4로 나눈 몫은 0이고, 남은 -1이 나머지가 된다.</p></div>
+<div><h2>왜 그런가</h2><p><code>%</code>는 나누고 남은 칸 수다. 숫자를 4칸씩 끊으면 -1은 경계 -4와 0 사이에 있다. C#과 C++은 0에서 세서 한 칸 뒤, 그래서 -1이다. 시계는 -4에서 세서 세 칸 앞, 그래서 3이다.</p></div>
 <div><h2>어떻게 고치나</h2><p>답이 항상 0부터 N-1 사이여야 하면 <code>((a % N) + N) % N</code>을 쓴다. 무기가 4개일 때 0번에서 이전 무기로 가면 -1이 아니라 3번이 나온다.</p></div>
 <div><h2>언제 쓰나</h2><p>마지막 무기 다음에 첫 무기로 돌아갈 때, 몇 프레임마다 한 번씩 실행할 때 쓴다. 한 번에 여러 칸을 넘겨도 맞는 칸이 나온다.</p></div>
 <div><h2>어림수도 음수가 함정</h2><p><code>(int)</code>는 0 쪽으로 버리고, <code>Mathf.FloorToInt</code>는 항상 작은 쪽으로 내린다. -2.7은 각각 -2와 -3이 된다. 좌표로 격자 칸 번호를 구할 때는 내림을 쓴다.</p></div>
@@ -211,54 +211,90 @@ ul{margin:0;padding-left:20px}
 
 <p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
 
-<section>
-  <h2>3. 왜 음수가 나오나: %는 /의 짝꿍이다</h2>
-  <p class="def">C++에는 "<code>%</code>의 답은 이렇게 구한다"는 따로 된 규칙이 없습니다. "먼저 <code>/</code>로 몫을 구하고, 남은 것이 <code>%</code>"라는 규칙뿐이에요.</p>
+<section id="why-negative">
+  <h2>3. C++은 왜 음수를 주나</h2>
+  <p class="def"><code>%</code>는 나누고 <b style="font-weight:500">남은 칸 수</b>예요. 숫자를 4칸씩 끊어 놓고, 옆에 있는 경계에서 몇 칸 떨어져 있는지 세면 돼요. 음수에서는 <b style="font-weight:500">어느 쪽 경계에서 세느냐</b>에 따라 답이 둘로 갈려요.</p>
 
-  <h3>① 양수: 사탕 7개를 3명에게</h3>
-<pre>① 몫 정하기     7 / 3 = 2       한 명당 2개
-② 나머지 계산   7 − 3 × 2 = 1   1개 남음</pre>
-  <p>나머지는 <b style="font-weight:500">몫을 먼저 정한 다음</b> "원래 수 − 몫 × 나누는 수"로 계산됩니다. 순서는 항상 ① → ②예요. 몫이 바뀌면 나머지도 따라 바뀝니다.</p>
+  <h3>① 경계를 바꿔 보기</h3>
+  <div class="lap">
+    <style>
+    .lap{display:flex;flex-direction:column;gap:12px}
+    .lap .pick{display:flex;flex-wrap:wrap;gap:8px}
+    .lap .pick button{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
+    .lap .pick button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#faf9f5}
+    .lap svg{display:block;width:100%;height:150px}
+    .lap label{display:flex;align-items:center;gap:12px}
+    .lap .ans{font-size:20px;font-weight:500;line-height:1.5;margin:0}
+    .lap .chk{margin:0}
+    </style>
+    <div class="pick" id="lapPick"><button type="button" data-m="0">C++ · C#처럼</button><button type="button" data-m="1">시계처럼</button></div>
+    <label><span>숫자 a</span><input type="range" id="lapA" min="-4" max="5" value="-1" aria-label="나눌 숫자 a"><span class="num" id="lapN"></span></label>
+    <svg id="lapSvg" role="img" aria-label="4칸씩 끊은 숫자 줄에서, 고른 경계부터 a까지 몇 칸인지 세는 그림"></svg>
+    <p class="ans" id="lapAns" aria-live="polite"></p>
+    <p class="chk" id="lapChk"></p>
+    <script>
+    {
+      const $ = i => document.getElementById(i), N = 4;
+      let m = 0;
+      const paint = () => {
+        const a = +$('lapA').value, q = (m ? Math.floor(a / N) : Math.trunc(a / N)) + 0, b = q * N, r = a - b;
+        const W = $('lapSvg').clientWidth || 600, X = v => 22 + (v + 4) / 9 * (W - 44), y = 92;
+        let s = `<path d="M${X(-4)} ${y}H${X(5)}" stroke="currentColor" stroke-width="1.5"/>`;
+        for (let v = -4; v <= 5; v++) {
+          const edge = v % N === 0;
+          s += `<path d="M${X(v)} ${y - (edge ? 20 : 6)}V${y + (edge ? 20 : 6)}" stroke="currentColor" stroke-width="${edge ? 3 : 1.5}"/><text x="${X(v)}" y="${y + 42}" text-anchor="middle" font-size="15" fill="currentColor"${edge ? ' font-weight="500"' : ' opacity=".7"'}>${v}</text>`;
+        }
+        if (r) {
+          const d = Math.sign(r), e = X(a) - d * 2;
+          s += `<path d="M${X(b)} 48H${e - d * 8}" stroke="#1b365d" stroke-width="3"/><path d="M${e} 48l${-d * 11} -7v14z" fill="#1b365d"/>`;
+        }
+        s += `<text x="${Math.min(Math.max((X(a) + X(b)) / 2, 40), W - 40)}" y="28" text-anchor="middle" font-size="16" font-weight="500" fill="#1b365d">${r ? Math.abs(r) + '칸 ' + (r > 0 ? '앞' : '뒤') : '0칸'}</text>`;
+        s += `<circle cx="${X(a)}" cy="${y}" r="8" fill="#1b365d"/>`;
+        $('lapSvg').innerHTML = s;
+        $('lapN').textContent = a;
+        $('lapAns').textContent = r ? `경계 ${b}에서 ${Math.abs(r)}칸 ${r > 0 ? '앞이라서' : '뒤라서'} 나머지는 ${r}` : `경계 ${b} 위에 있어서 나머지는 0`;
+        $('lapChk').textContent = `확인: 4 × ${q < 0 ? '(' + q + ')' : q} + ${r < 0 ? '(' + r + ')' : r} = ${a}` + (a < 0 ? '' : '. 0 이상에서는 두 방법의 답이 같아요');
+        $('lapPick').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.m === m));
+      };
+      $('lapPick').onclick = e => { const t = e.target.closest('button'); if (t) { m = +t.dataset.m; paint(); } };
+      $('lapA').oninput = paint;
+      addEventListener('resize', paint);
+      paint();
+    }
+    </script>
+  </div>
 
-  <h3>② 음수: 몫 후보가 두 개 생긴다</h3>
-  <p><code>-4 ÷ 9 = -0.44…</code>입니다. 이걸 정수 몫으로 만들려면 왼쪽 정수와 오른쪽 정수 중 하나를 골라야 해요.</p>
-  <svg viewBox="0 0 640 120" role="img" aria-label="-1과 0 사이의 -0.44. floor는 왼쪽 -1로, 버림은 0 쪽으로">
-    <line x1="80" y1="70" x2="560" y2="70" stroke="var(--muted)" stroke-width="1.5"/>
-    <line x1="120" y1="62" x2="120" y2="78" stroke="var(--muted)" stroke-width="1.5"/>
-    <line x1="520" y1="62" x2="520" y2="78" stroke="var(--muted)" stroke-width="1.5"/>
-    <text x="120" y="100" text-anchor="middle" font-size="14" fill="var(--fg)">-1</text>
-    <text x="520" y="100" text-anchor="middle" font-size="14" fill="var(--fg)">0</text>
-    <line x1="336" y1="48" x2="128" y2="48" stroke="var(--floor)" stroke-width="3" stroke-linecap="round"/>
-    <path d="M128 48l10 -6v12z" fill="var(--floor)"/>
-    <line x1="352" y1="48" x2="512" y2="48" stroke="var(--ceil)" stroke-width="3" stroke-linecap="round"/>
-    <path d="M512 48l-10 -6v12z" fill="var(--ceil)"/>
-    <circle cx="344" cy="70" r="7" fill="var(--pt)" stroke="var(--panel)" stroke-width="2"/>
-    <text x="344" y="100" text-anchor="middle" font-size="14" fill="var(--pt)">-0.44</text>
-    <text x="232" y="32" text-anchor="middle" font-size="13" fill="var(--floor)">floor (왼쪽) → 몫 -1</text>
-    <text x="432" y="32" text-anchor="middle" font-size="13" fill="var(--ceil)">버림 (0 쪽) → 몫 0</text>
-  </svg>
+  <h3>② 경계를 고르는 것이 곧 몫을 고르는 것</h3>
+  <p><code>-1 ÷ 4 = -0.25</code>예요. 몫은 정수여야 해서 -1과 0 중에 하나를 골라야 해요. 몫에 4를 곱하면 위 그림의 경계가 됩니다.</p>
   <div class="tbl"><table>
-    <thead><tr><th>몫 고르는 법</th><th>① 몫</th><th>② 나머지 = -4 − 9 × 몫</th><th>확인: 9 × 몫 + 나머지</th></tr></thead>
+    <thead><tr><th></th><th>C++ · C#</th><th>시계</th></tr></thead>
     <tbody>
-      <tr><td>버림 (0 쪽)</td><td class="num">0</td><td class="num">-4 − 0 = <b style="font-weight:500">-4</b></td><td class="num">0 + (-4) = -4 ✓</td></tr>
-      <tr><td>floor (왼쪽)</td><td class="num">-1</td><td class="num">-4 + 9 = <b style="font-weight:500">5</b></td><td class="num">-9 + 5 = -4 ✓</td></tr>
+      <tr><td>-0.25를 정수로</td><td>소수점 아래를 버린다</td><td>작은 쪽으로 내린다</td></tr>
+      <tr><td>몫</td><td class="num">0</td><td class="num">-1</td></tr>
+      <tr><td>경계 (4 × 몫)</td><td class="num">0</td><td class="num">-4</td></tr>
+      <tr><td>경계에서 -1까지</td><td>1칸 뒤</td><td>3칸 앞</td></tr>
+      <tr><td>나머지</td><td class="num"><b style="font-weight:500">-1</b></td><td class="num"><b style="font-weight:500">3</b></td></tr>
     </tbody>
   </table></div>
-  <p><b style="font-weight:500">둘 다 계산이 맞습니다.</b> 틀린 쪽은 없고, 몫을 어느 쪽으로 골랐는지만 달라요. 양수에서는 두 방향이 같은 정수에 도착하니까 이 갈림길이 아예 안 보였던 거예요.</p>
+  <p>둘 다 계산은 맞아요. C++이 틀린 게 아니라 0에서 세기로 한 거예요.</p>
 
-  <h3>③ C++은 몫을 미리 정해 뒀다</h3>
-<pre>-4 / 9   // → 0    정수 / 는 0 쪽으로 버린다 (C++ 규칙)
--4 % 9   // → -4   그 몫 0에 맞춰 남은 것</pre>
-  <p>C++에서는 <code>%</code>가 고를 게 없어요. <code>/</code>가 이미 몫을 0으로 정했으니 남은 건 -4뿐입니다. 만약 <code>%</code>만 따로 "0~8 사이로 나와라"라고 정하면 짝이 깨져요. <code>(-4 / 9) × 9 + 5 = 5</code>가 되어 원래 수 -4로 돌아오지 않거든요. C++은 <code>(a / b) × b + a % b == a</code>가 항상 성립하는 쪽을 골랐습니다. (C++ 표준, C++11부터)</p>
+  <h3>③ C++은 왜 0에서 세나</h3>
+  <p>정수끼리 나누는 <code>/</code>가 소수점 아래를 버리기로 정해져 있어서, <code>-1 / 4</code>는 0이에요. <code>%</code>는 그 몫에 맞춰서 나머지를 줍니다. 그래야 몫과 나머지를 다시 합쳤을 때 원래 수가 나와요. (C++ 표준, C++11부터)</p>
+  <div class="tbl"><table>
+    <thead><tr><th><code>-1 % 4</code>의 답이</th><th>4 × 몫 + 나머지</th><th>원래 수 -1로 돌아오나</th></tr></thead>
+    <tbody>
+      <tr><td class="num">-1이면</td><td class="num">4 × 0 + (-1) = -1</td><td>돌아온다</td></tr>
+      <tr><td class="num">3이면</td><td class="num">4 × 0 + 3 = 3</td><td>안 돌아온다</td></tr>
+    </tbody>
+  </table></div>
   <p class="src"><code>/</code>를 0 쪽 버림으로 정한 이유: C99 근거 문서(Rationale)는 Fortran과 동작을 맞추기 위해서라고 설명해요. CPU의 정수 나눗셈 명령(x86 <code>IDIV</code>)도 원래 버림으로 동작합니다.</p>
   <div class="tbl"><table>
-    <thead><tr><th>언어</th><th><code>-4 % 9</code></th><th>이유</th></tr></thead>
+    <thead><tr><th>언어</th><th><code>-1 % 4</code></th><th>어디서 세나</th></tr></thead>
     <tbody>
-      <tr><td>C++ · C# · Java · JavaScript</td><td class="num">-4</td><td><code>/</code>가 버림 → <code>%</code>는 나머지 (remainder)</td></tr>
-      <tr><td>Python · Lua</td><td class="num">5</td><td>몫이 floor → <code>%</code>는 모듈로 (modulo)</td></tr>
+      <tr><td>C++ · C# · Java · JavaScript</td><td class="num">-1</td><td>0 쪽 경계. 나머지(remainder)라고 부른다</td></tr>
+      <tr><td>Python · Lua</td><td class="num">3</td><td>작은 쪽 경계. 모듈로(modulo)라고 부른다</td></tr>
     </tbody>
   </table></div>
-  <p>그래서 "<code>%</code>는 mod 연산자"라는 말은 C++에서는 정확하지 않아요. C++의 <code>%</code>는 <b style="font-weight:500">나머지(remainder)</b>이고, 시계 쪽이 <b style="font-weight:500">모듈로(modulo)</b>입니다. 모듈로가 정확히 무엇인지는 4절에서 다뤄요.</p>
 
   <h3>④ 공식으로 쓰면: 두 이야기는 하나다</h3>
   <p>위 표의 두 줄을 일반 공식으로 쓰면 이렇게 됩니다.</p>
