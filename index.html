@@ -18,6 +18,8 @@ h1,h2,h3,p{margin:0;font-weight:400}h1,h2,h3{font-weight:500}a{color:inherit}
 .top .in{display:flex;gap:16px;align-items:center;justify-content:space-between;min-height:88px}
 .top a{font-weight:500;font-size:18px;text-decoration:none;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
 .top input{width:min(260px,56vw);min-height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 16px;font:inherit;font-size:16px}
+/* the first screen already says 공부 노트 in large type, so the small home link shows only on the other screens */
+body:has(.home) .top a{display:none}.top input{margin-left:auto}
 .top input::placeholder{color:#6b6a64;opacity:1}
 .home{padding-bottom:88px}
 .home h1{font-size:clamp(32px,5vw,52px);line-height:1.25;padding-block:clamp(24px,5vw,56px) clamp(32px,4vw,48px);text-wrap:balance}
@@ -72,7 +74,7 @@ const DATA=[
   ["게임을 오래 켜 두면 왜 캐릭터가 멈추나?","float 정밀도","unity/float-precision","좌표가 커질수록 float의 눈금이 넓어져서, 작은 걸음이 반올림으로 사라지기 때문이다."],
   ["프레임이 다르면 왜 피해 횟수가 달라지나?","프레임과 시간","game-math/frame-rate-independence","피해를 준 뒤 넘친 시간을 버리고 0부터 다시 세면, 버리는 양이 프레임 길이마다 다르기 때문이다."],
   ["1보다 작은 수로 나누면 왜 커지나?","거리, 속력, 시간","game-math/distance-speed-time","나눗셈은 몇 번 들어가는지 세는 것이라, 나누는 수가 작을수록 더 많이 들어가기 때문이다."],
-  ["음수의 나머지는 어떻게 되나?","어림수와 나머지","game-math/rounding-and-modulo","C#과 C++에서는 나머지도 음수로 나올 수 있어서, -1 % 4는 3이 아니라 -1이다."],
+  ["음수의 나머지는 어떻게 되나?","어림수와 나머지","game-math/rounding-and-modulo","정수끼리 나눌 때, C#과 C++은 음수를 나눈 나머지를 음수로 준다. 그래서 -1 % 4는 -1이다."],
   ["제곱은 왜 정사각형인가?","제곱과 넓이","game-math/square-area","같은 수를 두 번 곱하는 것은, 가로와 세로가 같은 사각형의 넓이를 구하는 것과 같기 때문이다."]
 ]},
 {k:"unity",l:[
@@ -100,10 +102,10 @@ const DATA=[
 ]}
 ];
 const LOOK={
-unreal:['언리얼','',`<ellipse cx="96" cy="186" rx="40" ry="8" fill="currentColor" opacity=".2"/><ellipse cx="214" cy="190" rx="34" ry="7" fill="currentColor" opacity=".2"/><path d="M58 44l62-14 10 40-62 14z" fill="var(--b)"/><path d="M176 78l38-22 24 40-38 22z" fill="var(--a)"/><path d="M236 22l56 14-8 20-56-14z" fill="var(--b)"/><path d="M104 122l70-10 6 16-70 10z" fill="var(--b)"/><path d="M28 186l62-8 20 16-62 8z" fill="var(--b)"/><path d="M226 180l64-5 14 16-64 5z" fill="var(--a)"/><path d="M130 196l60-4 12 14-60 4z" fill="var(--b)"/>`],
+unreal:['언리얼','',`<ellipse cx="160" cy="190" rx="72" ry="11" fill="currentColor" opacity=".14"/><circle cx="160" cy="106" r="78" fill="var(--a)"/><path d="M112 72.5v38a23 23 0 0 0 46 0v-38M178 79h36M178 105.7h36M178 132.4h36" fill="none" stroke="var(--panel)" stroke-width="13"/>`],
 turn:['방향과 회전','--a:#c4c1b3;--b:#1b365d',`<path d="M24 178h272" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M216 60v112" stroke="currentColor" stroke-width="4" stroke-dasharray="3 11" stroke-linecap="round"/><path d="M62 178h154" stroke="var(--a)" stroke-width="18" stroke-linecap="round"/><path d="M62 170L198 66" stroke="var(--b)" stroke-width="14" stroke-linecap="round"/><path d="M226 44l-46 10 30 38z" fill="var(--b)"/>`],
 time:['시간과 숫자','--k:#6b6a64',`<path d="M0 132h320v56H0z" fill="var(--b)"/><path d="M14 132v24M24 132v24M36 132v24M50 132v24M68 132v24M90 132v30M118 132v30M154 132v30M200 132v36M262 132v36" stroke="var(--k)" stroke-width="5"/><path d="M58 96q16-26 32 0" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="2 10"/><rect x="204" y="66" width="54" height="62" rx="18" fill="var(--a)"/><circle cx="222" cy="92" r="5" fill="var(--b)"/><circle cx="240" cy="92" r="5" fill="var(--b)"/><path d="M223 110h16" stroke="var(--b)" stroke-width="4" stroke-linecap="round"/>`],
-unity:['유니티 속사정','',`<rect x="38" y="52" width="108" height="120" rx="26" fill="none" stroke="currentColor" stroke-width="12"/><circle cx="92" cy="112" r="28" fill="var(--a)"/><rect x="182" y="52" width="108" height="120" rx="26" fill="none" stroke="currentColor" stroke-width="12" stroke-dasharray="22 15"/>`],
+unity:['유니티','--k:#86847b',`<ellipse cx="166" cy="186" rx="82" ry="12" fill="currentColor" opacity=".14"/><path d="M160 30l66 38-66 38-66-38z" fill="var(--b)"/><path d="M94 68l66 38v76l-66-38z" fill="var(--k)"/><path d="M226 68l-66 38v76l66-38z" fill="var(--a)"/>`],
 code:['코드 설계','--c:#86847b',`<path d="M26 134h268v46H26z" fill="var(--b)"/><path d="M44 88h66v46H44z" fill="var(--a)"/><path d="M127 88h66v46h-66z" fill="currentColor"/><path d="M214 34h66v46h-66z" fill="var(--a)"/><path d="M247 92v28m-12-12l12 14 12-14" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`],
 eng:['영어','--k:#3d3d3a',`<path d="M160 62Q104 34 34 52v118q70-18 126 10z" fill="var(--b)"/><path d="M160 62q56-28 126-10v118q-70-18-126 10z" fill="var(--a)"/><text x="62" y="132" font-size="56" font-weight="500" fill="var(--k)">Aa</text><text x="196" y="132" font-size="52" font-weight="500" fill="#fff">가</text>`]};
 const draw=k=>`<svg viewBox="0 0 320 220" aria-hidden="true">${LOOK[k][2]}</svg>`;
@@ -111,7 +113,7 @@ const row=r=>`<a class="row" href="${r[2]}.html"><h3>${r[0]}</h3><p>${r[1]}</p><
 const main=document.getElementById('main'),find=document.getElementById('find');
 const log='https://github.com/DEV-JSB/study-notes/tree/main/';
 
-const home=()=>{main.innerHTML=`<section class="home band"><div class="in"><h1>게임을 만들며 배운 것</h1><div class="tiles">${DATA.map(t=>`<a class="tile" style="${LOOK[t.k][1]}" href="#${t.k}">${draw(t.k)}<b>${LOOK[t.k][0]}</b></a>`).join('')}</div><div class="foot"><a href="#all">노트 전부 보기</a><a href="#devlog">개발 일지</a></div></div></section>`};
+const home=()=>{main.innerHTML=`<section class="home band"><div class="in"><h1>공부 노트</h1><div class="tiles">${DATA.map(t=>`<a class="tile" style="${LOOK[t.k][1]}" href="#${t.k}">${draw(t.k)}<b>${LOOK[t.k][0]}</b></a>`).join('')}</div><div class="foot"><a href="#all">노트 전부 보기</a><a href="#devlog">개발 일지</a></div></div></section>`};
 const topic=t=>{main.innerHTML=`<section class="head band" style="${LOOK[t.k][1]}"><div class="in"><div class="txt"><a class="back" href="#home">처음으로</a><h1>${LOOK[t.k][0]}</h1></div>${draw(t.k)}</div></section><section class="band" style="padding-bottom:88px"><div class="in list">${t.l.map(row).join('')}</div></section>`};
 const all=()=>{main.innerHTML=`<section class="sec band"><div class="in"><a class="back" href="#home">처음으로</a>${DATA.map(t=>`<h2 style="margin-top:40px">${LOOK[t.k][0]}</h2>${t.l.map(row).join('')}`).join('')}</div></section>`};
 const devlog=()=>{main.innerHTML=`<section class="sec band"><div class="in"><a class="back" href="#home">처음으로</a><h2 style="margin-top:12px">개발 일지</h2><a class="row" href="${log}projectf/devlog"><h3>종이 연출을 만든 날들</h3><p>파레이돌리아 모작, 언리얼</p></a><a class="row" href="${log}gamemathlab/devlog"><h3>게임 수학을 직접 만들어 본 날들</h3><p>GameMathLab, 언리얼</p></a></div></section>`};
@@ -122,6 +124,7 @@ document.getElementById('sh').textContent=hit.length?`찾은 노트 ${hit.length
 
 const go=()=>{const k=location.hash.slice(1),t=DATA.find(t=>t.k===k);t?topic(t):k==='all'?all():k==='devlog'?devlog():home();scrollTo(0,0)};
 addEventListener('hashchange',()=>{find.value='';go()});
+document.querySelector('.top a').onclick=()=>{if(location.hash==='#home'){find.value='';go()}};
 find.oninput=()=>{const w=find.value.trim();w?search(w):go()};
 go();
 }

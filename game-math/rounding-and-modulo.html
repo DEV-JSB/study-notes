@@ -77,52 +77,93 @@ ul{margin:0;padding-left:20px}
 <h1 class="n-q">음수의 나머지는 어떻게 되나?</h1>
 <div class="n-lead">
 <div class="n-why"><h2>개념 학습</h2><p>게임 수학 강의를 듣고 정리했다. 내림과 나머지는 음수에서 생각과 다른 값이 나오고, 반올림은 언리얼과 유니티가 서로 달라서 나란히 놓고 비교했다.</p></div>
-<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">C#과 C++에서는 나머지도 음수로 나올 수 있어서, -1 % 4는 3이 아니라 -1이다.</p></div>
+<div class="n-ans"><h2>한 줄로 말하면</h2><p class="n-a">정수끼리 나눌 때, C#과 C++은 음수를 나눈 나머지를 음수로 준다. 그래서 -1 % 4는 -1이다.</p></div>
 </div>
-<div class="n-fig"><p class="n-hint">'-1 % 4' 버튼을 누르고, 시계로 본 나머지와 C++ · C#의 값이 어떻게 다른지 보세요.</p>
-<section class="lab" aria-labelledby="l2">
-  <h2 id="l2">실험 2 · 나머지는 시계 돌리기</h2>
-  <p class="sub">칸이 N개인 시계에서 0부터 a칸 이동합니다(음수면 거꾸로). 점선은 버려지는 바퀴(몫)이고, 주황색이 마지막 남은 칸(나머지)입니다.</p>
-  <div class="ctrl">
-    <label for="ns">칸 수 N</label>
-    <input type="range" id="ns" min="2" max="12" step="1" value="4">
-    <span id="nOut" class="num" style="min-width:44px">4</span>
-  </div>
-  <div class="ctrl">
-    <label for="as">이동 a</label>
-    <input type="range" id="as" min="-12" max="20" step="1" value="5">
-    <span id="aOut" class="num" style="min-width:44px">5</span>
-  </div>
-  <div class="btns">
-    <button data-n="4" data-a="5">5 % 4</button>
-    <button data-n="4" data-a="7">7 % 4</button>
-    <button data-n="4" data-a="8">8 % 4</button>
-    <button data-n="4" data-a="-1">-1 % 4</button>
-    <button data-n="12" data-a="15">15시 → 12시간 시계</button>
-  </div>
-  <div class="stage">
-    <svg id="clock" viewBox="0 0 440 440" role="img" aria-label="N칸 시계. 0에서 a칸 이동한 경로와 도착 칸">
-      <defs><marker id="hd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9Z" fill="var(--hit)"/></marker></defs>
-      <circle cx="220" cy="220" r="110" fill="none" stroke="var(--line)" stroke-width="2"/>
-      <g id="path"></g>
-      <g id="dots"></g>
-    </svg>
-    <div class="read">
-      <div class="row"><span>시계로 본 나머지 (수학)</span><span class="num" id="cMod">—</span></div>
-      <div class="row"><span>바퀴 수 <code>⌊a / N⌋</code></span><span class="num" id="cLap">—</span></div>
-      <div class="row" id="cRemRow"><span>C++ · C# <code>a % N</code></span><span class="num" id="cRem">—</span></div>
-      <div class="row"><span>시계처럼 고친 식 <code>((a % N) + N) % N</code></span><span class="num" id="cFix">—</span></div>
-      <pre id="cEq" style="font-size:13px">—</pre>
-      <p class="sub">a를 음수로 내려 보세요. 시계는 거꾸로 돌아 양수 칸에 도착하는데, <code>%</code> 연산자는 음수를 돌려줍니다.</p>
-    </div>
-  </div>
-</section>
+<div class="n-fig"><p class="n-hint">나머지는 시계와 같아요. 벽시계부터 보고, 아래 시계를 돌려 보세요.</p>
+<div class="mc">
+<style>
+.mc p{margin:0 0 14px;max-width:none}
+.mc .wall{width:100%;border-collapse:collapse;margin:0 0 22px}
+.mc .wall th,.mc .wall td{text-align:left;padding:9px 12px 9px 0;border:0;border-bottom:1px solid var(--line)}
+.mc .row2{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:12px 32px;align-items:center}
+.mc .pick{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.mc .pick button{font:inherit;font-weight:500;min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
+.mc .pick button.go:not(:disabled){background:#1b365d;border-color:#1b365d;color:#faf9f5}
+.mc .pick button:disabled{opacity:.4;cursor:default}
+.mc svg{display:block;width:100%;height:auto}
+.mc ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.mc li{padding:10px 0;border-bottom:1px solid var(--line)}
+.mc li span{display:block;font-size:15px;color:var(--muted)}
+.mc li b{font-weight:500;font-size:19px;font-variant-numeric:lining-nums tabular-nums}
+.mc li.now b{font-size:28px;color:#1b365d}
+.mc li.dif b{color:#a34f1c}
+@media (max-width:620px){.mc .row2{grid-template-columns:1fr}}
+</style>
+<p>벽시계에서 13시는 1시예요. 바늘이 12칸짜리 한 바퀴를 돌고 <b>1칸 더</b> 갔기 때문이에요. 바퀴 수가 몫이고, 남은 칸이 나머지예요.</p>
+<table class="wall"><thead><tr><th scope="col">시각</th><th scope="col">몫 × 12 + 나머지</th><th scope="col">부르는 말</th></tr></thead><tbody><tr><td>13시</td><td>1 × 12 + 1 = 13</td><td>1시</td></tr><tr><td>15시</td><td>1 × 12 + 3 = 15</td><td>3시</td></tr></tbody></table>
+<p>칸이 0, 1, 2, 3 네 개뿐인 시계도 똑같아요. 한 바퀴가 4칸이라서 4로 나눠요. <b>앞으로 돌리면 양수, 뒤로 돌리면 음수</b>예요. 칸 옆의 작은 수는 그 칸에 멈췄던 수예요.</p>
+<div class="pick"><button type="button" class="go" id="mcF">한 칸 앞으로</button><button type="button" class="go" id="mcB">한 칸 뒤로</button><button type="button" id="mcZ">0번으로</button></div>
+<div class="row2">
+<svg id="mcSvg" viewBox="0 0 340 290" role="img" aria-label="칸이 0, 1, 2, 3인 시계를 0번에서 돌려 멈춘 칸을 보여 주는 그림"></svg>
+<ol aria-live="polite">
+<li class="now"><span id="mcL"></span><b id="mc0"></b></li>
+<li><span>시계로 보면</span><b id="mc1"></b></li>
+<li><span>식으로 쓰면 (몫 × 4 + 나머지)</span><b id="mc2"></b></li>
+<li id="mcC"><span>C++ · C#의 나머지</span><b id="mc3"></b></li>
+</ol>
+</div>
+<script>
+    window.drawClock4 = (svg, k, dir) => {
+      const CX = 170, CY = 145, R = 84, at = (t, r) => [CX + r * Math.cos(-Math.PI / 2 + t * Math.PI / 2), CY + r * Math.sin(-Math.PI / 2 + t * Math.PI / 2)];
+      const stop = (((k * dir) % 4) + 4) % 4;
+      let s = `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#b9b5a6" stroke-width="1.5"/>`;
+      if (k) {
+        const rr = t => 56 - t * 1.6, pts = [];
+        for (let t = 0; t <= k - .1; t += .05) pts.push(at(t * dir, rr(t)).map(v => v.toFixed(1)).join(' '));
+        const [x, y] = at(k * dir, rr(k)), g = Math.atan2(y - CY, x - CX) + dir * Math.PI / 2;
+        const h = (d, w) => [x - Math.cos(g) * d - Math.sin(g) * w, y - Math.sin(g) * d + Math.cos(g) * w].map(v => v.toFixed(1)).join(' ');
+        s += `<path d="M${pts.join('L')}" fill="none" stroke="#1b365d" stroke-width="2.5"/><path d="M${x.toFixed(1)} ${y.toFixed(1)}L${h(12, 7)}L${h(12, -7)}z" fill="#1b365d"/>`;
+      }
+      s += `<text x="${CX}" y="${CY + 5}" text-anchor="middle" font-size="15" fill="currentColor">${k ? (dir > 0 ? '앞으로 ' : '뒤로 ') + k + '칸' : '출발'}</text>`;
+      for (let n = 0; n < 4; n++) {
+        const [x, y] = at(n, R), on = n === stop;
+        s += `<circle cx="${x}" cy="${y}" r="19" fill="${on ? '#1b365d' : '#faf9f5'}" stroke="${on ? '#1b365d' : 'currentColor'}" stroke-width="1.5"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="500" fill="${on ? '#faf9f5' : 'currentColor'}">${n}</text>`;
+        const been = [];
+        for (let v = 1; v <= k; v++) if ((((v * dir) % 4) + 4) % 4 === n) been.push(v * dir);
+        if (!been.length) continue;
+        const lx = n === 1 ? x + 27 : n === 3 ? x - 27 : x, ly = n === 0 ? y - 29 : n === 2 ? y + 40 : y + 6;
+        s += `<text x="${lx}" y="${ly}" text-anchor="${n === 1 ? 'start' : n === 3 ? 'end' : 'middle'}" font-size="16" fill="#1b365d">${been.map(v => v === k * dir ? `<tspan font-weight="700" text-decoration="underline">${v}</tspan>` : v).join(', ')}</text>`;
+      }
+      svg.innerHTML = s;
+    };
+{
+const $ = i => document.getElementById(i), LO = -8, HI = 9;
+let v = 5;
+const paint = () => {
+  const k = Math.abs(v), q = Math.floor(v / 4) + 0, r = v - q * 4, cq = Math.trunc(v / 4) + 0, cr = v - cq * 4;
+  drawClock4($('mcSvg'), k, v < 0 ? -1 : 1);
+  $('mcL').textContent = v ? `0번에서 ${v > 0 ? '앞으로' : '뒤로'} ${k}칸` : '아직 움직이지 않음';
+  $('mc0').textContent = `${v} % 4`;
+  $('mc1').textContent = v < 0 ? `거꾸로 돌아서 ${r}번 칸` : !v ? '0번 칸' : !q ? `한 바퀴를 못 돌고 ${r}번 칸` : r ? `${q}바퀴 돌고 ${r}칸 더, ${r}번 칸` : `딱 ${q}바퀴, 0번 칸`;
+  $('mc2').textContent = `${q} × 4 + ${r} = ${v}`;
+  $('mc3').textContent = cr === r ? `${cr}, 시계와 같아요` : `${cr}, 시계와 달라요`;
+  $('mcC').classList.toggle('dif', cr !== r);
+  $('mcF').disabled = v === HI; $('mcB').disabled = v === LO; $('mcZ').disabled = v === 0;
+};
+$('mcF').onclick = () => { v = Math.min(HI, v + 1); paint(); };
+$('mcB').onclick = () => { v = Math.max(LO, v - 1); paint(); };
+$('mcZ').onclick = () => { v = 0; paint(); };
+paint();
+}
+</script>
+</div>
+
 </div>
 <div class="n-parts">
-<div><h2>왜 그런가</h2><p><code>%</code>는 나누고 남은 칸 수다. 숫자를 4칸씩 끊으면 -1은 경계 -4와 0 사이에 있다. C#과 C++은 0에서 세서 한 칸 뒤, 그래서 -1이다. 시계는 -4에서 세서 세 칸 앞, 그래서 3이다.</p></div>
+<div><h2>왜 그런가</h2><p>정수끼리 나누면 '몫 × 4 + 나머지 = -1'이 맞아야 한다. -1 ÷ 4는 -0.25인데, C#과 C++은 소수점 아래를 버려서 몫을 0으로 정한다. 0 × 4는 0이니까 나머지가 -1이어야 식이 맞는다.</p></div>
 <div><h2>어떻게 고치나</h2><p>답이 항상 0부터 N-1 사이여야 하면 <code>((a % N) + N) % N</code>을 쓴다. 무기가 4개일 때 0번에서 이전 무기로 가면 -1이 아니라 3번이 나온다.</p></div>
 <div><h2>언제 쓰나</h2><p>마지막 무기 다음에 첫 무기로 돌아갈 때, 몇 프레임마다 한 번씩 실행할 때 쓴다. 한 번에 여러 칸을 넘겨도 맞는 칸이 나온다.</p></div>
-<div><h2>어림수도 음수가 함정</h2><p><code>(int)</code>는 0 쪽으로 버리고, <code>Mathf.FloorToInt</code>는 항상 작은 쪽으로 내린다. -2.7은 각각 -2와 -3이 된다. 좌표로 격자 칸 번호를 구할 때는 내림을 쓴다.</p></div>
+<div><h2>소수를 정수로 바꿀 때도</h2><p>나누기가 아니라 이미 소수인 값을 정수로 바꿀 때도 음수에서 갈린다. <code>(int)</code>는 0 쪽으로 버리고, <code>Mathf.FloorToInt</code>는 항상 작은 쪽으로 내린다. -2.7은 각각 -2와 -3이 된다. 좌표로 격자 칸 번호를 구할 때는 내림을 쓴다.</p></div>
 </div>
 <details class="n-full"><summary>자세히 보기</summary><div class="n-body">
 
@@ -182,7 +223,8 @@ ul{margin:0;padding-left:20px}
 </section>
 
 <section>
-  <h2>2. 값으로 비교하기: 음수와 .5에서 갈라진다</h2>
+  <h2>2. 소수를 정수로 바꿀 때: 음수와 .5에서 갈라진다</h2>
+  <p>나누기 이야기가 아니에요. 2.5처럼 <b style="font-weight:500">이미 소수인 값</b>을 정수로 바꿀 때, 함수마다 어느 정수로 가는지 비교한 표예요.</p>
   <div class="tbl"><table>
     <thead><tr><th>x</th><th>floor</th><th>ceil</th><th>UE RoundToInt</th><th>Unity RoundToInt</th><th>(int)x</th></tr></thead>
     <tbody>
@@ -209,95 +251,176 @@ ul{margin:0;padding-left:20px}
   </div>
 </section>
 
-<p class="n-moved">여기 있던 그림은 맨 위로 올렸어요.</p>
+<section class="lab" aria-labelledby="l2">
+  <h2 id="l2">실험 2 · 나머지는 시계 돌리기</h2>
+  <p class="sub">맨 위의 시계에서 칸 수까지 바꿔 보는 그림이에요. 칸이 N개인 시계를 0번에서 a칸 움직이고, 음수면 거꾸로 돌아요. 점선은 다 돈 바퀴(몫), 주황색은 남은 칸(나머지)이에요.</p>
+  <div class="ctrl">
+    <label for="ns">칸 수 N</label>
+    <input type="range" id="ns" min="2" max="12" step="1" value="4">
+    <span id="nOut" class="num" style="min-width:44px">4</span>
+  </div>
+  <div class="ctrl">
+    <label for="as">이동 a</label>
+    <input type="range" id="as" min="-12" max="20" step="1" value="5">
+    <span id="aOut" class="num" style="min-width:44px">5</span>
+  </div>
+  <div class="btns">
+    <button data-n="4" data-a="5">5 % 4</button>
+    <button data-n="4" data-a="7">7 % 4</button>
+    <button data-n="4" data-a="8">8 % 4</button>
+    <button data-n="4" data-a="-1">-1 % 4</button>
+    <button data-n="12" data-a="15">15시 → 12시간 시계</button>
+  </div>
+  <div class="stage">
+    <svg id="clock" viewBox="0 0 440 440" role="img" aria-label="N칸 시계. 0에서 a칸 이동한 경로와 도착 칸">
+      <defs><marker id="hd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9Z" fill="var(--hit)"/></marker></defs>
+      <circle cx="220" cy="220" r="110" fill="none" stroke="var(--line)" stroke-width="2"/>
+      <g id="path"></g>
+      <g id="dots"></g>
+    </svg>
+    <div class="read">
+      <div class="row"><span>시계로 본 나머지 (수학)</span><span class="num" id="cMod">—</span></div>
+      <div class="row"><span>바퀴 수 <code>⌊a / N⌋</code></span><span class="num" id="cLap">—</span></div>
+      <div class="row" id="cRemRow"><span>C++ · C# <code>a % N</code></span><span class="num" id="cRem">—</span></div>
+      <div class="row"><span>시계처럼 고친 식 <code>((a % N) + N) % N</code></span><span class="num" id="cFix">—</span></div>
+      <pre id="cEq" style="font-size:13px">—</pre>
+      <p class="sub">a를 음수로 내려 보세요. 시계는 거꾸로 돌아 양수 칸에 도착하는데, <code>%</code> 연산자는 음수를 돌려줍니다.</p>
+    </div>
+  </div>
+</section>
 
 <section id="why-negative">
-  <h2>3. C++은 왜 음수를 주나</h2>
-  <p class="def"><code>%</code>는 나누고 <b style="font-weight:500">남은 칸 수</b>예요. 숫자를 4칸씩 끊어 놓고, 옆에 있는 경계에서 몇 칸 떨어져 있는지 세면 돼요. 음수에서는 <b style="font-weight:500">어느 쪽 경계에서 세느냐</b>에 따라 답이 둘로 갈려요.</p>
+  <h2>3. 정수끼리 나눌 때: C++은 왜 음수를 주나</h2>
+  <p class="def">정수끼리 나누면 몫과 나머지가 나오고, 둘은 항상 이 식에 맞아야 해요. (C++ · C# 언어 표준)<br><b style="font-weight:500">몫 × 나누는 수 + 나머지 = 원래 수</b></p>
 
-  <h3>① 경계를 바꿔 보기</h3>
-  <div class="lap">
+  <h3>① 식에 넣어 보기</h3>
+  <div class="eq">
     <style>
-    .lap{display:flex;flex-direction:column;gap:12px}
-    .lap .pick{display:flex;flex-wrap:wrap;gap:8px}
-    .lap .pick button{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
-    .lap .pick button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#faf9f5}
-    .lap svg{display:block;width:100%;height:150px}
-    .lap label{display:flex;align-items:center;gap:12px}
-    .lap .ans{font-size:20px;font-weight:500;line-height:1.5;margin:0}
-    .lap .chk{margin:0}
+    .eq{display:flex;flex-direction:column;gap:12px}
+    .eq label{display:flex;align-items:center;gap:12px}
+    .eq input{flex:1;max-width:320px;min-width:0}
+    .eq ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+    .eq li{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:2px 20px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
+    .eq li b{font-weight:500;font-size:20px;font-variant-numeric:lining-nums tabular-nums}
+    .eq li b i{color:#1b365d;font-style:normal;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px}
+    .eq p{margin:0}
+    @media (max-width:620px){.eq li{grid-template-columns:1fr}}
     </style>
-    <div class="pick" id="lapPick"><button type="button" data-m="0">C++ · C#처럼</button><button type="button" data-m="1">시계처럼</button></div>
-    <label><span>숫자 a</span><input type="range" id="lapA" min="-4" max="5" value="-1" aria-label="나눌 숫자 a"><span class="num" id="lapN"></span></label>
-    <svg id="lapSvg" role="img" aria-label="4칸씩 끊은 숫자 줄에서, 고른 경계부터 a까지 몇 칸인지 세는 그림"></svg>
-    <p class="ans" id="lapAns" aria-live="polite"></p>
-    <p class="chk" id="lapChk"></p>
+    <label><span>원래 수</span><input type="range" id="eqA" min="-8" max="8" value="-1" aria-label="4로 나눌 원래 수"><span class="num" id="eqN"></span></label>
+    <ol aria-live="polite">
+      <li><span>4로 나눈다</span><b id="eq1"></b></li>
+      <li><span>소수점 아래를 버린다</span><b id="eq2"></b></li>
+      <li><span>식에 넣는다</span><b id="eq3"></b></li>
+      <li><span>나머지를 구한다</span><b id="eq4"></b></li>
+    </ol>
+    <p id="eqWhy"></p>
     <script>
     {
-      const $ = i => document.getElementById(i), N = 4;
-      let m = 0;
+      const $ = i => document.getElementById(i), p = v => v < 0 ? `(${v})` : `${v}`;
       const paint = () => {
-        const a = +$('lapA').value, q = (m ? Math.floor(a / N) : Math.trunc(a / N)) + 0, b = q * N, r = a - b;
-        const W = $('lapSvg').clientWidth || 600, X = v => 22 + (v + 4) / 9 * (W - 44), y = 92;
-        let s = `<path d="M${X(-4)} ${y}H${X(5)}" stroke="currentColor" stroke-width="1.5"/>`;
-        for (let v = -4; v <= 5; v++) {
-          const edge = v % N === 0;
-          s += `<path d="M${X(v)} ${y - (edge ? 20 : 6)}V${y + (edge ? 20 : 6)}" stroke="currentColor" stroke-width="${edge ? 3 : 1.5}"/><text x="${X(v)}" y="${y + 42}" text-anchor="middle" font-size="15" fill="currentColor"${edge ? ' font-weight="500"' : ' opacity=".7"'}>${v}</text>`;
-        }
-        if (r) {
-          const d = Math.sign(r), e = X(a) - d * 2;
-          s += `<path d="M${X(b)} 48H${e - d * 8}" stroke="#1b365d" stroke-width="3"/><path d="M${e} 48l${-d * 11} -7v14z" fill="#1b365d"/>`;
-        }
-        s += `<text x="${Math.min(Math.max((X(a) + X(b)) / 2, 40), W - 40)}" y="28" text-anchor="middle" font-size="16" font-weight="500" fill="#1b365d">${r ? Math.abs(r) + '칸 ' + (r > 0 ? '앞' : '뒤') : '0칸'}</text>`;
-        s += `<circle cx="${X(a)}" cy="${y}" r="8" fill="#1b365d"/>`;
-        $('lapSvg').innerHTML = s;
-        $('lapN').textContent = a;
-        $('lapAns').textContent = r ? `경계 ${b}에서 ${Math.abs(r)}칸 ${r > 0 ? '앞이라서' : '뒤라서'} 나머지는 ${r}` : `경계 ${b} 위에 있어서 나머지는 0`;
-        $('lapChk').textContent = `확인: 4 × ${q < 0 ? '(' + q + ')' : q} + ${r < 0 ? '(' + r + ')' : r} = ${a}` + (a < 0 ? '' : '. 0 이상에서는 두 방법의 답이 같아요');
-        $('lapPick').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.m === m));
+        const a = +$('eqA').value, d = a / 4, q = Math.trunc(d) + 0, r = a - q * 4;
+        $('eqN').textContent = a;
+        $('eq1').innerHTML = `${a} ÷ 4 = <i>${d}</i>`;
+        $('eq2').innerHTML = Number.isInteger(d) ? `버릴 것이 없어서 몫은 <i>${q}</i>` : `${d} → 몫은 <i>${q}</i>`;
+        $('eq3').innerHTML = `<i>${q}</i> × 4 + 나머지 = ${a}`;
+        $('eq4').innerHTML = `나머지 = ${a} - ${p(q * 4)} = <i>${r}</i>`;
+        $('eqWhy').textContent = r ? `버리기 전에는 ${d} × 4 = ${a}, 남는 것이 없어요. 몫을 ${q}${q ? '로' : '으로'} 바꾸면 ${r}만큼 비어요. 그 빈 만큼이 나머지예요.` : `${d} × 4 = ${a}. 딱 떨어져서 나머지는 0이에요.`;
       };
-      $('lapPick').onclick = e => { const t = e.target.closest('button'); if (t) { m = +t.dataset.m; paint(); } };
-      $('lapA').oninput = paint;
-      addEventListener('resize', paint);
+      $('eqA').oninput = paint;
       paint();
     }
     </script>
   </div>
 
-  <h3>② 경계를 고르는 것이 곧 몫을 고르는 것</h3>
-  <p><code>-1 ÷ 4 = -0.25</code>예요. 몫은 정수여야 해서 -1과 0 중에 하나를 골라야 해요. 몫에 4를 곱하면 위 그림의 경계가 됩니다.</p>
+  <h3 id="clock-back">② 뒤로 돌리면: 시계는 몫을 다르게 정한다</h3>
+  <p>음수는 시계를 <b style="font-weight:500">거꾸로</b> 돌리는 거예요. 0번에서 출발해서 한 번 누르면 <code>-1 % 4</code>, 두 번 누르면 <code>-2 % 4</code>를 푸는 거예요. 멈춘 칸의 번호가 나머지예요. 나누는 수는 마지막 번호인 3이 아니라 <b style="font-weight:500">칸의 개수인 4</b>예요.</p>
+  <div class="bk">
+    <style>
+    .bk{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px 32px;align-items:center}
+    .bk .pick{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+    .bk .pick button{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}
+    .bk .pick button:disabled{opacity:.4;cursor:default}
+    .bk .pick button:first-child:not(:disabled){background:#1b365d;border-color:#1b365d;color:#faf9f5}
+    .bk svg{display:block;width:100%;height:auto}
+    .bk ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+    .bk li{padding:10px 0;border-bottom:1px solid var(--line)}
+    .bk li span{display:block;font-size:15px;color:var(--muted)}
+    .bk li.now b{font-size:26px;color:#1b365d}
+    .bk li b{font-weight:500;font-size:19px;font-variant-numeric:lining-nums tabular-nums}
+    @media (max-width:620px){.bk{grid-template-columns:1fr}}
+    </style>
+    <div class="pick"><button type="button" id="bkBack">한 칸 뒤로</button><button type="button" id="bkFwd">한 칸 앞으로</button><button type="button" id="bkZero">0번으로</button></div>
+    <svg id="bkSvg" viewBox="0 0 340 290" role="img" aria-label="칸이 0, 1, 2, 3인 시계를 0번에서 거꾸로 돌려 멈춘 칸을 보여 주는 그림"></svg>
+    <ol aria-live="polite">
+      <li class="now"><span id="bkL0"></span><b id="bk0"></b></li>
+      <li><span>4로 나눈다</span><b id="bk1"></b></li>
+      <li><span>더 작은 정수로 내린다</span><b id="bk2"></b></li>
+      <li><span>식에 넣는다</span><b id="bk3"></b></li>
+      <li><span>나머지를 구한다</span><b id="bk4"></b></li>
+      <li><span>C++이라면</span><b id="bk5"></b></li>
+    </ol>
+    <script>
+    {
+      const $ = i => document.getElementById(i), MAX = 8;
+      let k = 1;
+      const p = v => v < 0 ? `(${v})` : `${v}`;
+      const paint = () => {
+        const a = k ? -k : 0, q = Math.floor(a / 4) + 0, r = a - q * 4, cq = Math.trunc(a / 4) + 0, cr = a - cq * 4;
+        drawClock4($('bkSvg'), k, -1);
+        const d = a / 4;
+        $('bkL0').textContent = k ? `뒤로 ${k}칸 = 원래 수 ${a}` : '아직 움직이지 않음 = 원래 수 0';
+        $('bk0').textContent = `${a} % 4 → 시계로는 ${r}`;
+        $('bk1').textContent = `${a} ÷ 4 = ${d + 0}`;
+        $('bk2').textContent = Number.isInteger(d) ? `내릴 것이 없어서 몫은 ${q}` : `${d} → 몫은 ${q}`;
+        $('bk3').textContent = `${q} × 4 + 나머지 = ${a}`;
+        $('bk4').textContent = `${a} - ${p(q * 4)} = ${r}, 그래서 ${r}번 칸`;
+        $('bk5').textContent = `몫은 ${cq}, 나머지는 ${cr}`;
+        $('bkBack').disabled = k === MAX; $('bkFwd').disabled = $('bkZero').disabled = k === 0;
+      };
+      $('bkBack').onclick = () => { k = Math.min(MAX, k + 1); paint(); };
+      $('bkFwd').onclick = () => { k = Math.max(0, k - 1); paint(); };
+      $('bkZero').onclick = () => { k = 0; paint(); };
+      paint();
+    }
+    </script>
+  </div>
+  <p>칸 옆에 적힌 수는 그 칸에 멈췄던 음수예요. 3번 칸에는 -1과 -5가 모여요. 한 바퀴가 4칸이라서 4를 더해도 같은 칸이기 때문이에요.</p>
+  <p>시계의 답은 칸 번호라서 음수가 없어요. 그래서 -1 ÷ 4 = -0.25의 몫을 0이 아니라 더 작은 정수인 -1로 정해요. 식은 C++과 똑같아요.</p>
   <div class="tbl"><table>
     <thead><tr><th></th><th>C++ · C#</th><th>시계</th></tr></thead>
     <tbody>
-      <tr><td>-0.25를 정수로</td><td>소수점 아래를 버린다</td><td>작은 쪽으로 내린다</td></tr>
+      <tr><td>-0.25를 정수로</td><td>소수점 아래를 버린다</td><td>더 작은 정수로 내린다</td></tr>
       <tr><td>몫</td><td class="num">0</td><td class="num">-1</td></tr>
-      <tr><td>경계 (4 × 몫)</td><td class="num">0</td><td class="num">-4</td></tr>
-      <tr><td>경계에서 -1까지</td><td>1칸 뒤</td><td>3칸 앞</td></tr>
+      <tr><td>식에 넣으면</td><td class="num">0 × 4 + 나머지 = -1</td><td class="num">-1 × 4 + 나머지 = -1</td></tr>
       <tr><td>나머지</td><td class="num"><b style="font-weight:500">-1</b></td><td class="num"><b style="font-weight:500">3</b></td></tr>
     </tbody>
   </table></div>
-  <p>둘 다 계산은 맞아요. C++이 틀린 게 아니라 0에서 세기로 한 거예요.</p>
+  <p>둘 다 식에 맞아요. C++이 틀린 게 아니라 몫을 다르게 정한 거예요.</p>
 
-  <h3>③ C++은 왜 0에서 세나</h3>
-  <p>정수끼리 나누는 <code>/</code>가 소수점 아래를 버리기로 정해져 있어서, <code>-1 / 4</code>는 0이에요. <code>%</code>는 그 몫에 맞춰서 나머지를 줍니다. 그래야 몫과 나머지를 다시 합쳤을 때 원래 수가 나와요. (C++ 표준, C++11부터)</p>
+  <h3>③ C++에서는 언제 소수점 아래를 버리나</h3>
+  <p>소수점 아래를 버릴지는 <b style="font-weight:500">나누는 두 수</b>가 정해요. 결과를 받는 변수는 상관없어요. <code>int a = -1, b = 4;</code>일 때 이렇게 돼요.</p>
   <div class="tbl"><table>
-    <thead><tr><th><code>-1 % 4</code>의 답이</th><th>4 × 몫 + 나머지</th><th>원래 수 -1로 돌아오나</th></tr></thead>
+    <thead><tr><th>코드</th><th>결과</th><th>왜</th></tr></thead>
     <tbody>
-      <tr><td class="num">-1이면</td><td class="num">4 × 0 + (-1) = -1</td><td>돌아온다</td></tr>
-      <tr><td class="num">3이면</td><td class="num">4 × 0 + 3 = 3</td><td>안 돌아온다</td></tr>
+      <tr><td><code>a / b</code></td><td class="num">0</td><td>둘 다 정수라서 소수점 아래를 버린다</td></tr>
+      <tr><td><code>float x = a / b;</code></td><td class="num">0</td><td>정수끼리 먼저 나눈 다음에 담는다</td></tr>
+      <tr><td><code>(float)(a / b)</code></td><td class="num">0</td><td>정수끼리 먼저 나눈 다음에 바꾼다</td></tr>
+      <tr><td><code>(float)a / b</code></td><td class="num">-0.25</td><td>나누기 전에 한쪽을 소수로 바꿨다</td></tr>
     </tbody>
   </table></div>
+  <p>정수끼리 나누기는 반올림을 하지 않아요. 그래서 2절과 달리 .5는 상관없고, 음수일 때만 시계와 답이 갈려요.</p>
+  <p class="src">소수의 나머지: C#은 <code>-1f % 4f</code>처럼 소수에도 <code>%</code>를 쓸 수 있고, 이때도 답은 -1이에요. C++의 <code>%</code>는 정수에만 쓸 수 있어서 소수에는 <code>fmod</code>를 써요. (언어 표준)</p>
   <p class="src"><code>/</code>를 0 쪽 버림으로 정한 이유: C99 근거 문서(Rationale)는 Fortran과 동작을 맞추기 위해서라고 설명해요. CPU의 정수 나눗셈 명령(x86 <code>IDIV</code>)도 원래 버림으로 동작합니다.</p>
   <div class="tbl"><table>
-    <thead><tr><th>언어</th><th><code>-1 % 4</code></th><th>어디서 세나</th></tr></thead>
+    <thead><tr><th>언어</th><th><code>-1 % 4</code></th><th>몫을 정하는 법</th></tr></thead>
     <tbody>
-      <tr><td>C++ · C# · Java · JavaScript</td><td class="num">-1</td><td>0 쪽 경계. 나머지(remainder)라고 부른다</td></tr>
-      <tr><td>Python · Lua</td><td class="num">3</td><td>작은 쪽 경계. 모듈로(modulo)라고 부른다</td></tr>
+      <tr><td>C++ · C# · Java · JavaScript</td><td class="num">-1</td><td>소수점 아래를 버린다. 나머지(remainder)라고 부른다</td></tr>
+      <tr><td>Python · Lua</td><td class="num">3</td><td>더 작은 정수로 내린다. 모듈로(modulo)라고 부른다</td></tr>
     </tbody>
   </table></div>
 
   <h3>④ 공식으로 쓰면: 두 이야기는 하나다</h3>
-  <p>위 표의 두 줄을 일반 공식으로 쓰면 이렇게 됩니다.</p>
+  <p>②의 표를 일반 공식으로 쓰면 이렇게 됩니다.</p>
 <pre>시계 나머지 (수학)   = a − N × ⌊a / N⌋        몫을 floor (왼쪽)로
 % 연산자 (C++·C#)   = a − N × (int)(a / N)    몫을 버림 (0 쪽)으로
 
